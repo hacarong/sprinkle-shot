@@ -144,7 +144,8 @@ function sLoot(k){
 /* 격벽문: 유압음 + 구동음 + 끝에서 걸리는 소리 */
 function sGate(x,z,open){var o=sp(x,z,.5),a=Math.min(1,o.att*2.6);o.q=1.2;nz(.7,.16*a,'bandpass',open?500:2200,open?2400:500,o);tone('sawtooth',open?70:110,open?120:64,.7,.12*a,{pan:o.pan,a:.1});
   nz(.12,.3*a,'lowpass',500,90,{br:1,pan:o.pan,d:.68,rev:.5});tone('square',150,90,.05,.1*a,{pan:o.pan,d:.68});nz(.3,.07*a,'highpass',5000,7000,{pan:o.pan,a:.05})}
-function sBark(b){var o=sp(b.x,b.z,.3),a=Math.min(1,o.att*2.2),f=b.tp==='rusher'||b.tp==='stalker'||b.tp==='mite'?520:b.tp==='heavy'?160:320;tone('sawtooth',f,f*1.7,.09,.07*a,{pan:o.pan});tone('square',f*1.5,f*.8,.12,.05*a,{pan:o.pan,d:.1})}
+/* 적의 무전: 짧은 잡음 두 번(송신 딸깍 · 잡음 낀 말소리) */
+function sBark(b){var o=sp(b.x,b.z,.2),a=Math.min(1,o.att*2.2);nz(.03,.1*a,'bandpass',2400,1900,{q:4,pan:o.pan});nz(.16,.07*a,'bandpass',700+Math.random()*500,1300+Math.random()*600,{q:2.5,pan:o.pan,d:.05,a:.02});nz(.03,.08*a,'bandpass',2100,1700,{q:4,pan:o.pan,d:.24})}
 function sHatch(x,z){var o=sp(x,z,.4),a=Math.min(1,o.att*2.4);nz(.3,.3*a,'lowpass',900,120,o);tone('sine',260,70,.25,.3*a,{pan:o.pan});nz(.2,.14*a,'bandpass',2400,900,{q:3,pan:o.pan,d:.05})}
 function sSteam(x,z){var o=sp(x,z,.3),a=Math.min(1,o.att*2.4);o.a=.08;nz(1.1,.2*a,'highpass',2600,4800,o);nz(1,.1*a,'bandpass',900,1400,{q:1,pan:o.pan,a:.1})}
 function sBreak(x,z){var o=sp(x,z,.7),a=Math.min(1,o.att*2.4),q;nz(.5,.5*a,'lowpass',1200,90,o);nz(.9,.4*a,'lowpass',260,50,{br:1,pan:o.pan});tone('sine',90,34,.4,.5*a,{pan:o.pan});for(q=0;q<6;q++)nz(.06,.12*a,'bandpass',900+Math.random()*1400,500,{q:2,pan:o.pan,d:.15+q*.09})}
