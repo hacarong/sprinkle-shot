@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .chip.rl .ic{animation:spin .9s linear infinite}
 .chip.dim{opacity:.38}
 #msg{position:fixed;left:0;right:0;top:26%;text-align:center;color:var(--hi);font-size:24px;font-weight:800;pointer-events:none;text-shadow:2px 3px 0 #161616}
-#note{position:fixed;left:0;right:0;top:64%;width:max-content;max-width:90vw;margin:0 auto;padding:5px 14px;border-radius:999px;background:rgba(27,26,30,.72);text-align:center;color:var(--hi);font-size:15px;font-weight:700;pointer-events:none}
+#note{position:fixed;left:0;right:0;top:max(64%,calc(58% + 52px));width:max-content;max-width:90vw;margin:0 auto;padding:5px 14px;border-radius:999px;background:rgba(27,26,30,.72);text-align:center;color:var(--hi);font-size:15px;font-weight:700;pointer-events:none}
 #note:empty{display:none}
 #tip{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);max-width:86vw;padding:12px 24px;border-radius:8px;background:rgba(27,26,30,.84);color:var(--hi);font-size:15px;font-weight:700;text-align:center;pointer-events:none}
 #tip:empty{display:none}
@@ -68,8 +68,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 /* 제압: 근처에 탄이 떨어질수록 시야 가장자리가 어두워짐 */
 #sup{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(10,10,14,.55) 78%,rgba(6,6,10,.9))}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 36px #b0606c}
-#boss{position:fixed;left:50%;top:112px;transform:translateX(-50%);width:min(64vw,420px);pointer-events:none;text-align:center;color:var(--hi);font-size:14px;font-weight:700;text-shadow:1px 2px 0 #161616}
+#boss{position:fixed;left:50%;top:112px;transform:translateX(-50%);width:min(420px,max(230px,calc(100vw - 790px)));display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;color:var(--hi);font-size:14px;font-weight:700;text-shadow:1px 2px 0 #161616}
 #boss[hidden]{display:none}
+/* 양옆 HUD 판과 겹치지 않는 폭. 터치 화면은 오른쪽 버튼 묶음을 피해 더 좁게 */
+.touch #boss{width:min(420px,max(170px,calc(100vw - 790px)))}
+#boss .bnl{white-space:nowrap}#boss #bb{align-self:stretch}
+/* 보스 막대가 보이는 동안 구역 안내 문구는 그 아래로 */
+body.bs #msg{top:max(26%,156px)}
+@media (max-height:480px){#msg{font-size:18px;top:max(26%,108px)}}
 .bnl{display:inline-flex;align-items:center;gap:6px}
 #bb{position:relative;display:block;height:8px;margin-top:6px;background:rgba(27,26,30,.8);border:1px solid var(--tx);border-radius:4px;overflow:hidden}
 #bb i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#d9776c}
@@ -130,8 +136,18 @@ body[data-sv="1"].touch .tb.sv{display:flex}
 .tb.on{border-color:var(--hi);border-width:2.5px}
 #joy{position:fixed;display:none;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:1.5px solid var(--tx);pointer-events:none;opacity:.7}
 #joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--tx)}
-#pz{right:16px;top:132px;width:44px;height:44px;border-radius:8px}
-#bag{right:68px;top:132px;width:44px;height:44px;border-radius:8px}
+/* 오른쪽 HUD 판은 소지품 칩이 두 줄이면 151px까지 내려오므로 그 아래에 둠 */
+#pz{right:16px;top:160px;width:44px;height:44px;border-radius:8px}
+#bag{right:68px;top:160px;width:44px;height:44px;border-radius:8px}
+/* 높이가 낮은 가로 화면: 오른쪽은 조작 버튼이 올라오므로 미니맵 옆에 세로로 둠 */
+@media (max-height:480px) and (min-width:641px){
+  #pz{left:160px;right:auto;top:132px}#bag{left:160px;right:auto;top:184px}
+  /* 가운데 오른쪽은 조작 버튼 자리. 보스 막대·안내 문구·알림·상호작용 안내는 그 왼쪽 띠(216px ~ 오른쪽 344px) 안에 둠 */
+  .touch #boss{left:216px;right:auto;transform:none;width:min(420px,calc(100vw - 560px))}
+  .touch #msg{left:216px;right:344px;top:max(26%,108px);font-size:16px}
+  .touch #use{left:calc(216px + (100vw - 560px)/2);top:calc(50% + 20px);max-width:calc(100vw - 560px)}
+  .touch #note{left:216px;right:344px;top:calc(50% + 62px);max-width:calc(100vw - 560px);white-space:normal;border-radius:14px}
+}
 #pad{position:fixed;right:0;bottom:0;width:0;height:0;transform:scale(var(--bs,1));transform-origin:100% 100%}
 #pad .tb{position:absolute;width:64px;height:64px;font-size:13px}
 #pad #fire{right:24px;bottom:32px;width:92px;height:92px}
@@ -159,8 +175,14 @@ body[data-sv="1"].touch .tb.sv{display:flex}
   #slots .on{transform:none}
   #mm{left:10px;top:236px}#pz{right:10px;top:236px}#bag{right:62px;top:236px}
   #wtm{left:10px;top:376px;transform:none}
-  #msg{top:calc(50% - 120px);font-size:20px}
-  #boss{top:calc(50% - 170px)}
+  /* 안내 문구와 보스 막대는 미니맵 오른쪽, 가방 버튼 아래 */
+  #msg,body.bs #msg{left:152px;right:10px;top:290px;font-size:17px}
+  body.bs #msg{top:324px}
+  #boss,.touch #boss{left:152px;right:10px;top:286px;transform:none;width:auto}
+  /* 화면 아래쪽은 조작 버튼 자리. 알림은 안내 문구 아래(조준점 위), 상호작용 안내는 조준점 바로 아래 왼쪽 */
+  .touch #note{left:152px;right:10px;top:352px;max-width:none;padding:3px 12px;font-size:13px}
+  .touch #use{left:10px;transform:none;top:max(calc(50% + 16px),408px);max-width:268px;font-size:14px}
+  .touch #use:not([hidden]){animation:none}
 }
 
 /* ---------- 공통 조작 요소 ---------- */

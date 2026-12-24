@@ -17,7 +17,7 @@ function setMode(m){
 }
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
-function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;$('boss').hidden=true;st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
+function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(){
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
   NET.guest=false;
@@ -68,7 +68,7 @@ function over(){
     if(typeof r[1]==='number'&&r[1]>1)nums.push([v,r[1]])});
   /* 숫자는 0에서 올라가며 표시 */
   if(!RM&&nums.length){var t0=performance.now();(function up(){var k=Math.min(1,(performance.now()-t0)/700),e2=1-Math.pow(1-k,3);nums.forEach(function(a){a[0].textContent=Math.round(a[1]*e2)});if(k<1&&state==='dead')requestAnimationFrame(up);else nums.forEach(function(a){a[0].textContent=a[1]})})()}
-  $('boss').hidden=true;$('tip').textContent='';st('wtm','display','none');
+  bossVis(0);$('tip').textContent='';st('wtm','display','none');
   showOv('dead');$('ttl').textContent='전투 종료';$('subt').textContent=nb?'최고 기록 갱신':SV?MDEF.name+'에서 쓰러짐':'다음 도전 대기';
   /* 순위 등록: 혼자 한 판만. 아케이드는 웨이브 1에서 시작한 판 */
   if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'infinite':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});

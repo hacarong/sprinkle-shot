@@ -165,6 +165,8 @@ function drawMini(){
 function chip(i,t,c){return '<span class="chip'+(c?' '+c:'')+'">'+ic(i)+(t===''?'':'<span>'+t+'</span>')+'</span>'}
 /* 값이 바뀌는 순간의 짧은 강조. 줄어들 때만(피해 · 사격) */
 function pop(e,k){if(!RM&&e.animate)e.animate(k||[{transform:'translateY(-2px) scale(1.14)'},{transform:'none'}],{duration:120,easing:'ease-out'})}
+/* 보스 체력 막대 표시. 막대가 보이는 동안 구역 안내 문구를 아래로 내림 */
+function bossVis(v){$('boss').hidden=!v;document.body.classList.toggle('bs',!!v)}
 function hud(){
   var pw=P.pw>0?Math.ceil(P.pw):0,dn=drones.length,vp=P.vp>0?Math.ceil(P.vp):0,sl=slowT>0?Math.ceil(slowT):0,ov=P.ov>0?Math.ceil(P.ov):0,W=WP[CUR],e,
       s=META.cur+'|'+(P.ac>0)+'|'+P.gr+'|'+(P.dc>0)+'|'+P.mhp+'|'+vp+'|'+P.sh+'|'+sl+'|'+ov+'|'+P.hp+'|'+CUR+'|'+P.am[CUR]+'|'+P.rs[CUR]+'|'+wave+'|'+kills+'|'+(P.rel>0)+'|'+pw+'|'+dn+
@@ -194,7 +196,7 @@ function hud(){
   var rl=P.rel>0&&swT<=0,rt=P.rsh?shellT()+.22:relT(CUR);st('rr','opacity',rl?'1':'0');if(rl)st('rrp','strokeDashoffset',(119.4*Math.max(0,Math.min(1,P.rel/rt))).toFixed(1));
   if(SV)st('alf','width',(AL===2?100:Math.round(DET*100))+'%');
   if(CFG.mini&&tNow-mmT>.1){mmT=tNow;drawMini()}
-  var bo=bossB&&bossB.die<=0;if($('boss').hidden===bo)$('boss').hidden=!bo;
+  var bo=!!(bossB&&bossB.die<=0);if($('boss').hidden===bo)bossVis(bo);
   if(bo){var bw=Math.max(0,bossB.hp/bossB.mhp*100).toFixed(1)+'%';st('bbi','width',bw);st('bbl','width',bw);var bt=BT[bossB.tp].n+(bossB.inv?' · 방어막':bossB.vent>0?' · 과열':'')+' · '+Math.max(0,Math.ceil(bossB.hp));if(_sv.bn!==bt){_sv.bn=bt;$('bn').textContent=bt;$('boss').className=bossB.inv?'inv':bossB.vent>0?'vent':''}}
 }
 
