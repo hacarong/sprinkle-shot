@@ -36,7 +36,7 @@ var mRed=new T.MeshBasicMaterial({color:0xff8a78}),mLaser=new T.MeshBasicMateria
         ally:{n:'동료',col:0x52cdb6,sc:1,w:1,hp:100,spd:1,rng:0,r:.36,geo:'grunt'},
         pod:{n:'부화낭',col:0x9a7fae,sc:.7,w:1,hp:70,spd:0,rng:0,r:.5,stat:1},
         sentry:{n:'경비 포탑',col:0x8f5a5a,sc:.72,w:1,hp:150,spd:0,rng:38,r:.4,stat:1}},
-    mDk=null,mPodC=new T.MeshBasicMaterial({color:0xe6b8ff}),
+    mDk=null,mPodC=new T.MeshBasicMaterial({color:0xe6b8ff}),mScan=new T.MeshBasicMaterial({color:0x7fd8ff}),mGog=new T.MeshBasicMaterial({color:0x8fb4aa}),
     BGEO={},_m4=new T.Matrix4(),_eu=new T.Euler(),_qt=new T.Quaternion(),_v3=new T.Vector3(),_s3=new T.Vector3(1,1,1),_cl=new T.Color();
 /* 부위별 상자·원통을 하나의 지오메트리로 병합(정점 색) → 적 1기당 드로콜 최소화 */
 function Acc(){this.p=[];this.n=[];this.c=[];this.u=[]}
@@ -79,6 +79,7 @@ function cbox(w,h,d){
 }
 function botGeo(tp){
   if(BGEO[tp])return BGEO[tp];
+  if(BT[tp].gk)return BGEO[tp]=botGeo(BT[tp].gk);if(BT[tp].fam==='sec')return BGEO[tp]=secGeo(tp);
   var kd=BT[tp].geo||tp;
   var Pc=BT[tp].col,D=kd==='heavy'?0x3a3d47:kd==='boss'?0x2e282c:0x4a4552,J=0x29272d,S=0xd3bba3,K=0x19181b,R=0xd9776c,
       big=kd==='heavy'||kd==='boss',th=new Acc(),sn=new Acc(),to=new Acc(),he=new Acc(),ar=new Acc(),gu=new Acc(),q,s;
@@ -152,6 +153,7 @@ function mkFlyer(tp){ /* 비행형 적 · 모선 */
   box(.2,.07,.03,mRed,0,.03,.33,u);o=new T.Mesh(gK(.07,.36,8),md);o.rotation.x=-Math.PI/2;o.position.set(0,0,-.5);u.add(o);
   for(q=0;q<4;q++){var sx=q&1?.4:-.4,sz=q&2?.36:-.36;o=box(.5,.03,.05,md,sx/2,.06,sz/2,u);o.rotation.y=Math.atan2(-sz,sx);
     o=new T.Mesh(gC(.2,.2,.012,14),mrot);o.position.set(sx,.12,sz);u.add(o);o=box(.38,.012,.03,md,sx,.125,sz,u);rot.push(o)}
+  if(tp==='scout'){o=new T.Mesh(gS(.11,10,8),mScan);o.position.set(0,-.2,.1);u.add(o);box(.012,.3,.012,md,0,.3,-.2,u);box(.4,.03,.03,mScan,0,.06,.3,u)}
   if(big){o=new T.Mesh(gT(.5,.03,8,28),mCore);o.rotation.x=Math.PI/2;o.position.y=-.02;u.add(o);
     o=new T.Mesh(gC(.16,.22,.1,14),md);o.position.y=.2;u.add(o);box(.1,.03,.03,mCore,0,.26,.1,u);
     for(q=-1;q<2;q+=2){box(.08,.08,.3,md,q*.2,-.14,.1,u);o=new T.Mesh(gC(.03,.03,.2,8),md);o.rotation.x=Math.PI/2;o.position.set(q*.2,-.14,.34);u.add(o)}}
@@ -185,12 +187,13 @@ function farGeo(tp,root,mat){
   return BFAR[tp]=finG(acc);
 }
 function mkBot(tp){
-  var c=BT[tp];if(c.fly)return mkFlyer(tp);if(tp==='pylon')return mkPylon();if(tp==='pod')return mkPod();if(tp==='sentry')return mkSentry();
+  var c=BT[tp];if(tp==='bastion')return mkBastion();if(tp==='hive')return mkHive();if(tp==='k9')return mkDog();if(tp==='mine')return mkMine();
+  if(c.fly)return mkFlyer(tp);if(tp==='pylon')return mkPylon();if(tp==='pod')return mkPod();if(tp==='sentry')return mkSentry();
   var kd=c.geo||tp,G=botGeo(tp),g=new T.Group(),u=new T.Group(),up=new T.Group(),big=kd==='heavy'||kd==='boss',o,halo=null;
   g.rotation.order='YXZ';g.add(u);u.scale.set(c.sc*c.w,c.sc,c.sc*c.w);
   var mat=botMat(null),eye=kd==='grunt'||kd==='heavy'||kd==='shield'||kd==='gren'?mVisor:mRed,
-      cs=tp!=='stalker';
-  if(tp==='stalker'){mat.transparent=true;mat.opacity=.07}
+      clk=tp==='stalker'||c.tac==='ghost'||c.tac==='b3'||c.tac==='decoy',cs=!clk;
+  if(clk){mat.transparent=true;mat.opacity=.07}
   var cm=[];
   function M(geo,par,cast){var m=new T.Mesh(geo,mat);m.castShadow=!!cast&&cs;if(m.castShadow)cm.push(m);par.add(m);return m}
   function leg(sx){var t=new T.Group(),k=new T.Group();t.position.set(sx,.92,0);k.position.set(0,-.46,0);u.add(t);t.add(k);M(G.th,t,1);M(G.sn,k,1);return [t,k]}
@@ -205,20 +208,25 @@ function mkBot(tp){
     gun.position.set(gp[0],gp[1],gp[2]);M(G.gu,gun);fl=box(gp[4],gp[4],gp[4],mFlash,0,.02,gp[3],gun);fl.rotation.set(.8,.8,0)}
   fl.visible=false;
   var head=new T.Group();head.position.set(0,.84,0);up.add(head);M(G.he,head,1);
-  if(big)box(.3,.05,.04,eye,0,.04,.215,head);else if(kd==='sniper')box(.07,.07,.02,eye,-.08,.02,.255,head);
+  if(c.fam==='sec'){ /* 전투복 계열: 큰 발광 눈 대신 고글 띠와 작은 표시등 */
+    eye=c.tac==='lead'?mRed:mGog;
+    if(big)box(.26,.035,.03,eye,0,.03,.235,head);else if(kd==='sniper')box(.05,.05,.02,eye,-.08,.02,.255,head);
+    else if(kd!=='rusher')box(.19,.035,.03,eye,0,.03,.172,head);
+    box(.05,.03,.02,eye,-.19,.6,.245,up)}
+  else{if(big)box(.3,.05,.04,eye,0,.04,.215,head);else if(kd==='sniper')box(.07,.07,.02,eye,-.08,.02,.255,head);
   else if(kd==='rusher')box(.3,.06,.05,eye,0,.03,.175,head);else box(.26,.09,.04,eye,0,.02,.165,head);
-  box(.1,.06,.02,eye,-.1,.47,.245,up);
+  box(.1,.06,.02,eye,-.1,.47,.245,up)}
   if(kd==='boss'){box(.22,.22,.04,mCore,0,.47,.24,up);box(.5,.04,.04,mCore,0,.3,.21,up)}
-  if(tp==='medic'){box(.2,.07,.03,mHealS,0,.5,.245,up);box(.07,.2,.03,mHealS,0,.5,.245,up);box(.26,.09,.03,mHealS,0,.45,-.37,up);box(.09,.26,.03,mHealS,0,.45,-.37,up)}
+  if(tp==='medic'||c.tac==='medic'){box(.2,.07,.03,mHealS,0,.5,.245,up);box(.07,.2,.03,mHealS,0,.5,.245,up);box(.26,.09,.03,mHealS,0,.45,-.37,up);box(.09,.26,.03,mHealS,0,.45,-.37,up)}
   if(tp==='over'){halo=new T.Mesh(gT(.5,.035,8,28),mCore);halo.rotation.x=Math.PI/2;halo.position.y=.55;head.add(halo);
     for(o=-1;o<2;o+=2){var ob=new T.Mesh(gS(.14,12,10),mCore);ob.position.set(o*1,1.3,-.1);up.add(ob);glow(0xc9a9ee,1.2,ob,0)}
     box(.34,.34,.05,mCore,0,.47,.25,up)}
   if(tp==='crusher'){box(.5,.08,.04,mCore,0,.47,.2,up);box(.08,.3,.04,mCore,0,.47,.2,up)}
   var bs=new T.Mesh(gShadow,mShadow);bs.rotation.x=-Math.PI/2;bs.position.y=.03;u.add(bs);
-  var lz=null;if(tp==='sniper'||tp==='crusher'||tp==='medic'){lz=new T.Mesh(trG,tp==='medic'?mHeal:mLaser);lz.visible=false;lz.frustumCulled=false;scene.add(lz)}
+  var lz=null;if(tp==='sniper'||tp==='crusher'||tp==='medic'||c.tac==='marks'||c.tac==='medic'||c.tac==='b3'||c.tac==='decoy'){lz=new T.Mesh(trG,tp==='medic'||c.tac==='medic'?mHeal:mLaser);lz.visible=false;lz.frustumCulled=false;scene.add(lz)}
   var fm=new T.Mesh(farGeo(tp,g,mat),mat);fm.visible=false;g.add(fm);
   scene.add(g);
-  return {g:g,u:u,far:fm,up:up,head:head,thL:L[0],knL:L[1],thR:R[0],knR:R[1],aL:aL,aR:aR,fl:fl,sh:bs,mat:mat,lz:lz,halo:halo,cm:cm,nr:true};
+  return {g:g,u:u,far:fm,up:up,head:head,thL:L[0],knL:L[1],thR:R[0],knR:R[1],aL:aL,aR:aR,gun:gun,fl:fl,sh:bs,mat:mat,lz:lz,halo:halo,cm:cm,nr:true,clk:clk};
 }
 function killMesh(b){scene.remove(b.m.g);if(b.m.lz)scene.remove(b.m.lz);b.m.mat.dispose();if(b.m.gm)b.m.gm.dispose();if(bossB===b)bossB=null}
 

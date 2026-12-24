@@ -24,6 +24,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #dir i{position:absolute;left:-50px;top:-160px;width:100px;height:30px;border-top:6px solid #e89088;border-radius:50%/100% 100% 0 0}
 #slow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(120,170,230,.06) 35%,rgba(70,120,210,.42))}
 #boom{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(255,236,200,.85),rgba(255,170,90,.5) 55%,rgba(255,140,60,.2))}
+/* 제압: 근처에 탄이 떨어질수록 시야 가장자리가 어두워짐 */
+#sup{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 38%,rgba(10,10,14,.55) 78%,rgba(6,6,10,.9))}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 36px #b0606c}
 #boss{position:fixed;left:50%;top:138px;transform:translateX(-50%);width:min(64vw,420px);pointer-events:none;text-align:center;color:var(--hi);font-size:14px;font-weight:700;text-shadow:1px 2px 0 #161616}
 #boss[hidden]{display:none}

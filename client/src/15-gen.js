@@ -93,6 +93,7 @@ function genZone(o){
       for(q=0;q<(ft.pod||0);q++){c2=take();if(c2)objs.push({k:'pod',x:c2[0],z:c2[1]})}
       for(q=0;q<(ft.sentry||0);q++){c2=take();if(c2)objs.push({k:'sentry',x:c2[0],z:c2[1]})}
       for(q=0;q<(ft.vent||0);q++){c2=take();if(c2)objs.push({k:'vent',x:c2[0],z:c2[1]})}
+      for(q=0;q<(ft.mine||0);q++){c2=take();if(c2&&Math.abs(c2[0]-gx)+Math.abs(c2[1]-ez)>6)objs.push({k:'mine',x:c2[0],z:c2[1]})}
       if(R()<(ft.box||0)){c2=take();if(c2)objs.push({k:'box',x:c2[0],z:c2[1]})}
     }
     /* 사용한 영역만 잘라 내고 좌표를 옮김 */
