@@ -17,6 +17,8 @@ try{var m0=JSON.parse(localStorage.getItem('ss_meta'));if(m0&&typeof m0.cur==='n
 function saveMeta(){try{localStorage.setItem('ss_meta',JSON.stringify(META))}catch(e){}}
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+/* 게임 모드: arc 증강 아케이드 웨이브 · inf 증강 무한 맵 */
+var MODE='arc';try{if(localStorage.getItem('ss_mode')==='inf')MODE='inf'}catch(e){}
 var ST={},KW='',hitBy='',HLC=[0,0x4a1010,0x4a4208,0x083f44];
 if(!window.THREE){$('subt').textContent='3D 라이브러리 로드 실패 · 네트워크 확인 후 새로고침';$('go').disabled=true;return}
 var T=THREE,cv=$('c');

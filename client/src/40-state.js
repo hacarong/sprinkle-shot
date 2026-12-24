@@ -1,20 +1,24 @@
 /* ================= 상태 ================= */
 var seen={grunt:1},state='menu',adsA=0,adsT=false,rmb=false,swT=0,nextW=0,P,bots=[],items=[],wave,kills,pend,flowT,hurt,hitM,recoil,bobT,bloom,kick,flashT,tNow=0,best=0;
-var BKEY='ss_best_'+MDEF.id;
-try{best=+localStorage.getItem(BKEY)||(MDEF.id==='inferno'?+localStorage.getItem('botarena3d_best'):0)||0}catch(e){}
+var BKEY='';
+function loadBest(){BKEY='ss_best_'+MDEF.id;best=0;try{best=+localStorage.getItem(BKEY)||(MDEF.id==='inferno'?+localStorage.getItem('botarena3d_best'):0)||0}catch(e){}}
+loadBest();
+/* 아케이드 맵 교체: 새로고침 없이 월드를 다시 만듦 */
+function setArcMap(n){if(!MAPS[n])n=0;MAPI=n;try{localStorage.setItem('ss_map',n)}catch(e){}SV=false;document.body.setAttribute('data-sv','0');loadMap(MAPS[n]);buildWorld();loadBest();arcLight();reset();flow()}
 function reset(){
   var q;for(q=0;q<bots.length;q++)killMesh(bots[q]);for(q=0;q<items.length;q++)scene.remove(items[q].g);
   for(q=0;q<DC.length;q++)DC[q].visible=false;
   P={x:(MDEF.start[0]+.5)*CS,z:(MDEF.start[1]+.5)*CS,y:0,vy:0,yaw:0,pitch:0,hp:100,mhp:100,gr:3,gc:0,dc:0,ds:0,dq:0,dvx:0,dvz:0,ac:0,mc:0,rsh:0,relE:false,dm:0,air:0,did:0,am:[24,6,5,0,META.own.flame?100:0,META.own.rail?3:0],rs:[72,18,15,0,META.own.flame?100:0,META.own.rail?6:0],cd:0,rel:0,pw:0,sh:0,ov:0,vp:0};
+  for(q=6;q<WP.length;q++){P.am[q]=0;P.rs[q]=0}for(q=0;q<LOOT.length;q++)WG.remove(LOOT[q].g);LOOT=[];USE=null;
   for(q=0;q<DBN;q++){dbL[q]=0;debris.setMatrixAt(q,_dm.makeScale(0,0,0))}debris.instanceMatrix.needsUpdate=true;
   for(q=0;q<RF.length;q++){RF[q].l=0;RF[q].m.visible=false}for(q=0;q<PL.length;q++){PL[q].l=0;PL[q].m.visible=false}for(q=0;q<DN.length;q++){DN[q].l=0;DN[q].m.visible=false}
-  tpT=0;tpLock=false;dirT=0;vpA=0;waveT=0;pkW=0;PK=newPK();ST={shots:0,hits:0,heads:0,kw:{},t:0,boss:0,bonus:0,perks:[],cause:'',banked:false};KW='';hitBy='';WM=null;wmT=0;wmDone=0;scene.fog.near=22;scene.fog.far=104;st('wtm','display','none');
+  tpT=0;tpLock=false;dirT=0;vpA=0;waveT=0;pkW=0;PK=newPK();ST={shots:0,hits:0,heads:0,kw:{},t:0,boss:0,bonus:0,perks:[],cause:'',banked:false};KW='';hitBy='';WM=null;wmT=0;wmDone=0;if(!SV){scene.fog.near=22;scene.fog.far=104}st('wtm','display','none');
   for(q=0;q<GR.length;q++)GR[q].visible=false;for(q=0;q<WR.length;q++)WR[q].visible=false;grenades=[];booms=[];slowT=0;ets=1;comboN=0;comboT=0;bulletT=0;hbT=0;stepD=0;
   for(q=0;q<COV.length;q++)if(COV[q].kind===2){COV[q].dead=0;COV[q].fz=0;COV[q].hp=50;COV[q].g.visible=true}
   adsA=0;adsT=false;rmb=false;swT=0;nextW=0;showGun(0);setAim();
   for(q=0;q<RK.length;q++)RK[q].visible=false;rockets=[];for(q=0;q<drones.length;q++)scene.remove(drones[q].m.g);drones=[];shake=0;boomA=0;bossB=null;seen={grunt:1};
   for(q=0;q<EX.length;q++){EX[q].l=0;EX[q].g.visible=false}for(q=0;q<SC.length;q++){SC[q].l=0;SC[q].m.visible=false}
-  NB={};TG=null;
+  NBT={};TG=null;
   bots=[];items=[];wave=0;kills=0;pend=.01;flowT=0;hurt=0;hitM=0;recoil=0;bobT=0;bloom=0;kick=0;flashT=0;hudC='';
 }
 var INTRO={2:'rusher',3:'bomber',4:'sniper',5:'shield',6:'flyer',7:'stalker',8:'heavy',9:'gren',11:'medic',12:'split'},
@@ -35,7 +39,7 @@ function addBot(tp,c,hpMul,el){
     sd:Math.random()<.5?1:-1,st:1,hit:0,fl:0,die:0,los:false,sp:Math.min(5.8,3.7+wave*.2)*cf.spd,ph:Math.random()*6,rot:0,bn:5,ch:0,sk:0,wig:0,wx:0,wz:0,pm:0,
     rc:2,sl:0,sm:8,mt:1,frz:0,inv:0,im:0,dash:0,dh:0,dx:0,dz:0,hc:0,tg:null,gc:4,m:mkBot(tp)};
   if(el)b.m.g.scale.setScalar(1.2);
-  if(tp!=='mite')pillar(b.x,c[2],b.z,cf.boss?0xc9a9ee:tp==='pylon'?0xc9a9ee:0xff8a78);
+  if(tp!=='mite'&&!ZSP)pillar(b.x,c[2],b.z,cf.boss?0xc9a9ee:tp==='pylon'?0xc9a9ee:0xff8a78);
   b.nid=++NID;bots.push(b);return b;
 }
 function spawnWave(){
