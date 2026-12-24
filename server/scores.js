@@ -58,18 +58,29 @@ export class PgStore {
     this.ready = null;
   }
   init() {
-    this.ready ??= (async () => {
-      const { default: pg } = await import('pg');
-      const pool = new pg.Pool({ connectionString: this.url, max: 4 });
+    // 연결에 실패한 시도는 보관하지 않습니다. DB가 늦게 뜨거나 잠시 끊겨도 다음 요청에서 다시 시도합니다.
+    this.ready ??= this.connect().catch((e) => {
+      this.ready = null;
+      throw e;
+    });
+    return this.ready;
+  }
+  async connect() {
+    const { default: pg } = await import('pg');
+    const pool = new pg.Pool({ connectionString: this.url, max: 4, connectionTimeoutMillis: 8000 });
+    pool.on('error', () => {}); // 유휴 연결 오류로 프로세스가 내려가지 않게 합니다.
+    try {
       await pool.query(
         `create table if not exists scores (
            id bigserial primary key, map text not null, name text not null,
            wave int not null, kills int not null, at timestamptz not null default now())`,
       );
       await pool.query('create index if not exists scores_rank on scores (map, wave desc, kills desc, at)');
-      return pool;
-    })();
-    return this.ready;
+    } catch (e) {
+      pool.end().catch(() => {});
+      throw e;
+    }
+    return pool;
   }
   async add(s) {
     const pool = await this.init();
