@@ -1,8 +1,8 @@
 /* 로켓 · 폭발 · 드론 */
-var RK=[],rockets=[],EX=[],SC=[],scI=0,xLight=new T.PointLight(0xffb060,0,48),shake=0,boomA=0,drones=[],DMAX=12,bossB=null;
+var DRM=[],RK=[],rockets=[],EX=[],SC=[],scI=0,xLight=new T.PointLight(0xffb060,0,48),shake=0,boomA=0,drones=[],DMAX=12,bossB=null;
 scene.add(xLight);
 (function(){
-  var mb=new T.MeshPhongMaterial({color:0xd9776c}),md=new T.MeshPhongMaterial({color:0x2b2930}),
+  var mb=PM(0xd9776c),md=PM(0x2b2930),
       mf=new T.MeshBasicMaterial({color:0xffc070,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}),q,g,o,k;
   for(q=0;q<8;q++){g=new T.Group();o=new T.Mesh(new T.CylinderGeometry(.06,.06,.46,10),md);o.rotation.x=Math.PI/2;g.add(o);
     o=new T.Mesh(new T.ConeGeometry(.06,.2,10),mb);o.rotation.x=Math.PI/2;o.position.z=.33;g.add(o);
@@ -27,25 +27,25 @@ scene.add(xLight);
     o.rotation.x=-Math.PI/2;o.visible=false;scene.add(o);SC.push({m:o,l:0})}
 })();
 function mkDrone(){
-  var m1=new T.MeshPhongMaterial({color:0x9fb4d6,shininess:50}),m2=new T.MeshPhongMaterial({color:0x34363e,shininess:50}),
+  var m1=DRM[0]||(DRM[0]=PM(0x9fb4d6,{sh:60})),m2=DRM[1]||(DRM[1]=PM(0x34363e,{sh:50})),
       mrot=new T.MeshBasicMaterial({color:0xd6dcea,transparent:true,opacity:.4,depthWrite:false}),g=new T.Group(),rot=[],q,o;
   box(.34,.1,.42,m1,0,0,0,g);box(.22,.06,.26,m2,0,.08,0,g);box(.3,.03,.3,m1,0,.115,0,g);box(.12,.05,.02,mCore,0,0,.215,g);box(.04,.02,.02,mRed,0,.08,-.14,g);
-  o=new T.Mesh(new T.SphereGeometry(.07,10,8),m2);o.position.set(0,-.08,.12);g.add(o);
-  o=new T.Mesh(new T.CylinderGeometry(.018,.018,.26,8),m2);o.rotation.x=Math.PI/2;o.position.set(0,-.09,.22);g.add(o);
+  o=new T.Mesh(gS(.07,10,8),m2);o.position.set(0,-.08,.12);g.add(o);
+  o=new T.Mesh(gC(.018,.018,.26,8),m2);o.rotation.x=Math.PI/2;o.position.set(0,-.09,.22);g.add(o);
   box(.02,.1,.02,m2,.12,-.1,-.1,g);box(.02,.1,.02,m2,-.12,-.1,-.1,g);box(.02,.02,.3,m2,.12,-.15,-.05,g);box(.02,.02,.3,m2,-.12,-.15,-.05,g);
   for(q=0;q<4;q++){var sx=q&1?.32:-.32,sz=q&2?.32:-.32;o=box(.4,.03,.05,m2,sx/2,.02,sz/2,g);o.rotation.y=Math.atan2(-sz,sx);
-    o=new T.Mesh(new T.CylinderGeometry(.035,.04,.09,8),m2);o.position.set(sx,.06,sz);g.add(o);
-    o=new T.Mesh(new T.CylinderGeometry(.18,.18,.012,16),mrot);o.position.set(sx,.115,sz);g.add(o);
-    o=new T.Mesh(new T.TorusGeometry(.185,.012,6,18),m1);o.rotation.x=Math.PI/2;o.position.set(sx,.11,sz);g.add(o);
+    o=new T.Mesh(gC(.035,.04,.09,8),m2);o.position.set(sx,.06,sz);g.add(o);
+    o=new T.Mesh(gC(.18,.18,.012,16),mrot);o.position.set(sx,.115,sz);g.add(o);
+    o=new T.Mesh(gT(.185,.012,6,18),m1);o.rotation.x=Math.PI/2;o.position.set(sx,.11,sz);g.add(o);
     o=box(.34,.012,.03,m2,sx,.118,sz,g);rot.push(o)}
   scene.add(g);return {g:g,rot:rot};
 }
 function mkTurret(){
-  var m1=new T.MeshPhongMaterial({color:0x8f97a6,shininess:60}),m2=new T.MeshPhongMaterial({color:0x2e3036,shininess:60}),g=new T.Group(),h=new T.Group(),q,o;
+  var m1=DRM[2]||(DRM[2]=PM(0x8f97a6,{sh:60})),m2=DRM[3]||(DRM[3]=PM(0x2e3036,{sh:60})),g=new T.Group(),h=new T.Group(),q,o;
   for(q=0;q<3;q++){o=box(.07,.62,.07,m2,Math.cos(q*2.09)*.26,.27,Math.sin(q*2.09)*.26,g);o.rotation.set(Math.sin(q*2.09)*.5,0,-Math.cos(q*2.09)*.5)}
-  o=new T.Mesh(new T.CylinderGeometry(.16,.2,.16,12),m2);o.position.y=.6;o.castShadow=true;g.add(o);
+  o=new T.Mesh(gC(.16,.2,.16,12),m2);o.position.y=.6;o.castShadow=true;g.add(o);
   h.position.y=.82;g.add(h);o=box(.36,.24,.44,m1,0,0,0,h);o.castShadow=true;box(.38,.06,.3,m2,0,.14,-.04,h);box(.14,.05,.02,mCore,0,.04,.225,h);
-  for(q=-1;q<2;q+=2){o=new T.Mesh(new T.CylinderGeometry(.03,.03,.5,8),m2);o.rotation.x=Math.PI/2;o.position.set(q*.09,-.03,.42);h.add(o)}
+  for(q=-1;q<2;q+=2){o=new T.Mesh(gC(.03,.03,.5,8),m2);o.rotation.x=Math.PI/2;o.position.set(q*.09,-.03,.42);h.add(o)}
   box(.1,.2,.2,m2,.24,-.02,-.05,h);box(.04,.04,.04,mRed,0,.2,-.12,h);
   scene.add(g);return {g:g,rot:[],head:h};
 }
@@ -66,7 +66,7 @@ function hurtDrone(dr,dmg){
 /* 고급 효과: 파편 · 확산 고리 · 소환 기둥 · 피해 숫자 · 부유 먼지 · 발광 */
 var DBN=110,debris,dbP=new Float32Array(DBN*3),dbV=new Float32Array(DBN*3),dbL=new Float32Array(DBN),dbS=new Float32Array(DBN),dbI=0,
     _dm=new T.Matrix4(),_dq=new T.Quaternion(),_de=new T.Euler(),_dp=new T.Vector3(),_ds=new T.Vector3(),_dc=new T.Color(),
-    RF=[],PL=[],DN=[],dnI=0,motes,moP,glowT,PADS=MDEF.pads,PORT=MDEF.ports,portM=[],padM=[],tpT=0,tpLock=false,
+    RF=[],PL=[],DN=[],dnI=0,motes,moP,glowT,portM=[],padM=[],tpT=0,tpLock=false,
     dirT=0,dirA=0,vpA=0,invN=0,waveT=0;
 (function(){
   var q,o,k,g;
@@ -82,33 +82,6 @@ var DBN=110,debris,dbP=new Float32Array(DBN*3),dbV=new Float32Array(DBN*3),dbL=n
   moP=new Float32Array(140*3);for(q=0;q<140*3;q++)moP[q]=(Math.random()-.5)*36;
   var mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(moP,3));
   motes=new T.Points(mg,new T.PointsMaterial({color:0xffe2b8,size:.06,transparent:true,opacity:.55,depthWrite:false}));motes.frustumCulled=false;scene.add(motes);
-  /* 벽등: 기구 · 전구 · 발광점 · 바닥 빛 웅덩이 (인스턴싱) */
-  var LP=[],cx,cz,m4=new T.Matrix4(),qr=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0)),v0=new T.Vector3(),s1=new T.Vector3(1,1,1);
-  for(cz=0;cz<MH;cz++)for(cx=0;cx<MW;cx++)if(MAP[cz][cx]==='#')for(k=0;k<4;k++){var dx=D4[k][0],dz=D4[k][1];
-    if(mt(cx+dx,cz+dz)==='.'&&(cx*17+cz*31+k*7)%8===0)LP.push([(cx+.5)*CS+dx*1.5,(cz+.5)*CS+dz*1.5,dx,dz])}
-  if(LP.length){
-    var fix=new T.InstancedMesh(new T.BoxGeometry(.2,.34,.2),new T.MeshLambertMaterial({color:0x2e2a2c}),LP.length),
-        bulb=new T.InstancedMesh(new T.SphereGeometry(.11,10,8),new T.MeshBasicMaterial({color:0xfff0c8}),LP.length),
-        pool=new T.InstancedMesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:softT,color:0xffc488,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),LP.length),
-        gp2=new Float32Array(LP.length*3),gg=new T.BufferGeometry();
-    LP.forEach(function(l,n){fix.setMatrixAt(n,m4.makeTranslation(l[0]+l[2]*.1,3.45,l[1]+l[3]*.1));bulb.setMatrixAt(n,m4.makeTranslation(l[0]+l[2]*.16,3.25,l[1]+l[3]*.16));
-      pool.setMatrixAt(n,m4.compose(v0.set(l[0]+l[2]*1.2,.035,l[1]+l[3]*1.2),qr,s1));gp2[n*3]=l[0]+l[2]*.22;gp2[n*3+1]=3.25;gp2[n*3+2]=l[1]+l[3]*.22});
-    gg.setAttribute('position',new T.BufferAttribute(gp2,3));
-    o=new T.Points(gg,new T.PointsMaterial({map:softT,color:0xffcf96,size:2.6,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}));o.frustumCulled=false;
-    pool.frustumCulled=false;scene.add(fix);scene.add(bulb);scene.add(pool);scene.add(o);
-  }
-  /* 점프 패드 · 순간이동문 */
-  var mp=new T.MeshLambertMaterial({color:0x3a3640}),my=new T.MeshBasicMaterial({color:0xf2d37a});
-  PADS.forEach(function(p){g=new T.Group();g.position.set((p[0]+.5)*CS,0,(p[1]+.5)*CS);
-    o=new T.Mesh(new T.CylinderGeometry(.8,.9,.12,20),mp);o.position.y=.06;o.receiveShadow=true;g.add(o);
-    for(k=0;k<3;k++){o=new T.Mesh(new T.ConeGeometry(.36-k*.07,.16,4),my);o.position.y=.24+k*.2;g.add(o)}
-    o=new T.Mesh(new T.TorusGeometry(.78,.04,6,24),my);o.rotation.x=Math.PI/2;o.position.y=.13;g.add(o);
-    glow(0xf2d37a,2.4,g,.5);scene.add(g);padM.push(g)});
-  PORT.forEach(function(pr,n){var col=n?0x7fe0d0:0xc9a9ee,mm=new T.MeshBasicMaterial({color:col}),md=new T.MeshBasicMaterial({color:col,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false});
-    pr.forEach(function(p){g=new T.Group();g.position.set((p[0]+.5)*CS,1.25,(p[1]+.5)*CS);
-      o=new T.Mesh(new T.TorusGeometry(1,.07,8,28),mm);g.add(o);o=new T.Mesh(new T.CircleGeometry(.95,24),md);g.add(o);
-      o=new T.Mesh(new T.TorusGeometry(.6,.03,6,n?4:3),mm);g.add(o);g.userData.i=o;
-      glow(col,3.6,g,0);o=box(.6,.1,.6,mp,0,-1.2,0,g);scene.add(g);portM.push(g)})});
 })();
 function glow(col,size,par,y){var sp3=new T.Sprite(new T.SpriteMaterial({map:glowT,color:col,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false}));sp3.scale.set(size,size,1);if(y)sp3.position.y=y;par.add(sp3);return sp3}
 function chunks(x,y,z,n,col,spd){
@@ -177,7 +150,7 @@ function nuke(){
 }
 var GR=[],grenades=[],booms=[],WR=[],slowT=0,ets=1,comboN=0,comboT=0,bulletT=0,hbT=0,stepD=0;
 (function(){
-  var mg=new T.MeshPhongMaterial({color:0x5a5a36}),mr=new T.MeshBasicMaterial({color:0xff8a78}),q,g,o,gw=new T.RingGeometry(3.9,4.4,40);
+  var mg=PM(0x5a5a36),mr=new T.MeshBasicMaterial({color:0xff8a78}),q,g,o,gw=new T.RingGeometry(3.9,4.4,40);
   for(q=0;q<8;q++){g=new T.Group();o=new T.Mesh(new T.SphereGeometry(.13,10,8),mg);o.scale.y=1.25;g.add(o);box(.27,.05,.27,mr,0,0,0,g);box(.06,.08,.06,mg,0,.18,0,g);g.visible=false;scene.add(g);GR.push(g)}
   for(q=0;q<10;q++){o=new T.Mesh(gw,new T.MeshBasicMaterial({color:0xff8a78,transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
     o.rotation.x=-Math.PI/2;o.visible=false;scene.add(o);WR.push(o)}
@@ -202,7 +175,7 @@ function blowBarrel(c){
 }
 function killBot(b,ex,ey,ez,gib){
   if(b.die>0)return;var tp=b.tp,q;
-  b.die=tp==='bomber'||tp==='pylon'||tp==='mite'||gib&&!b.boss?.05:1.3;if(tp!=='pylon'){kills++;ST.kw[KW||'기타']=(ST.kw[KW||'기타']||0)+1;if(b.boss)ST.boss++}
+  b.die=tp==='bomber'||tp==='pylon'||tp==='mite'||tp==='pod'||gib&&!b.boss?.05:1.3;if(tp!=='pylon'){kills++;ST.kw[KW||'기타']=(ST.kw[KW||'기타']||0)+1;if(b.boss)ST.boss++}
   if(PK.boom&&!b.boss&&tp!=='pylon'&&tp!=='bomber'&&Math.random()<.35)booms.push({x:b.x,y:b.y+1,z:b.z,t:.1,mode:5});b.m.sh.visible=false;sKill(b);puff(ex,ey,ez,14,4.5,.95,.8,.6,.5);
   chunks(b.x,b.y+b.sc,b.z,b.boss?44:gib?14:tp==='pylon'?12:6,BT[tp].col,gib||b.boss?10:5);
   if(tp!=='pylon'&&tp!=='mite'){comboN=comboT>0?comboN+1:1;comboT=4;
@@ -213,18 +186,18 @@ function killBot(b,ex,ey,ez,gib){
   else if(tp==='pylon')ringFx(b.x,b.y,b.z,0xc9a9ee,7,.5);
   else if(b.boss){ /* 보스 보상 · 연쇄 폭발 */
     var rw=tp==='over'?['rk','dr','dr','hp','sd','nk','tu','ov']:['rk','dr','hp','sd','tu'];
-    rw.forEach(function(t,n){items.push({g:mkItem(t),type:t,x:b.x+Math.cos(n*6.283/rw.length)*1.8,y:floorSafe(b),z:b.z+Math.sin(n*6.283/rw.length)*1.8,life:45})});
+    if(SV)svDrop(b);else rw.forEach(function(t,n){items.push({g:mkItem(t),type:t,x:b.x+Math.cos(n*6.283/rw.length)*1.8,y:floorSafe(b),z:b.z+Math.sin(n*6.283/rw.length)*1.8,life:45})});
     for(q=0;q<7;q++)booms.push({x:b.x+(Math.random()-.5)*3*b.sc/2,y:b.y+1+Math.random()*2.5*b.sc/2,z:b.z+(Math.random()-.5)*3*b.sc/2,t:.1+q*.2,mode:4});
-    P.hp=P.mhp;say(tp==='over'?'슈퍼 보스 격파':'보스 격파');bulletT=1.5;ringFx(b.x,b.y,b.z,0xffe0b0,30,1);
+    P.hp=SV?Math.min(P.mhp,P.hp+50):P.mhp;say(tp==='over'?'슈퍼 보스 격파':'보스 격파');bulletT=1.5;ringFx(b.x,b.y,b.z,0xffe0b0,30,1);
     if(tp==='over')for(q=0;q<bots.length;q++)if(bots[q].tp==='pylon'&&bots[q].die<=0)killBot(bots[q],bots[q].x,bots[q].y+2,bots[q].z);
-  }else if(tp!=='mite'||Math.random()<.15)drop(b);
+  }else if(SV||tp!=='mite'||Math.random()<.15)drop(b);
 }
 function hurtP(dmg,sx,sz){
   if(P.ds>0&&PK.phase)return false; /* 위상 대시 */
   dmg=Math.round(dmg*DFD[CFG.diff]);if(dmg<=0)return false;
   if(sx!==undefined){dirA=Math.atan2((sx-P.x)*Math.cos(P.yaw)-(sz-P.z)*Math.sin(P.yaw),-(sx-P.x)*Math.sin(P.yaw)-(sz-P.z)*Math.cos(P.yaw));dirT=1}
   if(P.sh>0){var ab=Math.min(P.sh,dmg);P.sh-=ab;dmg-=ab;sHurt(1);if(dmg<=0){hurt=Math.max(hurt,.3);return false}}
-  P.hp-=dmg;hurt=1;sHurt(0);if(P.hp<=0){P.hp=0;if(NET.guest){netDown();return true}ST.cause=hitBy||'알 수 없음';over();return true}return false;
+  P.hp-=dmg;hurt=1;sHurt(0);if(P.hp<=0){P.hp=0;if(NET.guest||NET.on&&NET.host&&NET.rev>0&&netAlive()){netDown();return true}ST.cause=hitBy||'알 수 없음';over();return true}return false;
 }
 function explodeFx(x,y,z,k){
   var q,e=EX[0];for(q=1;q<EX.length;q++)if(EX[q].l<e.l)e=EX[q];
@@ -241,6 +214,7 @@ function explodeFx(x,y,z,k){
 function explode(x,y,z,en){
   var q,b,d,c,l;explodeFx(x,y,z,en===1?.75:en===3?1.1:en===4?.8:en===5?.5:1);ringFx(x,y-.4,z,0xffd9a0,9,.45);
   if(en===4)return;
+  if(SV){svNoise(46);if(en!==1)for(q=0;q<COV.length;q++){c=COV[q];if(c.kind===4&&!c.dead&&x>c.x0-4.5&&x<c.x1+4.5&&z>c.z0-4.5&&z<c.z1+4.5)svBreak(c)}}
   for(q=0;q<COV.length;q++){c=COV[q];if(c.kind===2&&!c.dead&&!c.fz&&Math.hypot((c.x0+c.x1)/2-x,(c.z0+c.z1)/2-z)<5.2&&Math.abs(c.b-y)<3){c.fz=1;booms.push({t:.14+Math.random()*.2,bar:c})}}
   if(en!==1){l=bots.slice();for(q=0;q<l.length;q++){b=l[q];if(b.die>0)continue;d=Math.hypot(b.x-x,b.y+b.sc-y,b.z-z)-(b.boss?1:0);
     var R=en===2?5:en===5?3.6:6.5,D=en===2?150:en===3?320:en===5?90*PK.dmg:260*PK.dmg;if(en!==0&&en!==5)KW=en===3?'공습':'폭발';
@@ -255,6 +229,8 @@ function launch(x,y,z,dx,dy,dz,en){
   rockets.push({m:m,x:x,y:y,z:z,dx:dx,dy:dy,dz:dz,l:en?6:3,e:en});
 }
 function fireRocket(dx,dy,dz,rx,rz){launch(P.x+dx*.9+rx*.18,P.y+1.5+dy*.9,P.z+dz*.9+rz*.18,dx,dy,dz,0)}
+/* 적의 탄 궤적: 멀티에서는 참가자 화면에도 그려지도록 전달 */
+function btr(ax,ay,az,bx,by,bz){tracer(ax,ay,az,bx,by,bz,0xff9f8a);if(NET.on&&NET.host&&tNow-NET.bT>.07){NET.bT=tNow;netSend({k:'t',c:1,a:[r1(ax),r1(ay),r1(az)],b:[r1(bx),r1(by),r1(bz)]})}}
 function botShot(b,ch,dmg,d){if(!TG)TG=P; /* 반환값 true = 플레이어 사망 */
   var sc=b.sc,ca=Math.cos(b.rot),sa=Math.sin(b.rot),k=b.fly?(b.tp==='mother'?1.5:.4):sc,gx=b.x+(ca*.3+sa*.9)*k,gz=b.z+(-sa*.3+ca*.9)*k,
       gy=b.y+(b.fly?(b.tp==='mother'?.9:.3):1.25*sc),ty=TG.y+.95;
@@ -264,11 +240,11 @@ function botShot(b,ch,dmg,d){if(!TG)TG=P; /* 반환값 true = 플레이어 사�
     if(Math.hypot(dr.x-gx,dr.z-gz)<40&&los(gx,gy,gz,dr.x,dy0,dr.z)){tracer(gx,gy,gz,dr.x,dy0,dr.z,0xff9f8a);if(Math.random()<Math.min(.8,ch+.25))hurtDrone(dr,dmg*1.3);return false}}
   if(!los(gx,gy,gz,TG.x,ty,TG.z)){ /* 엄폐물에 막힌 사격 */
     var bl=Math.hypot(TG.x-gx,ty-gy,TG.z-gz)||1,bx=(TG.x-gx)/bl,by=(ty-gy)/bl,bz=(TG.z-gz)/bl,bt=ray(gx,gy,gz,bx,by,bz,bl);
-    if(bt<0)bt=bl;tracer(gx,gy,gz,gx+bx*bt,gy+by*bt,gz+bz*bt,0xff9f8a);puff(gx+bx*bt,gy+by*bt,gz+bz*bt,5,2.4,1,.85,.6,.3);sRico(gx+bx*bt,gz+bz*bt);
+    if(bt<0)bt=bl;btr(gx,gy,gz,gx+bx*bt,gy+by*bt,gz+bz*bt);puff(gx+bx*bt,gy+by*bt,gz+bz*bt,5,2.4,1,.85,.6,.3);sRico(gx+bx*bt,gz+bz*bt);
     return false;
   }
   var hitP=Math.random()<ch,off=hitP?.15:1.1;
-  tracer(gx,gy,gz,TG.x+(Math.random()-.5)*off*2,TG.y+1.2+(Math.random()-.5)*off,TG.z+(Math.random()-.5)*off*2,0xff9f8a);
+  btr(gx,gy,gz,TG.x+(Math.random()-.5)*off*2,TG.y+1.2+(Math.random()-.5)*off,TG.z+(Math.random()-.5)*off*2);
   if(!hitP)sWhiz(sp(b.x,b.z).pan*-.6);
   if(hitP)hitBy=BT[b.tp].n;
   return hitP?hurtT(dmg,b.x,b.z):false;
