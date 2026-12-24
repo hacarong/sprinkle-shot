@@ -96,6 +96,10 @@ function genZone(o){
       for(q=0;q<(ft.mine||0);q++){c2=take();if(c2&&Math.abs(c2[0]-gx)+Math.abs(c2[1]-ez)>6)objs.push({k:'mine',x:c2[0],z:c2[1]})}
       if(R()<(ft.box||0)){c2=take();if(c2)objs.push({k:'box',x:c2[0],z:c2[1]})}
     }
+    /* 입구 엄폐: 전투 구역은 문에서 두세 칸 안쪽 양옆에 낮은 상자를 보장 → 들어서자마자 몸을 숨길 곳이 있음 */
+    if((kd==='fight'||kd==='elite'||kd==='boss')&&!o.plain){var m0=mods[0],ex0=m0.ox,ec=0;
+      [[2,-1,1],[2,2,-1],[3,-1,1],[3,2,-1],[4,0,1],[4,1,-1]].forEach(function(p){var wx=ex0+p[0],wz=ez+p[1];
+        if(ec<2&&G[wz]&&G[wz][wx]==='.'&&!keep[wx+'_'+wz]&&!objs.some(function(ob){return ob.x===wx&&ob.z===wz})){crates.push([wx,wz,-1,p[2],1.2]);ec++}})}
     /* 사용한 영역만 잘라 내고 좌표를 옮김 */
     var x0=W,z0=H,x1=0,z1=0;for(z=0;z<H;z++)for(x=0;x<W;x++)if(G[z][x]!=='#'){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
     x0--;z0--;x1++;z1++;var w2=x1-x0+1,h2=z1-z0+1,grid=[],tg=new Uint8Array(w2*h2),ceil=o.roof?new Float32Array(w2*h2):null;
