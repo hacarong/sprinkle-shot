@@ -1,7 +1,7 @@
 /* ================= 입력 ================= */
 var K={},firing=false,joyId=null,jx0=0,jy0=0,jx=0,jy=0,lookId=null,lx=0,ly=0,fireId=null,touchAim=false;
-var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
-    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'소총',w2:'산탄총',w3:'저격총',w4:'로켓런처',w5:'화염방사기',w6:'레일건',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
+var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',med:'KeyH',plate:'KeyB',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
+    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (무한 맵)',inv:'가방 (무한 맵)',med:'구급상자 (무한 맵)',plate:'방탄판 (무한 맵)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
     BIND={},ACT={},cap=null;
 function mapB(){ACT={};for(var a in BIND)if(BIND[a])ACT[BIND[a]]=a}
 function loadB(){var o={},a;try{o=JSON.parse(localStorage.getItem('botarena3d_keys'))||{}}catch(e){}
@@ -35,8 +35,8 @@ addEventListener('keydown',function(e){
 },true);
 loadB();
 function setAim(){var a=$('aim');a.setAttribute('aria-pressed',adsT);a.classList.toggle('on',adsT)}
-function cycle(d){var N=WP.length;for(var k=1;k<N;k++){var n=(CUR+d*k+N*2)%N;if(n<3||P.am[n]+P.rs[n]>0){switchTo(n);return}}}
-function switchTo(n){if(state!=='play'||n===CUR||swT>0)return;if(n>=WP.length)return;if(n>=3&&P.am[n]+P.rs[n]<=0){note(n===3?'로켓 없음':META.own[WP[n].own]?'탄약 없음':'해금 필요');return}P.rsh=0;nextW=n;swT=.26;P.rel=0;adsT=false;setAim();sSwitch()}
+function cycle(d){if(SV){svCycle(d);return}var N=6;for(var k=1;k<N;k++){var n=(CUR+d*k+N*2)%N;if(n<3||P.am[n]+P.rs[n]>0){switchTo(n);return}}}
+function switchTo(n){if(SV){svSel(n);return}if(state!=='play'||n===CUR||swT>0)return;if(n>=6)return;if(n>=3&&P.am[n]+P.rs[n]<=0){note(n===3?'로켓 없음':META.own[WP[n].own]?'탄약 없음':'해금 필요');return}P.rsh=0;nextW=n;swT=.26;P.rel=0;adsT=false;setAim();sSwitch()}
 function look(dx,dy,s){s*=cam.fov/BF*CFG.sens;P.yaw-=dx*s;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy*s))}
 addEventListener('keydown',function(e){
   if(cap)return;
@@ -44,11 +44,13 @@ addEventListener('keydown',function(e){
     else if(/^Arrow/.test(e.code)){var cs=$('pkl').children,ci=Array.prototype.indexOf.call(cs,document.activeElement),d=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1;
       e.preventDefault();cs[(Math.max(0,ci)+d+cs.length)%cs.length].focus()}
     return}
+  if(state==='inv'){var ia=ACT[e.code];if(e.code==='Escape'||ia==='inv'){e.preventDefault();invClose()}else if(ia==='med'){svMed();invDraw()}else if(ia==='plate'){svPlate();invDraw()}return}
   if(e.code==='Escape'&&state==='play'){pause();return}
   var a=ACT[e.code];if(state!=='play'||!a)return;
   K[a]=1;e.preventDefault();if(e.repeat)return;
   if(a==='alt')altFire();else if(a==='melee')melee();else if(a==='jump')jump();else if(a==='dash')dash();else if(a==='gren')throwG();else if(a==='pause')pause();
   else if(a==='rel')reload();else if(a==='aim'){adsT=!adsT;setAim()}else if(a==='next')cycle(1);
+  else if(a==='use')svUse();else if(a==='inv')invOpen();else if(a==='med')svMed();else if(a==='plate')svPlate();
   else if(/^w\d$/.test(a))switchTo(+a.charAt(1)-1);
 });
 addEventListener('keyup',function(e){var a=ACT[e.code];if(a)K[a]=0});
@@ -116,7 +118,8 @@ function tap(id,fn){
   e.addEventListener('click',function(ev){if(ev.detail===0)fn()});
 }
 tap('rel',function(){reload()});tap('aim',function(){if(state==='play'){adsT=!adsT;setAim()}});tap('wpn',function(){cycle(1)});
-tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);
+tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});
+$('invx').addEventListener('click',invClose);
 cv.addEventListener('wheel',function(e){cycle(e.deltaY>0?1:-1)},{passive:true});
 if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 
@@ -139,7 +142,7 @@ function altFire(){
     var m=null,q;for(q=0;q<GR.length;q++)if(!GR[q].visible){m=GR[q];break}
     if(!m)return;
     var cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp;
-    P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;nz(.2,.3,'lowpass',700,160,{rev:.4});tone('sine',180,60,.16,.3);hudC='';
+    if(SV)svNoise(38);P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;nz(.2,.3,'lowpass',700,160,{rev:.4});tone('sine',180,60,.16,.3);hudC='';
     grenades.push({m:m,x:P.x+dx*.8,y:P.y+1.5+dy*.8,z:P.z+dz*.8,vx:dx*30,vy:dy*30+2,vz:dz*30,fuse:-1,r:null,pl:1,imp:1});
   }else if(CUR===1||CUR===2){
     if(P.cd>0)return;
@@ -153,6 +156,8 @@ function melee(){
   nz(.12,.2,'bandpass',2200,500,{q:2});KW='근접';
   for(q=0;q<l.length;q++){b=l[q];if(b.die>0)continue;dx=b.x-P.x;dz=b.z-P.z;d=Math.hypot(dx,dz);
     if(d<2.7*(b.boss?1.6:1)&&(d<.6||(dx*fx+dz*fz)/d>.45)&&Math.abs(b.y-P.y)<2.6){hit=true;dmgBot(b,90*PK.dmg*(P.pw>0?2:1),b.x,b.y+(b.fly?.5:1.3*b.sc),b.z,false,0)}}
+  /* 금 간 벽은 근접 공격으로도 부서짐 */
+  if(SV){svNoise(4);var cw=barrelAt(P.x+fx*1.6,P.y+1.2,P.z+fz*1.6)||barrelAt(P.x+fx*2.4,P.y+1.2,P.z+fz*2.4);if(cw&&cw.kind===4){hit=true;cw.hp-=55;puff(P.x+fx*1.6,P.y+1.2,P.z+fz*1.6,8,3,.6,.58,.56,.5);if(cw.hp<=0)svBreak(cw)}}
   if(hit){hitM=.14;tone('sine',160,60,.12,.3);if(!RM)shake=Math.max(shake,.25)}
 }
 /* 점프 · 대시 · 수류탄 */
@@ -172,10 +177,9 @@ function pause(){
   if(state!=='play')return;
   state='pause';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  $('ttl').textContent='일시정지';$('subt').textContent=MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;
-  $('res').hidden=true;$('go').textContent='계속';$('rst').hidden=false;$('ov').hidden=false;$('go').focus();
+  showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MDEF.name+' · 처치 '+kills:MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
-function resume(){if(state!=='pause')return;state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
+function resume(){if(state!=='pause')return;closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
 /* 강화 선택: 2웨이브마다 3개 중 1개 */
 var PERKS=[
   ['화력 증폭','모든 무기와 로켓 피해 +15%',function(){PK.dmg*=1.15}],
@@ -245,7 +249,7 @@ function openPick(){
   state='pick';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
   pkOpt=[];pkRe=1;pkAt=performance.now();drawPick();$('msg').textContent='';msgT=0;
-  $('pks').textContent=(wave?'웨이브 '+wave+' 완료':'출전 준비')+' · 강화 '+ST.perks.length+'개 보유';
+  $('pks').textContent=(SV?'구역 '+Z.d:wave?'웨이브 '+wave+' 완료':'출전 준비')+' · 강화 '+ST.perks.length+'개 보유';
   $('pk').hidden=false;$('pk').classList.remove('rdy');setTimeout(function(){$('pk').classList.add('rdy')},450);
   $('pkl').firstChild.focus();sPick('pw');
 }
