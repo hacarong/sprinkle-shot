@@ -29,7 +29,7 @@ var ICO={
   alt:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="2.500"/>',
   fire:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/>',
   pause:'<path d="M8 5v14M16 5v14"/>',
-  play:'<path d="M7 4l13 8-13 8z"/>',
+  play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
   home:'<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
   restart:'<path d="M4 12a8 8 0 1 0 2.300-5.700M4 4v5h5"/>',
   net:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.500"/><path d="M2 20c0-3.500 2.700-6 6-6s6 2.500 6 6M15 14c3 0 6 2 6 5.500"/>',

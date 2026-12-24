@@ -1,7 +1,7 @@
 /* ================= 입력 ================= */
 var K={},firing=false,joyId=null,jx0=0,jy0=0,jx=0,jy=0,lookId=null,lx=0,ly=0,fireId=null,touchAim=false;
 var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',med:'KeyH',plate:'KeyB',crouch:'KeyC',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
-    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (무한 맵)',inv:'가방 (무한 맵)',med:'구급상자 (무한 맵)',plate:'방탄판 (무한 맵)',crouch:'웅크리기 (무한 맵, 누르는 동안)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
+    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (딥 섹터)',inv:'가방 (딥 섹터)',med:'구급상자 (딥 섹터)',plate:'방탄판 (딥 섹터)',crouch:'웅크리기 (딥 섹터, 누르는 동안)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
     BIND={},ACT={},cap=null;
 function mapB(){ACT={};for(var a in BIND)if(BIND[a])ACT[BIND[a]]=a}
 function loadB(){var o={},a;try{o=JSON.parse(localStorage.getItem('botarena3d_keys'))||{}}catch(e){}
@@ -120,7 +120,7 @@ function tap(id,fn){
   e.addEventListener('click',function(ev){if(ev.detail===0)fn()});
 }
 tap('rel',function(){reload()});tap('aim',function(){if(state==='play'){adsT=!adsT;setAim()}});tap('wpn',function(){cycle(1)});
-tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});
+tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});tap('crb',function(){if(state==='play'&&SV){P.cr=P.cr?0:1;setCr()}});
 $('invx').addEventListener('click',invClose);
 cv.addEventListener('wheel',function(e){cycle(e.deltaY>0?1:-1)},{passive:true});
 if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
@@ -179,7 +179,7 @@ function pause(){
   if(state!=='play')return;
   state='pause';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MDEF.name+' · 처치 '+kills:MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
+  showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MODN.inf+' · '+MDEF.name+' · 처치 '+kills:MODN.arc+' · '+MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
 function resume(){if(state!=='pause')return;closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
 /* 강화 선택: 2웨이브마다 3개 중 1개 */

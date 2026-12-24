@@ -15,11 +15,11 @@ var MV=null,MCAT={stl:['은밀','#8FB8FF'],srv:['생존','#52CDB6'],sup:['보급
   ['brc','엄폐 숙련','srv',function(l){return '웅크린 동안 받는 피해 -'+[15,25,35][l-1]+'%'},function(l){MV.cr=[.85,.75,.65][l-1]},'<path d="M3 20h18M5 20v-7h14v7M9 13V9a3 3 0 0 1 6 0v4"/>'],
   ['sec','재기동','srv',function(l){return '구역마다 한 번, 치명적인 피해를 버티고 체력 '+[30,45,60][l-1]},function(l){MV.sw=[30,45,60][l-1]},'<path d="M3 12h4l2-5 4 10 2-5h6"/>'],
   ['amo','탄약 주머니','sup',function(l){return '탄약 습득량 +'+[25,50,75][l-1]+'%'},function(l){MV.amx=1+[.25,.5,.75][l-1]},'<path d="M7 21V10c0-3 1-5 2.5-6C11 5 12 7 12 10v11zM12 21V12c0-2.5.8-4 2-5 1.2 1 2 2.5 2 5v9zM5 16h13"/>'],
-  ['scr','고철 수집기','sup',function(l){return '고철 습득량 +'+[30,60,90][l-1]+'%'},function(l){MV.scr=1+[.3,.6,.9][l-1]},'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.1 2.100M16.3 16.300l2.1 2.100M5.6 18.400l2.1-2.100M16.3 7.700l2.1-2.1"/>'],
+  ['scr','고철 수집기','sup',function(l){return '고철 습득량 +'+[30,60,90][l-1]+'%'},function(l){MV.scr=1+[.3,.6,.9][l-1]},'<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>'],
   ['rld','숙련 장전','gun',function(l){return '재장전 속도 +'+[15,28,40][l-1]+'%'},function(l){PK.rel=1+[.15,.28,.4][l-1]},'<path d="M20 12a8 8 0 1 1-2.3-5.700M20 4v5h-5"/>'],
   ['dmg','강화 탄두','gun',function(l){return '모든 무기 피해 +'+[8,16,24][l-1]+'%'},function(l){PK.dmg=1+[.08,.16,.24][l-1]},'<path d="M9 21V10c0-3 1.5-6 3-7 1.5 1 3 4 3 7v11zM9 16h6M12 3v4"/>'],
   ['wkp','약점 분석','gun',function(l){return '머리 명중 피해 +'+[20,40,60][l-1]+'%'},function(l){MV.hs=1+[.2,.4,.6][l-1]},'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.5"/>'],
-  ['stb','안정 조준','gun',function(l){return '정조준 탄퍼짐과 제압 영향 -'+[20,35,50][l-1]+'%'},function(l){MV.ads=[.8,.65,.5][l-1]},'<path d="M4 20l5-12 3 6 2-3 6 9z"/><path d="M4 4v3M4 4h3"/>'],
+  ['stb','안정 조준','gun',function(l){return '정조준 탄퍼짐과 제압 영향 -'+[20,35,50][l-1]+'%'},function(l){MV.ads=[.8,.65,.5][l-1]},'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M7 12h10"/><path d="M3 21h18"/>'],
   ['frg','폭발물 숙련','gun',function(l){return '수류탄 소지 한도 +'+l+' · 구역 확보 시 수류탄 +1'},function(l){PK.grx=l;MV.frg=1},'<circle cx="11" cy="14" r="6"/><path d="M15 9l3-3M18 3v3h3"/>'],
   ['mob','기동 보조','mov',function(l){return '이동 속도 +'+[5,10,15][l-1]+'% · 대시 대기 -'+[15,28,40][l-1]+'%'},function(l){PK.spd=1+[.05,.1,.15][l-1];PK.dash=[.85,.72,.6][l-1]},'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>']],
     MODX={},mdOpt=[],mdNew=null,mdStep=0,mdRe=0;

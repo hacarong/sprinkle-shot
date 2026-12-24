@@ -19,6 +19,7 @@ function reset(){
   for(q=0;q<RK.length;q++)RK[q].visible=false;rockets=[];for(q=0;q<drones.length;q++)scene.remove(drones[q].m.g);drones=[];shake=0;boomA=0;bossB=null;seen={grunt:1};
   for(q=0;q<EX.length;q++){EX[q].l=0;EX[q].g.visible=false}for(q=0;q<SC.length;q++){SC[q].l=0;SC[q].m.visible=false}
   NBT={};TG=null;
+  SUP=0;st('sup','opacity','0');EYE=1.6;
   bots=[];items=[];wave=0;kills=0;pend=.01;flowT=0;hurt=0;hitM=0;recoil=0;bobT=0;bloom=0;kick=0;flashT=0;hudC='';
 }
 var INTRO={2:'rusher',3:'bomber',4:'sniper',5:'shield',6:'flyer',7:'stalker',8:'heavy',9:'gren',11:'medic',12:'split'},
@@ -66,6 +67,7 @@ function spawnWave(){
   say('웨이브 '+wave+(bt?(bt==='over'?' · 슈퍼 보스 ':' · 보스 ')+BT[bt].n+' 출현':WM?' · 변형: '+{fog:'짙은 안개',elite:'정예 부대',barrel:'폭발물 지대',timed:'35초 내 섬멸'}[WM]:nw?' · '+nw+' 출현':''));if(!bt)sWave();
 }
 var msgT=0,noteT=0;
-function say(t){$('msg').textContent=t;msgT=1.6}
-function note(t){$('note').textContent=t;noteT=1.3}
+/* 큰 알림은 가운데에서 좌우로 펼쳐지고, 작은 알림은 아래에서 올라옴 */
+function say(t){var e=$('msg');e.textContent=t;msgT=1.9;if(!RM&&e.animate)e.animate([{opacity:0,clipPath:'inset(0 50% 0 50%)',letterSpacing:'.22em'},{opacity:1,clipPath:'inset(0 0 0 0)',letterSpacing:'0em'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})}
+function note(t){var e=$('note');e.textContent=t;noteT=1.5;if(!RM&&e.animate)e.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:150,easing:'ease-out'})}
 

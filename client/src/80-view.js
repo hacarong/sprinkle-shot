@@ -162,16 +162,39 @@ function drawMini(){
   x=ox+P.x*k;z=oz+P.z*k;g.save();g.translate(x,z);g.rotate(-P.yaw);g.fillStyle='#EEECE9';g.strokeStyle='#222';g.lineWidth=2;
   g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fill();g.stroke();g.restore();
 }
+function chip(i,t,c){return '<span class="chip'+(c?' '+c:'')+'">'+ic(i)+(t===''?'':'<span>'+t+'</span>')+'</span>'}
+/* 값이 바뀌는 순간의 짧은 강조. 줄어들 때만(피해 · 사격) */
+function pop(e,k){if(!RM&&e.animate)e.animate(k||[{transform:'translateY(-2px) scale(1.14)'},{transform:'none'}],{duration:120,easing:'ease-out'})}
 function hud(){
-  var pw=P.pw>0?Math.ceil(P.pw):0,dn=drones.length,vp=P.vp>0?Math.ceil(P.vp):0,sl=slowT>0?Math.ceil(slowT):0,ov=P.ov>0?Math.ceil(P.ov):0,s=META.cur+'|'+(P.ac>0)+'|'+P.gr+'|'+(P.dc>0)+'|'+P.mhp+'|'+vp+'|'+P.sh+'|'+sl+'|'+ov+'|'+P.hp+'|'+CUR+'|'+P.am[CUR]+'|'+P.rs[CUR]+'|'+wave+'|'+kills+'|'+(P.rel>0)+'|'+pw+'|'+dn+(SV?'|'+INV.med+'|'+INV.scrap+'|'+INV.sl.join()+'|'+Z.alive+'|'+Z.clear+'|'+Z.sw+'|'+P.am.join():'');
-  if(s!==hudC){hudC=s;$('hp').textContent=P.hp;$('hpb').style.width=Math.max(0,P.hp/P.mhp*100)+'%';$('wn').textContent=WP[CUR].n;$('am').textContent=P.am[CUR]+' / '+P.rs[CUR];
-    $('wv').textContent=Math.max(1,wave);$('kl').textContent=kills;
-    var tx=[];if(P.rel>0)tx.push('재장전 중');else if(P.am[CUR]<WP[CUR].low)tx.push('탄약 부족');if(pw)tx.push('강화탄 '+pw+'초');if(dn)tx.push('드론 '+dn+'기');if(P.sh>0)tx.push('방어막 '+P.sh);if(vp)tx.push('흡혈 '+vp+'초');if(sl)tx.push('감속 '+sl+'초');if(ov)tx.push('과열 '+ov+'초');tx.push('수류탄 '+P.gr);if(SV){tx.push('구급 '+INV.med);tx.push('고철 '+INV.scrap)}if(CUR===0&&P.ac<=0)tx.push('유탄 준비');if(P.dc>0)tx.push('대시 대기');
-    if(SV)svHud();if(LPF&&AC)LPF.frequency.setTargetAtTime(P.hp<25?1500:20000,AC.currentTime,.25); /* 빈사 상태에서는 소리가 먹먹해짐 */
-    $('rl').textContent=tx.join(' · ')||'\u00a0'}
+  var pw=P.pw>0?Math.ceil(P.pw):0,dn=drones.length,vp=P.vp>0?Math.ceil(P.vp):0,sl=slowT>0?Math.ceil(slowT):0,ov=P.ov>0?Math.ceil(P.ov):0,W=WP[CUR],e,
+      s=META.cur+'|'+(P.ac>0)+'|'+P.gr+'|'+(P.dc>0)+'|'+P.mhp+'|'+vp+'|'+P.sh+'|'+sl+'|'+ov+'|'+P.hp+'|'+CUR+'|'+P.am[CUR]+'|'+P.rs[CUR]+'|'+wave+'|'+kills+'|'+(P.rel>0)+'|'+pw+'|'+dn+
+        (SV?'|'+INV.med+'|'+INV.plate+'|'+INV.key+'|'+INV.scrap+'|'+INV.sl.join()+'|'+Z.alive+'|'+Z.clear+'|'+Z.sw+'|'+P.am.join()+'|'+AL+'|'+(MARK>0)+'|'+(P.ch>.5):'');
+  if(s!==hudC){hudC=s;
+    if(_sv.hpv!==P.hp){e=$('hp');if(P.hp<_sv.hpv)pop(e,[{color:'#ff8a78',transform:'scale(1.16)'},{color:'#EEECE9',transform:'none'}]);_sv.hpv=P.hp;e.textContent=P.hp}
+    st('hpb','width',Math.max(0,P.hp/P.mhp*100)+'%');st('hpl','width',Math.max(0,P.hp/P.mhp*100)+'%');e=P.hp<P.mhp*.3?'hv low':'hv';if(_sv.hvc!==e){_sv.hvc=e;$('hp').parentNode.className=e}
+    if(_sv.shv!==P.sh){_sv.shv=P.sh;$('shw').hidden=P.sh<=0;$('shv').textContent=P.sh;st('shb','width',Math.min(100,P.sh/1.2)+'%')}
+    if(_sv.wn!==CUR){_sv.wn=CUR;$('wn').textContent=W.n;$('wi').innerHTML=ic('w-'+WIC[CUR],'wic')}
+    if(_sv.amv!==P.am[CUR]||_sv.amw!==CUR){e=$('am');if(_sv.amw===CUR&&P.am[CUR]<_sv.amv)pop(e);_sv.amv=P.am[CUR];_sv.amw=CUR;e.textContent=P.am[CUR]}
+    e=P.am[CUR]<W.low&&P.rel<=0?'low':'';if(_sv.amc!==e){_sv.amc=e;$('am').className=e}
+    if(_sv.arv!==P.rs[CUR]){_sv.arv=P.rs[CUR];$('ar').textContent=P.rs[CUR]}
+    if(_sv.wvv!==wave){_sv.wvv=wave;$('wv').textContent=Math.max(1,wave)}
+    if(_sv.klv!==kills){e=$('kl');if(kills>_sv.klv)pop(e,[{transform:'scale(1.3)',color:'#F0CC55'},{transform:'none',color:'#EEECE9'}]);_sv.klv=kills;e.textContent=kills}
+    var h='';
+    if(P.rel>0)h+=chip('reload','재장전','rl');else if(P.am[CUR]<W.low)h+=chip('alert','탄약 부족','wr');
+    if(pw)h+=chip('pw','강화탄 '+pw+'초','bf');if(vp)h+=chip('hp','흡혈 '+vp+'초','bf');if(sl)h+=chip('time','감속 '+sl+'초','bf');if(ov)h+=chip('pw','과열 '+ov+'초','bf');
+    if(dn)h+=chip('drone',dn);h+=chip('gren',P.gr);
+    if(SV){h+=chip('med',INV.med)+chip('plate',INV.plate)+(INV.key?chip('key',INV.key):'')+chip('scrap',INV.scrap);if(INV.mods.length)h+=chip('chip',INV.mods.length+'/'+INV.mslot)}
+    if(SV&&P.ch>.5)h+=chip('crouch','웅크림','bf');
+    if(CUR===0)h+=chip('alt',P.ac<=0?'유탄':'',P.ac<=0?'':'dim');h+=chip('dash','',P.dc>0?'dim':'');
+    if(_sv.rlh!==h){_sv.rlh=h;$('rl').innerHTML=h}
+    if(SV)svHud();if(LPF&&AC)LPF.frequency.setTargetAtTime(P.hp<25?1500:SV&&SUP>.6?5200:20000,AC.currentTime,.25); /* 빈사 · 제압 상태에서는 소리가 먹먹해짐 */
+  }
   st('hurt','opacity',hurt>0?(hurt*.8).toFixed(2):'0');
+  /* 재장전 진행: 조준점 둘레의 고리 */
+  var rl=P.rel>0&&swT<=0,rt=P.rsh?shellT()+.22:relT(CUR);st('rr','opacity',rl?'1':'0');if(rl)st('rrp','strokeDashoffset',(119.4*Math.max(0,Math.min(1,P.rel/rt))).toFixed(1));
+  if(SV)st('alf','width',(AL===2?100:Math.round(DET*100))+'%');
   if(CFG.mini&&tNow-mmT>.1){mmT=tNow;drawMini()}
   var bo=bossB&&bossB.die<=0;if($('boss').hidden===bo)$('boss').hidden=!bo;
-  if(bo){st('bbi','width',Math.max(0,bossB.hp/bossB.mhp*100).toFixed(1)+'%');var bt=BT[bossB.tp].n+(bossB.inv?' · 무적':'')+' · '+Math.max(0,Math.ceil(bossB.hp));if(_sv.bn!==bt){_sv.bn=bt;$('bn').textContent=bt}}
+  if(bo){var bw=Math.max(0,bossB.hp/bossB.mhp*100).toFixed(1)+'%';st('bbi','width',bw);st('bbl','width',bw);var bt=BT[bossB.tp].n+(bossB.inv?' · 방어막':bossB.vent>0?' · 과열':'')+' · '+Math.max(0,Math.ceil(bossB.hp));if(_sv.bn!==bt){_sv.bn=bt;$('bn').textContent=bt;$('boss').className=bossB.inv?'inv':bossB.vent>0?'vent':''}}
 }
 

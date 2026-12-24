@@ -10,18 +10,18 @@ var SV=false,Z=null,INV=null,LOOT=[],USE=null,ZSP=0,svObjs=[],svGates=[],svTx=[]
     WTIER=[[0,1,6,9],[2,7,8,10,13,14,16,18,19],[3,4,5,11,12,15,17,20]],
     /* 구역 주제: 질감 · 모듈 형태 · 소품 밀도 · 기믹 · 병력 구성[종류, 등장 구역, 가중치, 구역당 상한] · 조명[안개색, 시작, 끝, 환경광, 주광, 손전등] */
     ZTH={
-      depot:{n:'화물 창고',skin:'depot',roof:1,types:['hall','ring','cells'],dens:{crate:.2,barrel:.05,bar:.06},feat:{box:.6,mine:1},
+      depot:{n:'화물 창고',skin:'depot',roof:1,types:['hall','ring','cells'],dens:{crate:.2,barrel:.05,bar:.10},feat:{box:.6,mine:1},
         pool:[['rifle',1,30],['smg',1,14],['breach',2,10,2],['riot',2,9,2],['bomb',3,8,2],['k9',2,8,2],['lead',3,5,1],['mg',4,6,2],['tech',4,5,1]],L:[0x24242a,7,62,.62,.3,.5],lamp:0xffd9a0,lampN:6,step:0,tint:0x9a9aa2},
-      mach:{n:'기계실',skin:'mach',roof:1,types:['hall','cells','pit','cross'],dens:{crate:.08,barrel:.07,bar:.08},feat:{vent:3,sentry:1,box:.3},
+      mach:{n:'기계실',skin:'mach',roof:1,types:['hall','cells','pit','cross'],dens:{crate:.08,barrel:.07,bar:.12},feat:{vent:3,sentry:1,box:.3},
         pool:[['rifle',1,24],['smg',1,9],['mg',2,10,2],['riot',1,9,2],['tech',2,9,1],['corps',3,7,1],['bomb',2,8,2],['scout',2,6,2],['lead',3,5,1],['jugg',7,3,1]],L:[0x1e2228,6,56,.55,.22,.7],lamp:0xa8d0ff,lampN:6,step:1,tint:0x8a9098},
-      hatch:{n:'배양실',skin:'hatch',roof:1,types:['hall','ring','cross'],dens:{crate:.06,barrel:.03,bar:.04},feat:{pod:3,box:.3},
+      hatch:{n:'배양실',skin:'hatch',roof:1,types:['hall','ring','cross'],dens:{crate:.06,barrel:.03,bar:.08},feat:{pod:3,box:.3},
         pool:[['rifle',1,14],['smg',1,10],['ghost',1,14,3],['k9',1,14,3],['pyro',3,10,2],['breach',2,8,2],['corps',3,5,1]],L:[0x18241f,5,48,.5,.18,.8],lamp:0x9fe8b0,lampN:7,step:0,tint:0x7f9a90},
-      dark:{n:'정전 구역',skin:'dark',roof:1,types:['cells','ring','hall'],dens:{crate:.14,barrel:.06,bar:.06},feat:{box:.4,mine:3},
+      dark:{n:'정전 구역',skin:'dark',roof:1,types:['cells','ring','hall'],dens:{crate:.14,barrel:.06,bar:.10},feat:{box:.4,mine:3},
         pool:[['rifle',1,16],['smg',1,12],['ghost',1,18,4],['k9',2,9,2],['breach',2,8,2],['marks',4,6,1],['scout',2,6,2]],L:[0x0c0c10,2,26,.24,.06,1.6],lamp:0xff7a6a,lampN:16,step:0,tint:0x55555c},
-      yard:{n:'중정',skin:'yard',roof:0,types:['bal','pit','hall'],dens:{crate:.14,barrel:.05,bar:.1},feat:{box:.3},
+      yard:{n:'중정',skin:'yard',roof:0,types:['bal','pit','hall'],dens:{crate:.14,barrel:.05,bar:.14},feat:{box:.3},
         pool:[['rifle',1,24],['smg',1,8],['marks',1,11,2],['scout',2,9,2],['bomb',2,9,2],['riot',2,8,2],['mg',3,8,2],['lead',3,5,1],['pyro',5,4,1]],L:[0x6a5a66,20,96,.68,.7,0],lamp:0xffc488,lampN:8,step:0},
       safe:{n:'안전 구역',skin:'safe',roof:1,types:['hall'],dens:{},feat:{},pool:[],L:[0x2a2622,8,60,.8,.3,.2],lamp:0xffe0a8,lampN:3,step:0,tint:0xb8b0a4},
-      arena:{n:'격전장',skin:'yard',roof:0,types:['hall'],dens:{crate:.1,barrel:.06,bar:.06},feat:{},pool:[['rifle',1,20],['smg',1,14],['riot',2,8,1]],L:[0x5a4650,18,90,.62,.6,0],lamp:0xff9a78,lampN:6,step:0}},
+      arena:{n:'격전장',skin:'yard',roof:0,types:['hall'],dens:{crate:.1,barrel:.06,bar:.10},feat:{},pool:[['rifle',1,20],['smg',1,14],['riot',2,8,1]],L:[0x5a4650,18,90,.62,.6,0],lamp:0xff9a78,lampN:6,step:0}},
     tDoor=wtex(function(g){g.fillStyle='#565c66';g.fillRect(0,0,128,128);grime(g,.3);var q;
       for(q=0;q<4;q++){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(8,16+q*22,112,3);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(8,15+q*22,112,1)}
       g.save();g.beginPath();g.rect(0,104,128,16);g.clip();g.fillStyle='#d9b340';g.fillRect(0,104,128,16);g.fillStyle='#1e1e22';for(q=-2;q<12;q++){g.beginPath();g.moveTo(q*14,120);g.lineTo(q*14+7,120);g.lineTo(q*14+23,104);g.lineTo(q*14+16,104);g.fill()}g.restore();
@@ -186,7 +186,7 @@ function svTake(l){
   if(INV.sl.indexOf(wi)>=0){INV.bag[W.at]=Math.min(AMX[W.at],INV.bag[W.at]+Math.max(l.am,AMQ[W.at]>>1));note(W.n+' 분해 · '+AMN[W.at]+' 회수');sLoot('ammo');svRemove(l);hudC='';return}
   s=svSlotFor(wi);old=INV.sl[s];INV.sl[s]=wi;P.am[wi]=l.am;
   if(INV.bag[W.at]<AMQ[W.at])INV.bag[W.at]=Math.min(AMX[W.at],INV.bag[W.at]+AMQ[W.at]); /* 처음 쓰는 탄종은 조금 딸려 옴 */
-  svRemove(l);sLoot('wp');note(W.n+' 습득 · '+SLN[s]);
+  svRemove(l);sLoot('wp');note(W.n+' 습득 · '+SLN[s]);if(W.snd)gunWarm([W.snd]);
   if(old>=0){svLoot('wp',l.x,l.y,l.z,{wi:old,am:P.am[old]});P.am[old]=0;if(old===CUR)swapW(wi)}else if(INV.sl.indexOf(CUR)<0)swapW(wi);
   hudC='';
 }
@@ -209,21 +209,22 @@ function invClose(){if(state!=='inv')return;$('inv').hidden=true;state='play';ac
 function invDraw(keep){
   var w=$('invw'),c=$('invc'),a=$('inva'),q,k;w.textContent='';c.textContent='';a.textContent='';
   $('invs').textContent=MDEF.name+' · 고철 '+INV.scrap;
-  function row(par,key,name,sub,btns){
-    var r=document.createElement('div'),kk=document.createElement('span'),n=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');r.className='ivr';kk.className='ivk';kk.textContent=key;kk.setAttribute('aria-hidden','true');
-    n.className='ivn';b.textContent=name;i.textContent=sub;n.appendChild(b);n.appendChild(i);r.appendChild(kk);r.appendChild(n);
+  function row(par,key,name,sub,btns,icn){
+    var r=document.createElement('div'),kk=document.createElement('span'),n=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i'),iv=document.createElement('span');r.className='ivr';kk.className='ivk';kk.textContent=key;kk.setAttribute('aria-hidden','true');
+    iv.className='ivi';iv.setAttribute('aria-hidden','true');iv.innerHTML=icn||'';
+    n.className='ivn';b.textContent=name;i.textContent=sub;n.appendChild(b);n.appendChild(i);r.appendChild(kk);r.appendChild(iv);r.appendChild(n);
     btns.forEach(function(bt){var e=document.createElement('button');e.type='button';e.className='b o';e.textContent=bt[0];e.setAttribute('aria-label',name+' '+bt[0]);if(bt[2]){e.disabled=true}
       e.addEventListener('click',function(){bt[1]();invDraw(bt[0])});r.appendChild(e)});par.appendChild(r)}
   for(q=0;q<4;q++)(function(s){var wi=INV.sl[s],W=wi>=0?WP[wi]:null;
-    if(!W)row(w,s+1,'비어 있음',SLN[s],[]);
-    else row(w,s+1,W.n+(wi===CUR?' · 장착 중':''),SLN[s]+' · 탄창 '+P.am[wi]+' / '+AMN[W.at]+' '+INV.bag[W.at],[['장착',function(){if(wi!==CUR){showGun(wi);nextW=wi;P.rel=0;P.rsh=0;sSwitch()}},wi===CUR],['버리기',function(){svDropW(s)}]])})(q);
+    if(!W)row(w,s+1,'비어 있음',SLN[s],[],'');
+    else row(w,s+1,W.n+(wi===CUR?' · 장착 중':''),SLN[s]+' · 탄창 '+P.am[wi]+' / '+AMN[W.at]+' '+INV.bag[W.at],[['장착',function(){if(wi!==CUR){showGun(wi);nextW=wi;P.rel=0;P.rsh=0;sSwitch()}},wi===CUR],['버리기',function(){svDropW(s)}]],ic('w-'+WIC[wi]))})(q);
   $('invmh').textContent='증강 모듈 '+INV.mods.length+' / '+INV.mslot;var mb=$('invm');mb.textContent='';
-  if(!INV.mods.length)row(mb,'','장착한 모듈 없음','증강실 단말, 보스 격파, 모듈 칩으로 획득',[]);
-  INV.mods.forEach(function(e,n){var m=MODX[e.id];row(mb,'',m[1]+' '+modStars(e.lv),MCAT[m[2]][0]+' · '+m[3](e.lv),[['분해',function(){modScrap(n)}]])});
-  row(c,'H','구급상자 ×'+INV.med,'체력 '+MV.med+' 회복',[['사용',svMed,INV.med<=0||P.hp>=P.mhp]]);
-  row(c,'B','방탄판 ×'+INV.plate,'방어막 '+MV.plate+' 추가',[['사용',svPlate,INV.plate<=0||P.sh>=120]]);
-  row(c,'G','수류탄 ×'+P.gr,'투척',[]);row(c,'','열쇠 ×'+INV.key,'잠긴 보급 상자 개방',[]);row(c,'','고철 '+INV.scrap,'상점 화폐',[]);
-  for(k in AMN){var d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=AMN[k];v.textContent=INV.bag[k];d.appendChild(t);d.appendChild(v);a.appendChild(d)}
+  if(!INV.mods.length)row(mb,'','장착한 모듈 없음','증강실 단말, 보스 격파, 모듈 칩으로 획득',[],ic('chip'));
+  INV.mods.forEach(function(e,n){var m=MODX[e.id];row(mb,'',m[1]+' '+modStars(e.lv),MCAT[m[2]][0]+' · '+m[3](e.lv),[['분해',function(){modScrap(n)}]],'<svg class="ic" viewBox="0 0 24 24" style="color:'+MCAT[m[2]][1]+'">'+m[5]+'</svg>')});
+  row(c,'H','구급상자 ×'+INV.med,'체력 '+MV.med+' 회복',[['사용',svMed,INV.med<=0||P.hp>=P.mhp]],ic('med'));
+  row(c,'B','방탄판 ×'+INV.plate,'방어막 '+MV.plate+' 추가',[['사용',svPlate,INV.plate<=0||P.sh>=120]],ic('plate'));
+  row(c,'G','수류탄 ×'+P.gr,'투척',[],ic('gren'));row(c,'','열쇠 ×'+INV.key,'잠긴 보급 상자 개방',[],ic('key'));row(c,'','고철 '+INV.scrap,'상점 화폐',[],ic('scrap'));
+  for(k in AMN){var d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.innerHTML=ic('a-'+k);t.appendChild(document.createTextNode(AMN[k]));v.textContent=INV.bag[k];d.appendChild(t);d.appendChild(v);a.appendChild(d)}
   if(keep){var bs=$('inv').querySelectorAll('button:not(:disabled)'),f=null;for(q=0;q<bs.length;q++)if(bs[q].textContent===keep){f=bs[q];break}(f||$('invx')).focus()}
 }
 /* ---------- 상호작용 ---------- */
@@ -237,7 +238,7 @@ function svScan(){
     else if(best.t==='chip')t='모듈 칩 분석 · 증강 모듈 선택';
     else if(best.t==='box')t='보급 상자 열기';else if(best.t==='lock')t=INV.key>0?'잠긴 상자 열기 · 열쇠 1개 사용':'잠긴 상자 · 열쇠 필요';
     else if(best.t==='stall')t=o.it.n+' 구매 · 고철 '+o.it.p+(INV.scrap<o.it.p?' · 부족':'');else t='증강 선택';best.txt=t}
-  USE=best;t=best?best.txt:'';if(_sv.use!==t){_sv.use=t;$('usek').textContent=keyName(BIND.use);$('uset').textContent=t;$('use').hidden=!t;$('useb').hidden=!t;$('useb').setAttribute('aria-label',t||'상호작용')}
+  USE=best;t=best?best.txt:'';if(_sv.use!==t){_sv.use=t;$('usek').textContent=keyName(BIND.use);$('uset').textContent=t;if(best)$('usei').innerHTML=ic({wp:'w-'+WIC[best.o.wi||0],chip:'chip',box:'supply',lock:'key',stall:'shop',perk:'chip'}[best.t]||'use');$('use').hidden=!t;$('useb').hidden=!t;$('useb').setAttribute('aria-label',t||'상호작용')}
 }
 function svUse(){
   if(!SV||state!=='play'||!USE)return;var o=USE.o,t=USE.t,it,q,a;
@@ -327,10 +328,11 @@ function svWipe(){
 }
 /* 통로 안에서의 위치를 그대로 옮겨 다음 구역의 입구 통로에 선다 */
 function zoneSwap(){
+  if(!RM&&$('fade').animate)$('fade').animate([{opacity:.9},{opacity:0}],{duration:460,easing:'ease-out'});
   var ex=Z.def.exits[Z.out],rx=P.x-ex.x*CS,rz=P.z-ex.z*CS,q,dx,dz,e;
   svWipe();zoneMake(ex.kind);e=Z.def.entry;dx=e.x*CS+rx-P.x;dz=e.z*CS+rz-P.z;
   P.x+=dx;P.z+=dz;P.y=0;P.vy=0;P.px=undefined;for(q=0;q<drones.length;q++){drones[q].x+=dx;drones[q].z+=dz;drones[q].px=undefined}
-  zonePopulate();flow();flowT=.3;_sv.use=null;
+  zonePopulate();flow();flowT=.3;_sv.use=null;gunWarm(INV.sl.filter(function(w){return w>=0}).map(function(w){return WP[w].snd}).concat(['e_rifle','e_smg','e_mg','e_sg','e_pst','e_snp']));
   if(Z.d>(ST.zone||0))ST.zone=Z.d;
 }
 /* ---------- 조명 ---------- */
@@ -348,7 +350,11 @@ function svSync(){
   for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.k==='perk'&&!o.used){o.cr.rotation.y=tNow*1.4;o.cr.position.y=1.5+Math.sin(tNow*2)*.1;o.rg.rotation.z=tNow*.8}}
 }
 /* 슬롯 표시 · 목표 */
+var ALN=[['eyeoff','미발각'],['eye','의심'],['alert','교전'],['eye','포착됨']];
 function svHud(){
-  var q,w,e,t;t='구급 '+INV.med;if(_sv.medb!==t){_sv.medb=t;$('medb').textContent=t}for(q=0;q<4;q++){w=INV.sl[q];e=$('sl'+q);t=(q+1)+' '+(w<0?'-':WP[w].n+' '+P.am[w]);if(e.textContent!==t)e.textContent=t;e.className=w>=0&&w===CUR?'on':w<0?'em':''}
-  t=Z.kind==='boss'&&!Z.clear?'보스 격파':Z.clear?(Z.sw?'구역 이동 중':'통로 개방 · 동쪽 출구'):'남은 적 '+Z.alive;if(_sv.wtm!==t){_sv.wtm=t;$('wtm').textContent=t}st('wtm','display','block');
+  var q,w,e,t,a;setL('medb','구급 '+INV.med);
+  for(q=0;q<4;q++){w=INV.sl[q];t='<kbd>'+(q+1)+'</kbd>'+(w<0?'<span class="sn">'+['주 1','주 2','보조','특수'][q]+'</span>':ic('w-'+WIC[w])+'<span class="sn">'+WP[w].n+'</span><b>'+P.am[w]+'</b>');
+    if(_sv['sl'+q]!==t){_sv['sl'+q]=t;$('sl'+q).innerHTML=t}e=w>=0&&w===CUR?'on':w<0?'em':'';if(_sv['sc'+q]!==e){_sv['sc'+q]=e;$('sl'+q).className=e}}
+  t=Z.kind==='boss'&&!Z.clear?ic('boss')+'보스 격파':Z.clear?ic('door')+(Z.sw?'구역 이동 중':'통로 개방 · 동쪽 출구'):ic('fight')+'남은 적 '+Z.alive;if(_sv.wtm!==t){_sv.wtm=t;$('wtm').innerHTML=t}st('wtm','display','flex');
+  a=MARK>0?3:AL;if(_sv.alv!==a){_sv.alv=a;$('ali').innerHTML=ic(ALN[a][0]);$('alt2').textContent=ALN[a][1];$('alr').className='hs al a'+a}
 }
