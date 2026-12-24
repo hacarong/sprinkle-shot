@@ -26,7 +26,7 @@ const RELAY_HZ = 60; // 참가자 1명당 초당 중계 상한
 const POST_GAP = 8000; // 같은 주소의 순위 등록 최소 간격(ms)
 
 // 맵 id 목록: 브라우저용 스크립트인 maps.js를 함수로 감싸 읽습니다.
-const MAP_IDS = new Function(`${readFileSync(ROOT + 'maps.js', 'utf8')}; return MAPS.map(function (m) { return m.id; });`)();
+const MAP_IDS = new Function(`${readFileSync(ROOT + 'maps.js', 'utf8')}; return MAPS.map(function (m) { return m.id; });`)().concat('infinite'); // 'infinite': 증강 무한 맵(wave 자리에 도달 구역)
 
 function json(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
