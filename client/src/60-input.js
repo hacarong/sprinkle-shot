@@ -128,7 +128,7 @@ function relT(w){return WP[w].rel/PK.rel}
 function shellT(){return .42/PK.rel}
 function reload(){
   if(state!=='play'||P.rel>0||swT>0||P.am[CUR]>=magOf(CUR)||P.rs[CUR]<=0)return;
-  P.relE=P.am[CUR]<=0; /* 빈 탄창에서 시작하면 노리쇠 조작 추가 */
+  P.bq=0;P.relE=P.am[CUR]<=0; /* 빈 탄창에서 시작하면 노리쇠 조작 추가 */
   if(CUR===1){P.rel=shellT()+.22;P.rsh=1;nz(.09,.1,'bandpass',600,1400,{q:1})} /* 산탄총: 한 발씩 */
   else{P.rel=relT(CUR);P.dm=0;sReload(CUR)}
 }

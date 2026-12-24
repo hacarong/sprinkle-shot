@@ -6,7 +6,7 @@ var SV=false,Z=null,INV=null,LOOT=[],USE=null,ZSP=0,svObjs=[],svGates=[],svTx=[]
     AMC={p:0xd9b25a,r:0xc98a5a,s:0xd9776c,h:0xe6e0d0,b:0x9fd07a,x:0xe08f84,e:0x8fd0e6},
     SLN=['주무기 1','주무기 2','보조무기','특수 무기'],CATN=['주무기','보조무기','특수 무기'],
     ZKN={fight:'전투',elite:'정예',supply:'보급고',shop:'상점',perk:'증강실',boss:'보스'},ZKC={fight:'#F0806C',elite:'#B98CF5',supply:'#52CDB6',shop:'#F0CC55',perk:'#6FA8F0',boss:'#FF6A5A'},
-    WTIER=[[0,1,6,9],[2,7,8,10],[3,4,5,11,12]],
+    WTIER=[[0,1,6,9],[2,7,8,10,13,14,16,18,19],[3,4,5,11,12,15,17,20]],
     /* 구역 주제: 질감 · 모듈 형태 · 소품 밀도 · 기믹 · 적 구성[종류, 등장 구역, 가중치] · 조명[안개색, 시작, 끝, 환경광, 주광, 손전등] */
     ZTH={
       depot:{n:'화물 창고',skin:'depot',roof:1,types:['hall','ring','cells'],dens:{crate:.2,barrel:.05,bar:.06},feat:{box:.6},
@@ -161,7 +161,7 @@ function svDrop(b){
   if(r<.4)svLoot('scrap',b.x,y,b.z,{n:3+(Math.random()*6|0)});else if(r<.66)svLoot('ammo',b.x,y,b.z);else if(r<.72)svLoot('med',b.x,y,b.z);else if(r<.76)svLoot('plate',b.x,y,b.z);else if(r<.8)svLoot('gren',b.x,y,b.z);
 }
 /* ---------- 무기 슬롯 · 가방 ---------- */
-function swapW(n){P.rsh=0;nextW=n;swT=.26;P.rel=0;adsT=false;setAim();sSwitch();hudC=''}
+function swapW(n){P.rsh=0;P.bq=0;nextW=n;swT=.26;P.rel=0;adsT=false;setAim();sSwitch();hudC=''}
 function svSel(s){if(state!=='play'||swT>0)return;var w=INV.sl[s];if(w===undefined)return;if(w<0){note(SLN[s]+' 비어 있음');return}if(w!==CUR)swapW(w)}
 function svCycle(d){var s=INV.sl.indexOf(CUR),k,n;for(k=1;k<4;k++){n=(s+d*k+8)%4;if(INV.sl[n]>=0){svSel(n);return}}}
 function svSlotFor(wi){var c=WP[wi].cat,s;if(c===1)return 2;if(c===2)return 3;if(INV.sl[0]<0)return 0;if(INV.sl[1]<0)return 1;s=INV.sl.indexOf(CUR);return s===0||s===1?s:1}

@@ -12,21 +12,22 @@ function floorSafe(b){var f=floorAt(b.x,b.z,b.y);return f>50?b.y:f}
 function shoot(alt){
   if(WP[CUR].flame){flameTick();return}
   if(WP[CUR].arc){arcTick();return}
-  var pel=WP[CUR].pel,cost=1,pierce=!!WP[CUR].rail,dmul=1,prc=[];
+  var pel=WP[CUR].pel,cost=1,pierce=!!(WP[CUR].rail||WP[CUR].prc),dmul=1,prc=[];
+  if(WP[CUR].bst){if(P.bq>0){P.bq--;if(!P.bq)P.bw=1}else P.bq=WP[CUR].bst-1} /* 점사: 남은 발은 자동으로 이어짐 */
   if(alt&&CUR===1){pel=16;cost=2}else if(alt&&CUR===2){cost=2;pierce=true;dmul=1.25}
   if(PK.last&&P.am[CUR]<=3)dmul*=1.6;
   KW=WP[CUR].n;ST.shots++;if(SV)svNoise(WP[CUR].sil?5:28);
   var W=WP[CUR],G=guns[CUR],sp=(W.base+bloom*W.sp)*(1-W.af*adsA),pl,hitAny=false,headAny=false,
       shB=false,accL=[],rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),ox=P.x,oy=P.y+1.6,oz=P.z,R=touchAim?.75:.44,ext=touchAim?.35:0,
       side=.2*(1-adsA),down=.14-.06*adsA,col=P.pw>0?0xc9a9ee:0xffe2b0;
-  var k0=kick,ky0=kickY;if(P.ov<=0)P.am[CUR]-=cost;P.cd=W.rate/PK.rate*(P.ov>0?.6:1);recoil=1;flashT=.05;shotN++;
+  var k0=kick,ky0=kickY;if(P.ov<=0)P.am[CUR]-=cost;P.cd=(P.bw?W.bcd:W.rate/PK.rate)*(P.ov>0?.6:1);P.bw=0;recoil=1;flashT=.05;shotN++;
   /* 총 반동(스프링 충격)과 화면 좌우 반동 */
   var rc=RC[CUR],rk=(1-.45*adsA)*(alt?1.5:1);gzV+=rc[0]*rk;gpV+=rc[1]*rk;gyV+=(Math.random()-.5)*rc[2]*rk;grV+=(Math.random()-.5)*rc[3]*rk;
   if(!RM)kickY+=(CUR===0?(shotN%2?1:-1)*.003+(Math.random()-.5)*.004:(Math.random()-.5)*W.kick*.5)*(1-.4*adsA);
   if(W.rocket){puff(P.x+Math.sin(P.yaw)*1.2,P.y+1.5,P.z+Math.cos(P.yaw)*1.2,14,3,.6,.58,.56,.8,Math.sin(P.yaw)*5,.5,Math.cos(P.yaw)*5)}
   bloom=Math.min(1,bloom+W.bl);if(!RM)kick=Math.min(.12,kick+W.kick*(1-.4*adsA));
   sShot(CUR);mLight.intensity=2.2;
-  if(CUR===1||CUR===2)caseP=1; /* 펌프·볼트 조작 때 배출 */
+  if(G.pump||G.sbolt)caseP=1; /* 펌프·볼트 조작 때 배출 */
   else if(!W.nc){var cs=CASE[caseI];caseI=(caseI+1)%CASE.length;cs.m.position.set(G.g.position.x+.05,G.g.position.y+.04,G.g.position.z+.02);cs.m.visible=true;
   cs.vx=.9+Math.random()*.5;cs.vy=.9+Math.random()*.4;cs.vz=.2+Math.random()*.3;cs.l=.45}
   for(pl=0;pl<pel;pl++){
@@ -174,7 +175,7 @@ function update(dt){
       if(P.rsh){P.am[1]++;P.rs[1]--;sShell();gpV+=.5;hudC='';
         if(P.am[1]<magOf(1)&&P.rs[1]>0)P.rel=shellT();else{P.rsh=0;if(P.relE){P.cd=.4;caseP=0;sPump()}}}
       else{var need=Math.min(magOf(CUR)-P.am[CUR],P.rs[CUR]);P.am[CUR]+=need;P.rs[CUR]-=need}}}}
-  else if((firing||K.fire||autoOn(dt))&&P.cd<=0){if(P.am[CUR]>0)shoot();else if(P.rs[CUR]>0)reload();else{P.cd=.4;beep(500,400,.04,.04,'triangle');note('탄약 없음')}}
+  else if((firing||K.fire||P.bq>0||autoOn(dt))&&P.cd<=0){if(P.am[CUR]>0)shoot();else if(P.bq>0)P.bq=0;else if(P.rs[CUR]>0)reload();else{P.cd=.4;beep(500,400,.04,.04,'triangle');note('탄약 없음')}}
 
   var at=(rmb||adsT)&&P.rel<=0&&swT<=0?1:0;adsA+=Math.max(-dt*7,Math.min(dt*7,at-adsA));
   flowT-=dt;if(flowT<=0){flow();flowT=.3}
