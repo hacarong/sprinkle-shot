@@ -142,7 +142,7 @@ function altFire(){
     var m=null,q;for(q=0;q<GR.length;q++)if(!GR[q].visible){m=GR[q];break}
     if(!m)return;
     var cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp;
-    if(SV)svNoise(38);P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;nz(.2,.3,'lowpass',700,160,{rev:.4});tone('sine',180,60,.16,.3);hudC='';
+    if(SV)svNoise(38);P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;sGun('gl',.6,{rev:.2});hudC='';
     grenades.push({m:m,x:P.x+dx*.8,y:P.y+1.5+dy*.8,z:P.z+dz*.8,vx:dx*30,vy:dy*30+2,vz:dz*30,fuse:-1,r:null,pl:1,imp:1});
   }else if(CUR===1||CUR===2){
     if(P.cd>0)return;

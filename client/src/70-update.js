@@ -25,7 +25,7 @@ function shoot(alt){
   if(!RM)kickY+=(CUR===0?(shotN%2?1:-1)*.003+(Math.random()-.5)*.004:(Math.random()-.5)*W.kick*.5)*(1-.4*adsA);
   if(W.rocket){puff(P.x+Math.sin(P.yaw)*1.2,P.y+1.5,P.z+Math.cos(P.yaw)*1.2,14,3,.6,.58,.56,.8,Math.sin(P.yaw)*5,.5,Math.cos(P.yaw)*5)}
   bloom=Math.min(1,bloom+W.bl);if(!RM)kick=Math.min(.12,kick+W.kick*(1-.4*adsA));
-  sShot(pierce&&CUR===2?5:CUR);mLight.intensity=2.2;
+  sShot(CUR);mLight.intensity=2.2;
   if(CUR===1||CUR===2)caseP=1; /* 펌프·볼트 조작 때 배출 */
   else if(!W.nc){var cs=CASE[caseI];caseI=(caseI+1)%CASE.length;cs.m.position.set(G.g.position.x+.05,G.g.position.y+.04,G.g.position.z+.02);cs.m.visible=true;
   cs.vx=.9+Math.random()*.5;cs.vy=.9+Math.random()*.4;cs.vz=.2+Math.random()*.3;cs.l=.45}
@@ -78,7 +78,7 @@ function flameTick(){
   var W=WP[CUR],cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,ox=P.x,oy=P.y+1.5,oz=P.z,
       wt=ray(ox,oy,oz,dx,dy,dz,9),rng=wt<0?9:wt,q,b,l=bots.slice(),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   if(P.ov<=0)P.am[CUR]--;P.cd=W.rate;KW=W.n;flameN++;if(SV)svNoise(16);gzV+=RC[4][0];gyV+=(Math.random()-.5)*RC[4][2];flashT=.03;mLight.intensity=1.2;
-  if(flameN%3===0){nz(.16,.12,'bandpass',500+Math.random()*300,1400,{q:.8});tone('sawtooth',70,60,.14,.04)}
+  if(flameN%3===0){nz(.16,.12,'bandpass',500+Math.random()*300,1400,{q:.8});nz(.2,.1,'lowpass',240,90,{br:1})}
   for(q=0;q<3;q++)puff(ox+rx*.2+dx*.9,oy-.14+dy*.9,oz+rz*.2+dz*.9,1,2.2,1,.5+Math.random()*.3,.15,.4+rng*.03,dx*(11+q*3),dy*(11+q*3)+.6,dz*(11+q*3));
   for(q=0;q<l.length;q++){b=l[q];if(b.die>0)continue;
     var bx=b.x-ox,by=b.y+(b.fly?.5:b.sc)-oy,bz=b.z-oz,d=Math.hypot(bx,by,bz);

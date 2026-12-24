@@ -74,35 +74,37 @@ function beep(f0,f1,t,v,type){tone(type||'square',f0,f1,t,v)}
 function clack(d,f,v,q){nz(.04,v||.17,'bandpass',f,f*.78,{d:d,q:q||3});tone('square',f*.16,f*.12,.03,(v||.17)*.3,{d:d})}
 /* 위치 → 패닝 · 감쇠 */
 function sp(x,z,rev){var dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);return {pan:d<.6?0:(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/d*.85,att:1/(1+d/12),rev:rev||0,d:0}}
-/* 총성: 타격음(고역) · 몸통(중역) · 저역 충격 · 잔향 꼬리. v는 발마다 조금씩 다른 음높이 */
-var SHOTS=[
-  function(v){nz(.012,.5,'highpass',5200,3000);nz(.085,.36,'bandpass',1900*v,600,{q:.7,rev:.3});nz(.24,.2,'lowpass',2600,320,{rev:.5,d:.008});tone('triangle',215*v,50,.1,.42);tone('square',2100*v,800,.018,.05)},
-  function(v){nz(.014,.6,'highpass',3800,1800);nz(.3,.6,'lowpass',1500*v,150,{rev:.6});nz(.5,.3,'lowpass',420,60,{br:1,rev:.5});tone('sine',128*v,34,.28,.7);nz(.08,.3,'bandpass',1500,700,{q:.6})},
-  function(v){nz(.012,.7,'highpass',6000,2600);nz(.12,.6,'bandpass',1500*v,300,{q:.6,rev:.8});nz(.7,.4,'lowpass',3200,150,{rev:.95,d:.01});nz(.6,.3,'lowpass',300,50,{br:1});tone('sine',160*v,30,.34,.7)},
-  function(v){nz(.55,.44,'bandpass',260,2700,{q:1.1,rev:.5});tone('sawtooth',80*v,250,.4,.2);nz(.16,.4,'lowpass',900,170);tone('sine',72,38,.22,.5);nz(.4,.25,'lowpass',260,60,{br:1})},
-  function(){},
-  function(v){tone('sawtooth',400,2600*v,.06,.1);nz(.014,.6,'highpass',7000,3000,{d:.05});nz(.5,.5,'bandpass',5200,300,{q:1.4,rev:.9,d:.05});tone('sawtooth',1900*v,90,.36,.3,{rev:.7,d:.05});tone('sine',92,30,.42,.7,{d:.05});tone('square',3300,3300,.05,.08,{d:.05})},
-  function(v){nz(.01,.4,'highpass',6000,3500);nz(.06,.3,'bandpass',2500*v,900,{q:.8,rev:.2});nz(.14,.12,'lowpass',3000,500,{rev:.35});tone('triangle',260*v,70,.07,.3);tone('square',2700*v,1100,.014,.04)},
-  function(v){nz(.014,.55,'highpass',4600,2400);nz(.1,.42,'bandpass',1500*v,450,{q:.7,rev:.35});nz(.3,.24,'lowpass',2000,240,{rev:.5,d:.008});tone('triangle',170*v,42,.13,.55);nz(.2,.16,'lowpass',300,70,{br:1});clack(.05,2400,.06,5)},
-  function(v){tone('triangle',340*v,110,.09,.3);tone('sine',900*v,300,.05,.12);nz(.05,.2,'bandpass',1400,500,{q:2});nz(.12,.1,'highpass',3500,5200,{a:.03});tone('sine',120,70,.1,.25,{d:.01})},
-  function(v){nz(.01,.5,'highpass',4800,2800);nz(.07,.36,'bandpass',1700*v,650,{q:.8,rev:.3});nz(.16,.14,'lowpass',2200,400,{rev:.4});tone('triangle',240*v,60,.08,.36);clack(.06,2600,.07,5)},
-  function(v){nz(.014,.65,'highpass',4200,2000);nz(.14,.55,'bandpass',1150*v,300,{q:.6,rev:.6});nz(.5,.3,'lowpass',2400,170,{rev:.8,d:.01});nz(.4,.26,'lowpass',320,55,{br:1});tone('sine',150*v,32,.3,.75)},
-  function(v){tone('sine',230*v,88,.16,.55);nz(.09,.4,'lowpass',900,220);nz(.05,.2,'bandpass',420,300,{q:4});tone('triangle',500*v,180,.06,.14);clack(.1,900,.1,2)},
-  function(v){tone('sawtooth',1400+Math.random()*1600,300+Math.random()*500,.09,.09,{rev:.3});tone('square',90,60,.1,.14);nz(.07,.16,'highpass',4500+Math.random()*3000,2500,{q:2});nz(.03,.2,'bandpass',2600*v,1500,{q:6,d:.02})}];
-function sShot(w){(SHOTS[w]||SHOTS[0])(.95+Math.random()*.1)}
+/* 총성: 49-gunsyn.js가 만든 파형을 버퍼로 재생. 화기 · 환경(실내/야외)마다 3가지 변형을 두고 무작위로 골라 반복감을 줄임.
+   첫 변형만 즉시 만들고 나머지는 한가할 때 채움 */
+var GSB={},GSQ=[],GSV={rifle:.55,ar:.55,ar2:.55,smg:.42,pdw:.42,mp:.4,lmg:.56,dmr:.7,snp:.8,amr:.95,sg:.75,sg2:.68,pst:.46,rev:.7,sup:.4,gl:.6,rkt:.7,xbow:.42,rail:.8,arc:.3};
+function gunMake(k,env){var s=gunSyn(GSP[k]||GSP.rifle,AC.sampleRate,env),b=AC.createBuffer(2,s.l.length,AC.sampleRate);b.getChannelData(0).set(s.l);b.getChannelData(1).set(s.r);return b}
+function gunBuf(k,env){
+  var id=k+env,a=GSB[id];if(a)return a;a=GSB[id]=[gunMake(k,env)];GSQ.push([a,k,env],[a,k,env]);gunIdle();return a;
+}
+function gunIdle(){if(gunIdle.on||!GSQ.length)return;gunIdle.on=1;setTimeout(function(){gunIdle.on=0;var j=GSQ.shift();if(j&&AC){try{j[0].push(gunMake(j[1],j[2]))}catch(e){}}gunIdle()},120)}
+/* 쓸 화기의 소리를 미리 만들어 첫 발의 끊김을 막음 */
+function gunWarm(l){if(!AC)return;var env=SV&&MDEF.roof?1:0,q=0;(function nx(){if(q>=l.length)return;var k=l[q++];if(!GSB[k+env]){try{gunBuf(k,env)}catch(e){}}setTimeout(nx,30)})()}
+/* o: pan 좌우 · lp 저역 통과(거리감) · d 지연 · rev 잔향 */
+function sGun(k,vol,o){
+  if(!snd||!AC||vol<.004)return;o=o||{};
+  try{var l=gunBuf(k,SV&&MDEF.roof?1:0),s=AC.createBufferSource(),g=AC.createGain(),last=g,t=AC.currentTime+(o.d||0),f,p,r;
+    s.buffer=l[Math.random()*l.length|0];s.playbackRate.value=.965+Math.random()*.07;g.gain.value=vol;s.connect(g);
+    if(o.lp&&o.lp<15000){f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;f.Q.value=.3;g.connect(f);last=f}
+    if(o.pan&&AC.createStereoPanner){p=AC.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,o.pan));last.connect(p);last=p}
+    last.connect(SFX);if(o.rev){r=AC.createGain();r.gain.value=o.rev;last.connect(r);r.connect(RV)}
+    s.start(t)}catch(e){}
+}
+function sShot(w){var k=WP[w]&&WP[w].snd||'rifle';sGun(k,GSV[k]||.55,{rev:k==='sup'||k==='xbow'?0:.1})}
 function sBoom(x,z,k){
   var o=sp(x,z,.9),a=Math.min(1,o.att*2.2)*k,q;
   nz(.02,.7*a,'highpass',3000,1200,o);nz(1.15,.7*a,'lowpass',1000,55,o);nz(1.5,.6*a,'lowpass',240,40,{br:1,pan:o.pan,rev:.6});
   tone('sine',118,23,.95,.85*a,{pan:o.pan});tone('triangle',62,27,1.15,.42*a,{pan:o.pan,rev:.5});nz(.1,.5*a,'highpass',900,300,o);
   for(q=0;q<7;q++)nz(.05,.15*a,'highpass',2400+Math.random()*2500,1500,{pan:o.pan+(Math.random()-.5)*.6,d:.14+q*.08+Math.random()*.07});
 }
+/* 적의 총성: 거리에 따라 작아지고 어두워지며, 소리가 닿는 시간만큼 늦게 들림 */
 function sBot(b){
-  var o=sp(b.x,b.z,.35),a=o.att*1.6,tp=b.tp,v=.94+Math.random()*.12;
-  if(tp==='heavy'||tp==='sentry'||b.boss&&!b.fly){nz(.01,.3*a,'highpass',4000,2000,o);nz(.1,.3*a,'lowpass',900*v,300,o);tone('triangle',120*v,48,.08,.3*a,{pan:o.pan})}
-  else if(tp==='sniper'){nz(.012,.4*a,'highpass',5000,2500,o);nz(.4,.4*a,'lowpass',3200,200,sp(b.x,b.z,.9));tone('sine',150,34,.25,.4*a,{pan:o.pan})}
-  else if(b.fly){tone('square',(tp==='mother'?700:1500)*v,tp==='mother'?220:480,.09,.1*a,{pan:o.pan});nz(.05,.08*a,'highpass',3000,2000,o)}
-  else if(tp==='shield'){nz(.07,.24*a,'lowpass',2200*v,700,o);tone('triangle',260,90,.06,.2*a,{pan:o.pan})}
-  else{nz(.008,.22*a,'highpass',4500,2500,o);nz(.11,.26*a,'lowpass',1700*v,450,o);tone('triangle',180*v,58,.08,.22*a,{pan:o.pan})}
+  var dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz),c=BT[b.tp],k=c.snd||(b.boss&&!b.fly||b.tp==='heavy'||b.tp==='sentry'?'e_mg':b.tp==='sniper'?'e_snp':b.tp==='shield'?'e_pst':b.fly?'e_smg':'e_rifle');
+  sGun(k,Math.min(.62,1.25/(1+d/10))*(k==='e_snp'||k==='e_can'?1.25:1),{pan:d<.6?0:(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/d*.85,lp:Math.max(900,17000/(1+d/9)),d:Math.min(.25,d/343),rev:Math.min(.5,.12+d/90)});
 }
 function sWhiz(pan){nz(.13,.11,'bandpass',3400,800,{q:7,pan:pan})}
 function sRico(x,z){var o=sp(x,z);tone('sine',2300+Math.random()*1500,800,.18,.07*o.att*2,{pan:o.pan});nz(.04,.14*o.att*2,'highpass',3200,2000,o)}
