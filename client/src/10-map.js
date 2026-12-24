@@ -1,31 +1,60 @@
+
 /* ================= 맵 ================= */
-/* 맵 정의는 maps.js. 선택한 맵은 로컬 저장소에 저장되고, 변경 시 새로고침으로 적용 */
+/* 맵 정의는 maps.js(아케이드)와 15-gen.js(무한 맵). loadMap()으로 실행 중에도 교체 */
 var MAPI=0;try{MAPI=+localStorage.getItem('ss_map')||0}catch(e){}
 if(!MAPS[MAPI])MAPI=0;
-var MDEF=MAPS[MAPI],MAP=MDEF.grid;
-var MW=MAP[0].length,MH=MAP.length,CS=3,UP=3,WH=6,RD={'>':[1,0],'<':[-1,0],'^':[0,-1],'v':[0,1]},RS=new Uint8Array(MW*MH),x,z,i,k;
+var MDEF,MAP,MW,MH,CS=3,UP=3,WH=6,RD={'>':[1,0],'<':[-1,0],'^':[0,-1],'v':[0,1]},RS,x,z,i,k,
+    COV,CB,BLK,NN,adj,radj,dist,SPAWN,PADS,PORT,ZC=null,D4=[[1,0],[-1,0],[0,1],[0,-1]];
 function mt(cx,cz){return cx<0||cz<0||cx>=MW||cz>=MH?'#':MAP[cz][cx]}
-for(z=0;z<MH;z++)for(x=0;x<MW;x++){var d0=RD[MAP[z][x]];if(d0&&mt(x-d0[0],z-d0[1])===MAP[z][x])RS[z*MW+x]=1}
 function rampH(cx,cz,px,pz){
   var d=RD[MAP[cz][cx]],fx=px/CS-cx,fz=pz/CS-cz,f=d[0]>0?fx:d[0]<0?1-fx:d[1]<0?1-fz:fz;
   return (RS[cz*MW+cx]?1.5:0)+1.5*Math.max(0,Math.min(1,f));
 }
-/* 엄폐물: 상자(칸 모서리) · 방벽(칸 경계) */
-var COV=[],CB=[],BLK={};for(i=0;i<MW*MH;i++)CB[i]=[];
+/* 엄폐물: 상자(칸 모서리) · 방벽(칸 경계) · 드럼통 · 격벽문(3) · 균열 벽(4) */
 function addCov(x0,z0,x1,z1,b,h,kind){
   var c={x0:x0,z0:z0,x1:x1,z1:z1,b:b,t:b+h,h:h,kind:kind},cx,cz;COV.push(c);
-  for(cz=Math.floor(z0/CS);cz<=Math.floor(z1/CS);cz++)for(cx=Math.floor(x0/CS);cx<=Math.floor(x1/CS);cx++)CB[cz*MW+cx].push(c);
+  for(cz=Math.max(0,Math.floor(z0/CS));cz<=Math.min(MH-1,Math.floor(z1/CS));cz++)for(cx=Math.max(0,Math.floor(x0/CS));cx<=Math.min(MW-1,Math.floor(x1/CS));cx++)CB[cz*MW+cx].push(c);
+  return c;
 }
-function crate(cx,cz,qx,qz,h,b){var mx=(cx+.5)*CS+qx*.95,mz=(cz+.5)*CS+qz*.95;addCov(mx-.5,mz-.5,mx+.5,mz+.5,b||0,h,0)}
+function crate(cx,cz,qx,qz,h,b){var mx=(cx+.5)*CS+qx*.95,mz=(cz+.5)*CS+qz*.95;return addCov(mx-.5,mz-.5,mx+.5,mz+.5,b||0,h,0)}
 function bar(cx,cz,ax){
   var a=cz*MW+cx,b=ax==='x'?a+1:a+MW;BLK[a+'_'+b]=BLK[b+'_'+a]=1;
   if(ax==='x')addCov((cx+1)*CS-.25,cz*CS+.2,(cx+1)*CS+.25,cz*CS+2.8,0,1.2,1);
   else addCov(cx*CS+.2,(cz+1)*CS-.25,cx*CS+2.8,(cz+1)*CS+.25,0,1.2,1);
 }
-MDEF.crates.forEach(function(a){crate.apply(null,a)});
-/* 낮은 상자 일부는 드럼통으로 */
-COV.forEach(function(c,n){if(c.h===1.2&&c.b===0&&n%3===1){c.kind=2;c.x0+=.1;c.x1-=.1;c.z0+=.1;c.z1-=.1;c.h=1.15;c.t=1.15}});
-MDEF.bars.forEach(function(a){bar(a[0],a[1],a[2])});
+function gnd(t){return t==='.'||t==='U'}
+function E(a,b){adj[a].push(b);radj[b].push(a)}
+function loadMap(def){
+  var x,z,i,k;
+  MDEF=def;MAP=def.grid;MW=MAP[0].length;MH=MAP.length;RS=new Uint8Array(MW*MH);COV=[];CB=[];BLK={};ZC=def.ceil||null;
+  for(z=0;z<MH;z++)for(x=0;x<MW;x++){var d0=RD[MAP[z][x]];if(d0&&mt(x-d0[0],z-d0[1])===MAP[z][x])RS[z*MW+x]=1}
+  for(i=0;i<MW*MH;i++)CB[i]=[];
+  def.crates.forEach(function(a){crate.apply(null,a)});
+  /* 아케이드 맵: 낮은 상자 일부는 드럼통으로. 무한 맵: 생성기가 지정 */
+  if(def.barrels)def.barrels.forEach(function(a){var c=crate(a[0],a[1],a[2],a[3],1.15,0);c.kind=2;c.x0+=.1;c.x1-=.1;c.z0+=.1;c.z1-=.1});
+  else COV.forEach(function(c,n){if(c.h===1.2&&c.b===0&&n%3===1){c.kind=2;c.x0+=.1;c.x1-=.1;c.z0+=.1;c.z1-=.1;c.h=1.15;c.t=1.15}});
+  def.bars.forEach(function(a){bar(a[0],a[1],a[2])});
+  /* 경로 그래프: 노드 = 칸*2 + 층 */
+  NN=MW*MH*2;adj=[];radj=[];dist=new Int16Array(NN);
+  for(i=0;i<NN;i++){adj[i]=[];radj[i]=[]}
+  for(z=0;z<MH;z++)for(x=0;x<MW;x++){
+    var t=MAP[z][x],c=z*MW+x;if(t==='#')continue;
+    for(k=0;k<4;k++){
+      var dx=D4[k][0],dz=D4[k][1],u=mt(x+dx,z+dz),n=(z+dz)*MW+x+dx,d;if(u==='#')continue;
+      if(gnd(t)&&gnd(u)&&!BLK[c+'_'+n])E(c*2,n*2);
+      if(t==='U'&&u==='U')E(c*2+1,n*2+1);
+      if(t==='U'&&u==='.')E(c*2+1,n*2);
+      if(RD[t]){d=RD[t];
+        if(dx===d[0]&&dz===d[1]){if(u===t)E(c*2,n*2);else if(RS[c]&&u==='U')E(c*2,n*2+1)}
+        if(dx===-d[0]&&dz===-d[1]){if(u===t)E(c*2,n*2);else if(!RS[c]&&gnd(u))E(c*2,n*2)}
+      }else if(RD[u]){d=RD[u];
+        if(gnd(t)&&!RS[n]&&dx===d[0]&&dz===d[1])E(c*2,n*2);
+        if(t==='U'&&RS[n]&&dx===-d[0]&&dz===-d[1])E(c*2+1,n*2);
+      }
+    }
+  }
+  SPAWN=def.spawn;PADS=def.pads;PORT=def.ports;
+}
 function floorAt(px,pz,y){
   var cx=Math.floor(px/CS),cz=Math.floor(pz/CS),t=mt(cx,cz),f;
   if(t==='#')return 99;
@@ -37,19 +66,21 @@ function floorAt(px,pz,y){
   return f;
 }
 function solid(px,py,pz){
-  if(py<0)return true;if(py>WH)return false;
+  if(py<0)return true;if(!ZC&&py>WH)return false;
   var cx=Math.floor(px/CS),cz=Math.floor(pz/CS),t=mt(cx,cz);
   if(t==='#')return true;
+  if(ZC&&py>ZC[cz*MW+cx])return true; /* 실내 구역의 천장 */
   if(t==='U'){if(py>UP-.4&&py<UP)return true}
   else if(t!=='.'&&py<rampH(cx,cz,px,pz))return true;
   var l=CB[cz*MW+cx],q,c;
   for(q=0;q<l.length;q++){c=l[q];if(!c.dead&&px>c.x0&&px<c.x1&&pz>c.z0&&pz<c.z1&&py>=c.b&&py<c.t)return true}
   return false;
 }
+/* 부술 수 있는 엄폐물: 드럼통(2) · 균열 벽(4) */
 function barrelAt(px,py,pz){
   var cx=Math.floor(px/CS),cz=Math.floor(pz/CS);if(cx<0||cz<0||cx>=MW||cz>=MH)return null;
   var l=CB[cz*MW+cx],q,c;
-  for(q=0;q<l.length;q++){c=l[q];if(c.kind===2&&!c.dead&&px>c.x0-.1&&px<c.x1+.1&&pz>c.z0-.1&&pz<c.z1+.1&&py>=c.b-.1&&py<c.t+.1)return c}
+  for(q=0;q<l.length;q++){c=l[q];if((c.kind===2||c.kind===4)&&!c.dead&&px>c.x0-.1&&px<c.x1+.1&&pz>c.z0-.1&&pz<c.z1+.1&&py>=c.b-.1&&py<c.t+.1)return c}
   return null;
 }
 function ray(ox,oy,oz,dx,dy,dz,max){
@@ -83,32 +114,10 @@ function clearLine(e,tx,tz,r){
   var dx=tx-e.x,dz=tz-e.z,n=Math.ceil(Math.hypot(dx,dz)/.3),q;
   for(q=1;q<=n;q++)if(!ok(e,e.x+dx*q/n,e.z+dz*q/n,r))return false;return true;
 }
-/* 경로 그래프: 노드 = 칸*2 + 층 */
-var NN=MW*MH*2,adj=[],radj=[],dist=new Int16Array(NN);
-for(i=0;i<NN;i++){adj[i]=[];radj[i]=[]}
-function E(a,b){adj[a].push(b);radj[b].push(a)}
-function gnd(t){return t==='.'||t==='U'}
-var D4=[[1,0],[-1,0],[0,1],[0,-1]];
-for(z=0;z<MH;z++)for(x=0;x<MW;x++){
-  var t=MAP[z][x],c=z*MW+x;if(t==='#')continue;
-  for(k=0;k<4;k++){
-    var dx=D4[k][0],dz=D4[k][1],u=mt(x+dx,z+dz),n=(z+dz)*MW+x+dx,d;if(u==='#')continue;
-    if(gnd(t)&&gnd(u)&&!BLK[c+'_'+n])E(c*2,n*2);
-    if(t==='U'&&u==='U')E(c*2+1,n*2+1);
-    if(t==='U'&&u==='.')E(c*2+1,n*2);
-    if(RD[t]){d=RD[t];
-      if(dx===d[0]&&dz===d[1]){if(u===t)E(c*2,n*2);else if(RS[c]&&u==='U')E(c*2,n*2+1)}
-      if(dx===-d[0]&&dz===-d[1]){if(u===t)E(c*2,n*2);else if(!RS[c]&&gnd(u))E(c*2,n*2)}
-    }else if(RD[u]){d=RD[u];
-      if(gnd(t)&&!RS[n]&&dx===d[0]&&dz===d[1])E(c*2,n*2);
-      if(t==='U'&&RS[n]&&dx===-d[0]&&dz===-d[1])E(c*2+1,n*2);
-    }
-  }
-}
 function nodeOf(e){var cx=Math.floor(e.x/CS),cz=Math.floor(e.z/CS);return (cz*MW+cx)*2+(mt(cx,cz)==='U'&&e.y>2.2?1:0)}
-function flow(){
-  dist.fill(999);var q=[nodeOf(P)],h=0,a,b,l;dist[q[0]]=0;
-  while(h<q.length){a=q[h++];l=radj[a];for(b=0;b<l.length;b++)if(dist[l[b]]>dist[a]+1){dist[l[b]]=dist[a]+1;q.push(l[b])}}
+/* 흐름장: 대상 노드까지의 거리. arr를 주면 그 배열에 기록(멀티 참가자별 길찾기) */
+function flow(e,arr){
+  var d=arr||dist;d.fill(999);var q=[nodeOf(e||P)],h=0,a,b,l;if(q[0]<0||q[0]>=NN)return;d[q[0]]=0;
+  while(h<q.length){a=q[h++];l=radj[a];for(b=0;b<l.length;b++)if(d[l[b]]>d[a]+1){d[l[b]]=d[a]+1;q.push(l[b])}}
 }
-var SPAWN=MDEF.spawn;
-
+loadMap(MAPS[MAPI]);
