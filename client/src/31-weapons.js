@@ -28,7 +28,7 @@ var WP=[
  RC=[[.9,.8,.5,.8],[1.7,2.6,1,1.6],[1.9,3,.8,1.2],[1.5,2.2,1,2],[.1,.08,.2,.3],[1.7,2.8,.6,1],
      [.6,.5,.4,.6],[1,.9,.6,.9],[1.2,1.4,.4,.8],[1,1.5,.5,.8],[1.8,3.2,.8,1.4],[1.6,2.4,1,1.8],[.12,.1,.25,.3],
      [.85,.7,.45,.7],[.8,.75,.4,.6],[1.5,2.2,.6,1],[.5,.4,.35,.5],[1.5,2.2,.9,1.4],[.7,.9,.6,.8],[.8,1.2,.4,.7],[2.4,3.8,.9,1.4]],
- guns=[],flash,CUR=0,DMAG=[],dmI=0;
+ guns=[],flash,CUR=0,DMAG=[],dmI=0,gunLow;
 (function(){
   /* ── 재질 ──────────────────────────────────────────────
      무광(폴리머·도장) m · 강철 s · 목재 w · 발광 e.
@@ -67,7 +67,7 @@ var WP=[
   K1=0x656771,K2=0x4f515a,G1=0x9a9da8,ST=0xb9bcc6,ST2=0x74767f,FD=0xc4a97f,OL=0x8a9268,WD=0xffffff,BR=0xd2a852,RB=0x303034,AC=0xA68FBD,BLK=0x0b0b0e,CU=0xc08552,
   GLV=0xa39070,GLV2=0x45464d,SLV=0x66735a,SLV2=0x4a5442,TEAL=0x52cdb6,
   BK=null,TG=null,BASE=null,M4=new T.Matrix4(),N3=new T.Matrix3(),V=new T.Vector3(),E=new T.Euler(),Q=new T.Quaternion(),ONE=new T.Vector3(1,1,1),ZA=new T.Vector3(0,0,1),
-  g,mag,bolt,lh,pump,drum,war,core,shl,q,sy,LA0=null;
+  g,mag,bolt,lh,pump,drum,war,core,shl,q,sy,LA0=null,BLD=[],LOW=0,LOWG=null,LOWC={};
 
   /* ── 제작 도구 ─────────────────────────────────────────
      f는 앞쪽 거리(총구 방향이 +). 내부 좌표는 앞이 -z. */
@@ -78,7 +78,7 @@ var WP=[
       V.fromBufferAttribute(N,i).applyMatrix3(N3).normalize();b[1].push(V.x,V.y,V.z);b[2].push(r,gr,bl)}
     if(gg!==geo)gg.dispose();geo.dispose();
   }
-  function A(geo,mat,col,x,y,f,rx,ry,rz){E.set(rx||0,ry||0,rz||0);Q.setFromEuler(E);V.set(x||0,y||0,-(f||0));M4.compose(V,Q,ONE);push(geo,mat,col)}
+  function A(geo,mat,col,x,y,f,rx,ry,rz){if(LOW&&mat==='e'){geo.dispose();return}E.set(rx||0,ry||0,rz||0);Q.setFromEuler(E);V.set(x||0,y||0,-(f||0));M4.compose(V,Q,ONE);push(geo,mat,col)}
   /* 축(z)을 방향 (dx,dy,dz)로 돌려 가운데를 (x,y,z)에 둠. 팔뚝처럼 비스듬한 원통용 */
   function AD(geo,mat,col,x,y,z,dx,dy,dz){var l=Math.hypot(dx,dy,dz);Q.setFromUnitVectors(ZA,V.set(dx/l,dy/l,dz/l));V.set(x,y,z);M4.compose(V,Q,ONE);push(geo,mat,col)}
   function base(x,y,f,rx,ry,rz){if(x==null){BASE=null;return}BASE=new T.Matrix4().compose(new T.Vector3(x,y,-f),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0)),ONE)}
@@ -89,17 +89,18 @@ var WP=[
   function hgrp(par){var h=new T.Group();h.userData.hand=1;par.add(h);return h}
   /* 옆모습 윤곽에 두께 w. 점은 [f,y], 곡선은 [제어 f, 제어 y, f, y] */
   function XP(pts,w,bv){var s=new T.Shape(),i,p;s.moveTo(pts[0][0],pts[0][1]);for(i=1;i<pts.length;i++){p=pts[i];if(p.length>2)s.quadraticCurveTo(p[0],p[1],p[2],p[3]);else s.lineTo(p[0],p[1])}
-    bv=bv==null?.003:bv;var d=Math.max(.0006,w-2*bv),ge=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:1,steps:1,curveSegments:5});
+    bv=LOW?0:bv==null?.003:bv;var d=Math.max(.0006,w-2*bv),ge=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:1,steps:1,curveSegments:5});
     ge.translate(0,0,-d/2);ge.rotateY(Math.PI/2);return ge}
   function BX(w,h,d,bv){return XP([[-d/2,-h/2],[d/2,-h/2],[d/2,h/2],[-d/2,h/2]],w,bv==null?Math.min(w,h,d)*.16:bv)}
   function QB(w,h,d){return new T.BoxGeometry(w,h,d)}
-  function CY(r1,r2,len,sg){var ge=new T.CylinderGeometry(r1,r2,len,sg||20);ge.rotateX(Math.PI/2);return ge} /* 축이 총열 방향. r1 뒤, r2 앞 */
-  function LA(pts,sg){var a=[],i;for(i=0;i<pts.length;i++)a.push(new T.Vector2(pts[i][0],pts[i][1]));var ge=new T.LatheGeometry(a,sg||20);ge.rotateX(-Math.PI/2);return ge} /* [반지름, 앞쪽 거리] */
-  function TR(r,t,sg){return new T.TorusGeometry(r,t,6,sg||20)}
-  function lens(par,mat,r,x,y,f,back){var m=new T.Mesh(typeof r==='number'?new T.CircleGeometry(r,20):new T.PlaneGeometry(r[0],r[1]),mat);m.position.set(x,y,-f);if(back)m.rotation.y=Math.PI;par.add(m);return m}
+  function lo(sg){return LOW?Math.max(6,sg>>1):sg}
+  function CY(r1,r2,len,sg){var ge=new T.CylinderGeometry(r1,r2,len,lo(sg||20));ge.rotateX(Math.PI/2);return ge} /* 축이 총열 방향. r1 뒤, r2 앞 */
+  function LA(pts,sg){var a=[],i;for(i=0;i<pts.length;i++)a.push(new T.Vector2(pts[i][0],pts[i][1]));var ge=new T.LatheGeometry(a,lo(sg||20));ge.rotateX(-Math.PI/2);return ge} /* [반지름, 앞쪽 거리] */
+  function TR(r,t,sg){return new T.TorusGeometry(r,t,LOW?4:6,lo(sg||20))}
+  function lens(par,mat,r,x,y,f,back){if(LOW)return;var m=new T.Mesh(typeof r==='number'?new T.CircleGeometry(r,20):new T.PlaneGeometry(r[0],r[1]),mat);m.position.set(x,y,-f);if(back)m.rotation.y=Math.PI;par.add(m);return m}
 
   /* ── 공통 부품 ───────────────────────────────────────── */
-  function rail(y,f0,f1,w,col){w=w||.021;A(QB(w,.004,f1-f0),'m',col||K2,0,y+.002,(f0+f1)/2);for(var f=f0+.005;f<f1-.003;f+=.0101)A(QB(w+.0012,.0046,.0054),'m',col||K2,0,y+.0062,f)}
+  function rail(y,f0,f1,w,col){w=w||.021;A(QB(w,LOW?.008:.004,f1-f0),'m',col||K2,0,y+(LOW?.004:.002),(f0+f1)/2);if(!LOW)for(var f=f0+.005;f<f1-.003;f+=.0101)A(QB(w+.0012,.0046,.0054),'m',col||K2,0,y+.0062,f)}
   function barrel(y,f0,f1,r,col){var l=f1-f0;A(LA([[r*1.3,0],[r*1.3,l*.1],[r,l*.14],[r,l],[r*.5,l]],16),'s',col||ST2,0,y,f0)}
   function fhider(y,f,r){A(LA([[r*1.1,0],[r*1.55,.006],[r*1.55,.04],[r*1.3,.046],[r*.6,.046]],12),'s',ST2,0,y,f);for(var k=0;k<3;k++)A(QB(.0028,r*3.3,.02),'e',BLK,0,y,f+.024,0,0,k*1.047);return f+.046}
   function brake(y,f,r){A(BX(r*4.6,r*3,.056,.003),'s',ST2,0,y,f+.028);A(QB(r*4.8,r*1.3,.011),'e',BLK,0,y,f+.015);A(QB(r*4.8,r*1.3,.011),'e',BLK,0,y,f+.038);return f+.056}
@@ -137,12 +138,12 @@ var WP=[
 
   /* ── 손과 팔 ─────────────────────────────────────────
      손가락은 마디 2개. 장갑 · 손등 보호대 · 손목 띠 · 소매. sx 1 오른손, -1 왼손(좌우 반전) */
-  function arm(x,y,z,dx,dy,dz,len){var l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
+  function arm(x,y,z,dx,dy,dz,len){if(LOW)return;var l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
     AD(CY(.031,.027,.05,12),'c',GLV,x+dx*.02,y+dy*.02,z+dz*.02,dx,dy,dz);AD(CY(.0335,.0335,.011,12),'c',TEAL,x+dx*.05,y+dy*.05,z+dz*.05,dx,dy,dz);
     AD(CY(.044,.034,len,12),'c',SLV,x+dx*(.056+len/2),y+dy*(.056+len/2),z+dz*(.056+len/2),dx,dy,dz);AD(CY(.038,.036,.02,12),'c',SLV2,x+dx*.068,y+dy*.068,z+dz*.068,dx,dy,dz)}
   /* 손잡이를 쥔 손. (y0,f0) 손잡이 위쪽 가운데, t 기울기, gw 손잡이 반폭 */
   function hgrip(sx,y0,f0,t,gw,ex,ey,ez){
-    var k;if(sx<0)LA0=[0,y0-.05,-f0];base(0,y0,f0,-t);
+    var k;if(LOW)return;if(sx<0)LA0=[0,y0-.05,-f0];base(0,y0,f0,-t);
     for(k=0;k<3;k++){var yy=-.03-k*.0215;A(BX(gw*2+.034,.0195,.021,.0065),'c',GLV,sx*.004,yy,.03);A(BX(.018,.0185,.044,.006),'c',GLV,-sx*(gw+.0075),yy,.006);A(BX(.02,.0195,.05,.006),'c',GLV,sx*(gw+.009),yy,.004);
       A(BX(.006,.014,.016,.002),'c',GLV2,sx*(gw+.02),yy,.026)}
     if(sx>0){A(BX(.017,.017,.062,.006),'c',GLV,gw+.007,.007,.046);A(BX(.017,.016,.024,.005),'c',GLV,gw-.003,.005,.082,0,.5)}
@@ -154,13 +155,13 @@ var WP=[
     V.set(sx*(gw+.004),-.1,.03).applyMatrix4(BASE);var wx=V.x,wy=V.y,wz=V.z;base();arm(wx,wy,wz,ex,ey,ez,.36)}
   /* 총열 덮개를 아래에서 받친 왼손. (hy,hf) 덮개 가운데, hw 반폭, hb 아래 · ht 위 (hy 기준) */
   function hcradle(hy,hf,hw,hb,ht,ex,ey,ez){
-    var k,h=ht-hb;LA0=[0,hy+hb-.012,-hf];A(BX(hw*2+.03,.028,.096,.01),'c',GLV,0,hy+hb-.012,hf);
+    var k,h=ht-hb;if(LOW)return;LA0=[0,hy+hb-.012,-hf];A(BX(hw*2+.03,.028,.096,.01),'c',GLV,0,hy+hb-.012,hf);
     for(k=0;k<4;k++){var f=hf+.034-k*.0225;A(BX(.019,h*.72,.02,.0065),'c',GLV,hw+.008,hy+hb+h*.32,f);A(BX(.024,.017,.02,.006),'c',GLV,hw-.001,hy+ht+.005,f,0,0,.25);A(BX(.006,.016,.015,.002),'c',GLV2,hw+.018,hy+hb+h*.4,f)}
     A(BX(.02,.023,.056,.008),'c',GLV,-hw-.008,hy+hb+h*.6,hf+.02,.1);A(BX(.018,.019,.032,.006),'c',GLV,-hw-.006,hy+hb+h*.72,hf+.058,.25);A(BX(.026,.038,.052,.011),'c',GLV,-hw-.004,hy+hb+.006,hf-.022);
     arm(-.012,hy+hb-.022,-hf+.046,ex==null?-.5:ex,ey==null?-.46:ey,ez==null?.73:ez,.42)}
   /* 권총을 감싼 왼손: 오른손 손가락 위를 덮음 */
   function hsupport(y0,f0,t,gw){
-    var k;LA0=[0,y0-.03,-f0];base(0,y0,f0,-t);for(k=0;k<4;k++)A(BX(gw*2+.05,.019,.02,.0065),'c',GLV,-.006,-.022-k*.021,.046);
+    var k;if(LOW)return;LA0=[0,y0-.03,-f0];base(0,y0,f0,-t);for(k=0;k<4;k++)A(BX(gw*2+.05,.019,.02,.0065),'c',GLV,-.006,-.022-k*.021,.046);
     A(XP([[.044,-.012],[.05,-.05,.04,-.096],[-.022,-.1],[-.03,-.05,-.02,-.01]],.024,.011),'c',GLV,-gw-.019,0,0);A(XP([[.03,-.032],[.032,-.074],[-.008,-.08],[-.012,-.032]],.007,.003),'c',GLV2,-gw-.032,0,0);
     for(k=0;k<4;k++)A(BX(.015,.017,.016,.006),'c',GLV,-gw-.024,-.022-k*.021,.052);A(BX(.018,.018,.064,.006),'c',GLV,-gw-.012,-.004,.05,.06);
     V.set(-gw-.016,-.1,-.004).applyMatrix4(BASE);var wx=V.x,wy=V.y,wz=V.z;base();arm(wx,wy,wz,-.5,-.4,.76,.42)}
@@ -176,17 +177,19 @@ var WP=[
   function magCurve(col,L,w){A(XP([[-.03,0],[.03,0],[.038,-L*.45,.054,-L],[-.006,-L-.008],[-.02,-L*.5,-.03,0]],w||.025,.003),'s',col||ST2);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.38,.012,-.16);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.7,.026,-.26)}
   function magBox(col,L,d,w){A(XP([[-d/2,0],[d/2,0],[d/2+L*.12,-L],[-d/2+L*.12,-L]],w||.026,.003),'m',col||K2);A(BX((w||.026)+.004,.008,d+.006,.002),'m',K1,0,-L,L*.12)}
   /* lm: 재장전 때 왼손이 탄창 쪽으로 옮겨 갈 거리 */
-  function reg(o){end();o.g=g;o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
+  function reg(o){end();if(LOW){LOWG=g;return}o.g=g;o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
   function ng(){g=beg(new T.Group());return g}
   function LH(){lh=hgrp(g);beg(lh);return lh}
 
   /* 0 소총: 고정 개머리판, 긴 총열 덮개, 곡선 탄창, 기계식 가늠자 */
+  BLD[0]=function(){
   ng();arBody(K1);rail(.036,-.1,.1);hguard(.11,.4,.004,.026,.031,K1);barrel(.004,.4,.64,.0095);q=fhider(.004,.64,.0095);
   A(XP([[.42,.014],[.456,.014],[.448,.05],[.428,.05]],.014,.002),'m',K2);sy=irons(.036,-.09,.438,.03,.046);stockFixed(-.13,.004,K1);
   mag=beg(part(g,0,-.058,.078));magCurve(ST2,.16);bolt=boltR(.0235,.012,-.03);LH();hcradle(.004,.27,.026,-.031,.031);rhand(-.04,-.075,.4);
-  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.185,-.5],ads:[0,-sy,-.35]});
+  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.185,-.5],ads:[0,-sy,-.35]});};
 
   /* 1 산탄총: 펌프, 관형 탄창, 목재 */
+  BLD[1]=function(){
   ng();A(XP([[-.12,-.03],[.1,-.03],[.1,.03],[.07,.037],[-.1,.037],[-.125,.02]],.042,.006),'s',ST2);eport(.0212,.012,.0,.06);barrel(.018,.1,.68,.0115);A(LA([[.0125,0],[.0125,.47],[.011,.48],[.004,.48]],16),'s',ST2,0,-.012,.1);
   A(BX(.034,.05,.016,.003),'s',ST2,0,.003,.55);A(QB(.004,.006,.004),'s',BR,0,.0325,.665);A(QB(.006,.004,.012),'s',ST2,0,.039,-.08);tguard(-.1,-.03,-.03,ST2,'s');
   A(XP([[-.12,.024],[-.12,-.03],[-.155,-.05,-.19,-.048],[-.27,-.07,-.41,-.098],[-.425,-.098],[-.425,.01],[-.3,.02,-.19,.012]],.038,.009),'w',WD);A(BX(.04,.11,.012,.004),'m',RB,0,-.044,-.43);
@@ -194,26 +197,29 @@ var WP=[
   beg(hgrp(pump));hcradle(-.018,0,.024,-.022,.026);
   shl=beg(part(g,0,-.2,-.06));A(CY(.0095,.0095,.05,12),'m',0xb5483e);A(CY(.0098,.0098,.012,12),'s',BR,0,0,-.03);shl.visible=false;shl.userData.hand=1;
   rhand(-.03,-.15,.75);
-  reg({pump:pump,shell:shl,fz:-.685,fy:.018,hip:[.2,-.18,-.48],ads:[0,-.041,-.36]});
+  reg({pump:pump,shell:shl,fz:-.685,fy:.018,hip:[.2,-.18,-.48],ads:[0,-.041,-.36]});};
 
   /* 2 저격총: 볼트, 일체형 목재 개머리판, 긴 조준경 */
+  BLD[2]=function(){
   ng();A(XP([[.36,.002],[.12,.008],[-.12,.008],[-.15,-.008],[-.22,-.004],[-.26,.026],[-.42,.024],[-.42,-.092],[-.38,-.092],[-.26,-.058],[-.185,-.05],[-.165,-.085],[-.135,-.085],[-.115,-.04],[0,-.042],[.3,-.036],[.36,-.024]],.044,.009),'w',WD);
   A(BX(.046,.12,.012,.004),'m',RB,0,-.034,-.426);A(LA([[.0175,0],[.0175,.24],[.014,.25]],16),'s',ST2,0,.026,-.14);A(LA([[.013,0],[.0105,.2],[.0092,.68],[.0105,.684],[.0105,.7],[.005,.7]],16),'s',ST2,0,.026,.1);
   A(QB(.022,.004,.2),'s',ST2,0,.045,-.03);sy=scope(.046,-.17,.3,.0135,{bell:.022});tguard(-.105,-.03,-.042,ST2,'s');eport(.018,.03,-.02,.07);
   bolt=beg(part(g,0,.026,-.1));A(CY(.0085,.0085,.05,10),'s',ST,0,0,-.02);A(QB(.04,.006,.007),'s',ST,.03,-.006,0,0,0,-.35);A(LA([[0,0],[.008,.004],[.0095,.011],[.006,.019],[0,.021]],10),'s',ST2,.052,-.02,0,-1.5708);
   mag=beg(part(g,0,-.046,.03));A(BX(.03,.03,.075,.004),'s',ST2,0,0,0);LH();hcradle(-.016,.2,.024,-.02,.022);rhand(-.03,-.14,.8);
-  reg({mag:mag,my:-.046,lh:lh,sbolt:bolt,fz:-.8,fy:.026,hip:[.2,-.19,-.48],ads:[0,-sy,-.3]});
+  reg({mag:mag,my:-.046,lh:lh,sbolt:bolt,fz:-.8,fy:.026,hip:[.2,-.19,-.48],ads:[0,-sy,-.3]});};
 
   /* 3 로켓런처: 발사관, 노출된 탄두, 어깨 받침 */
+  BLD[3]=function(){
   ng();A(LA([[.058,-.46],[.043,-.38],[.043,.6],[.047,.61],[.047,.64]],22),'m',OL,0,0,0);A(LA([[.05,-.455],[.039,-.38],[.039,.638]],18),'e',BLK,0,0,0);A(LA([[.0455,0],[.0455,.24]],22),'m',FD,0,0,-.04);
   A(TR(.0445,.004,22),'m',K2,0,0,.36);A(TR(.0445,.004,22),'m',K2,0,0,-.2);A(BX(.036,.03,.12,.006),'m',K2,0,-.052,.03);pgrip(-.064,.02,.09,K1);tguard(.03,.09,-.066);vgrip(-.043,.27,.085,K1);
   A(BX(.05,.03,.1,.008),'m',RB,0,-.055,-.26);A(BX(.012,.05,.02,.002),'m',K2,-.05,.03,.12);A(BX(.006,.04,.036,.002),'m',K2,-.062,.07,.12);lens(g,mWin,[.03,.032],-.062,.074,.118);
   A(BX(.012,.03,.012,.002),'m',K2,-.05,.02,.5);A(QB(.003,.016,.003),'m',K2,-.05,.044,.5);
   war=beg(part(g,0,0,.62));A(LA([[.03,-.06],[.036,-.02],[.036,.03],[.022,.09],[.008,.13],[.004,.15],[0,.152]],18),'m',0x6f7659);A(LA([[.0365,0],[.0365,.012]],18),'m',0xc9b458,0,0,.008);A(LA([[.009,0],[.009,.02]],10),'s',ST,0,0,.128);
   LH();hgrip(-1,-.049,.27,.1,.012,-.5,-.5,.7);rhand(-.064,.02,.4,.016);
-  reg({war:war,wz:-.62,lh:lh,fz:-.78,fy:0,hip:[.3,-.215,-.64],ads:[.062,-.074,-.34]});
+  reg({war:war,wz:-.62,lh:lh,fz:-.78,fy:0,hip:[.3,-.215,-.64],ads:[.062,-.074,-.34]});};
 
   /* 4 화염방사기: 연료통, 분사 노즐, 점화 불씨 */
+  BLD[4]=function(){
   ng();A(XP([[-.14,-.03],[.12,-.03],[.12,.03],[.09,.04],[-.12,.04],[-.14,.02]],.046,.006),'s',ST2);A(LA([[.013,0],[.013,.56]],14),'s',ST2,0,.012,.12);A(LA([[.0065,0],[.0065,.6]],10),'s',CU,0,-.016,.1);
   A(LA([[.013,0],[.021,.02],[.024,.11],[.02,.12],[.014,.12]],16),'s',0x7a6658,0,.012,.68);for(q=0;q<4;q++)A(QB(.05,.006,.012),'e',BLK,0,.012,.715+q*.02,0,0,q*.8);A(QB(.007,.007,.007),'e',0xffa24a,0,-.016,.705);
   A(TR(.015,.003,14),'s',ST,0,.012,.3);A(TR(.015,.003,14),'s',ST,0,.012,.5);pgrip(-.03,-.08,.1,K1);tguard(-.04,.04,-.03,ST2,'s');vgrip(-.03,.3,.09,K1);A(BX(.026,.03,.03,.004),'s',ST2,0,-.014,.3);
@@ -222,9 +228,10 @@ var WP=[
   mag=beg(part(g,0,-.082,.1));A(LA([[0,-.11],[.03,-.1],[.04,-.08],[.04,.08],[.03,.1],[0,.11]],18),'m',0xb8563c);A(TR(.0405,.004,18),'s',ST,0,0,.05);A(TR(.0405,.004,18),'s',ST,0,0,-.05);A(CY(.008,.008,.03,10),'s',CU,0,.044,.06,1.5708);
   for(q=0;q<4;q++)A(QB(.002,.014,.03),'e',q%2?0x1a1a1c:0xe6c84a,-.0405,-.004+0*q,-.03+q*.02);
   LH();hgrip(-1,-.036,.3,.1,.012,-.5,-.5,.7);rhand(-.03,-.08,.4);
-  reg({mag:mag,my:-.082,lh:lh,fz:-.8,fy:.012,hip:[.21,-.19,-.48],ads:[.05,-.1,-.4]});
+  reg({mag:mag,my:-.082,lh:lh,fz:-.8,fy:.012,hip:[.21,-.19,-.48],ads:[.05,-.1,-.4]});};
 
   /* 5 레일건: 평행 레일 2줄, 축전 코일, 작은 발광 셀 */
+  BLD[5]=function(){
   ng();A(XP([[-.14,-.03],[.16,-.03],[.19,-.01],[.19,.044],[.14,.05],[-.12,.05],[-.14,.03]],.05,.008),'m',G1);A(XP([[-.1,-.03],[.14,-.03],[.12,-.05],[-.08,-.05]],.044,.006),'m',K2);
   A(BX(.014,.012,.62,.003),'s',ST,0,.044,.49);A(BX(.014,.012,.62,.003),'s',ST,0,-.008,.49);for(q=0;q<5;q++){A(TR(.022,.0065,16),'s',CU,0,.018,.26+q*.095);A(BX(.03,.064,.012,.003),'m',K2,0,.018,.305+q*.095)}
   A(BX(.03,.064,.02,.003),'m',K2,0,.018,.79);A(XP([[.19,-.014],[.44,-.014],[.44,-.04],[.21,-.044]],.04,.008),'m',G1);rail(.05,-.1,.12);sy=holo(.058,.0);
@@ -233,16 +240,18 @@ var WP=[
   core=beg(part(g,0,.018,.5));A(CY(.0045,.0045,.5,8),'e',0x9fdcff);
   mag=beg(part(g,0,-.05,.05));A(BX(.036,.05,.09,.006),'m',K2,0,-.025,0);A(QB(.037,.008,.05),'e',0x86d0ff,0,-.022,0);A(BX(.04,.008,.094,.002),'m',G1,0,-.052,0);
   LH();hcradle(-.027,.32,.02,-.016,.014);rhand(-.03,-.08,.4);
-  reg({mag:mag,my:-.05,lh:lh,core:core,fz:-.82,fy:.018,hip:[.21,-.2,-.5],ads:[0,-sy,-.26]});
+  reg({mag:mag,my:-.05,lh:lh,core:core,fz:-.82,fy:.018,hip:[.21,-.2,-.5],ads:[0,-sy,-.26]});};
 
   /* 6 기관단총: 짧은 총열, 긴 직선 탄창, 접이식 개머리판 */
+  BLD[6]=function(){
   ng();A(XP([[-.16,-.018],[.2,-.018],[.2,.026],[.18,.032],[-.14,.032],[-.16,.02]],.04,.006),'m',K1);A(XP([[-.14,-.018],[.1,-.018],[.1,-.06],[.045,-.06],[.04,-.04],[-.12,-.04]],.036,.004),'m',K1);
   A(XP([[.2,-.016],[.3,-.016],[.3,.022],[.2,.022]],.036,.012),'m',K2);for(q=0;q<3;q++)A(QB(.037,.008,.016),'e',BLK,0,.003,.222+q*.028);barrel(.003,.3,.37,.0085);A(LA([[.011,0],[.011,.03],[.006,.03]],12),'s',ST2,0,.003,.37);
   tguard(-.04,.04,-.04);pgrip(-.04,-.078,.1,K1);selector(-.024,-.05,.036);eport(.0202,.01,.04,.05);sy=irons(.032,-.12,.17,.022);stockSkel(-.16,.006,K2);
   mag=beg(part(g,0,-.06,.072));magBox(K2,.17,.03,.022);bolt=boltR(.0215,.012,.0);LH();hcradle(.003,.24,.02,-.024,.024);rhand(-.04,-.078,.4);
-  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:0,fz:-.4,fy:.003,hip:[.19,-.175,-.46],ads:[0,-sy,-.38]});
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:0,fz:-.4,fy:.003,hip:[.19,-.175,-.46],ads:[0,-sy,-.38]});};
 
   /* 7 경기관총: 탄띠 상자, 양각대, 운반 손잡이 */
+  BLD[7]=function(){
   ng();A(XP([[-.2,-.03],[.18,-.03],[.18,.038],[.16,.044],[-.18,.044],[-.2,.03]],.052,.006),'s',ST2);A(XP([[-.16,.044],[.12,.044],[.11,.058],[-.14,.058]],.046,.004),'m',K1);rail(.058,-.13,.1);
   A(XP([[.18,-.03],[.42,-.026],[.42,.01],[.18,.012]],.05,.012),'m',K1);A(LA([[.014,0],[.013,.5]],16),'s',ST2,0,.022,.18);A(LA([[.0075,0],[.0075,.34]],10),'s',ST2,0,-.006,.3);q=fhider(.022,.68,.012);
   for(sy=0;sy<6;sy++)A(QB(.034,.004,.018),'m',K2,0,.04,.22+sy*.036);AD(CY(.006,.006,.13,8),'s',ST2,.026,.066,-.25,0,.12,1);A(QB(.006,.03,.006),'s',ST2,.026,.05,.2);A(QB(.006,.03,.006),'s',ST2,.026,.062,.305);
@@ -251,9 +260,10 @@ var WP=[
   for(q=0;q<5;q++)A(CY(.0045,.0045,.03,8),'s',BR,-.03-q*.004,.02-q*.012,.04,0,0,0);
   mag=beg(part(g,0,-.03,.06));A(BX(.07,.095,.12,.008),'m',OL,-.012,-.05,0);A(BX(.074,.012,.124,.003),'m',K2,-.012,-.004,0);A(QB(.002,.04,.06),'e',0xd9d2b0,-.0475,-.05,0);
   bolt=boltR(.0275,.014,-.02);LH();hcradle(-.008,.3,.025,-.018,.018);rhand(-.03,-.105,.4);
-  reg({mag:mag,my:-.03,lh:lh,bolt:bolt,bz:.02,fz:-q,fy:.022,hip:[.22,-.2,-.5],ads:[0,-sy,-.42]});
+  reg({mag:mag,my:-.03,lh:lh,bolt:bolt,bz:.02,fz:-q,fy:.022,hip:[.22,-.2,-.5],ads:[0,-sy,-.42]});};
 
   /* 8 석궁: 활대와 시위, 조준경, 목재 */
+  BLD[8]=function(){
   ng();A(XP([[.34,-.004],[.1,.0],[-.1,.004],[-.14,-.012],[-.2,-.006],[-.24,.02],[-.39,.018],[-.39,-.09],[-.36,-.09],[-.25,-.056],[-.18,-.05],[-.16,-.084],[-.13,-.084],[-.11,-.04],[.0,-.04],[.3,-.034],[.34,-.024]],.04,.009),'w',WD);
   A(BX(.042,.11,.012,.004),'m',RB,0,-.036,-.396);A(BX(.022,.014,.5,.003),'m',K2,0,.012,.16);A(QB(.006,.002,.46),'e',BLK,0,.0195,.16);A(BX(.05,.04,.05,.006),'m',K2,0,.006,.4);
   [-1,1].forEach(function(s){AD(BX(.014,.03,.27,.004),'m',K1,s*.14,.008,-.37,s*.95,0,.32);A(CY(.02,.02,.008,14),'s',ST,s*.268,.008,.325,1.5708);
@@ -261,9 +271,8 @@ var WP=[
   A(TR(.03,.004,16),'s',ST2,0,-.01,.44,1.5708,0,0);A(BX(.016,.02,.02,.003),'s',ST2,0,.026,.02);tguard(-.1,-.03,-.04,ST2,'s');sy=scope(.02,-.12,.2,.011,{bell:.016});
   war=beg(part(g,0,.024,.22));A(CY(.0034,.0034,.42,8),'m',K2,0,0,.0);A(LA([[.0034,0],[.008,.004],[0,.036]],8),'s',ST,0,0,.21);for(q=0;q<3;q++)A(QB(.0012,.018,.05),'e',0xff8a4a,Math.sin(q*2.094)*.009,Math.cos(q*2.094)*.009,-.17,0,0,-q*2.094);
   LH();hcradle(-.018,.2,.022,-.018,.018);rhand(-.03,-.135,.8);
-  reg({war:war,wz:-.22,lh:lh,fz:-.46,fy:.024,hip:[.2,-.185,-.46],ads:[0,-sy,-.3]});
+  reg({war:war,wz:-.22,lh:lh,fz:-.46,fy:.024,hip:[.2,-.185,-.46],ads:[0,-sy,-.3]});};
 
-  /* 9 권총: 슬라이드, 방아쇠울 */
   function pistol(col,scol,long){
     ng();A(XP([[-.076,.014],[.106,.014],[.106,-.006],[.046,-.008],[.03,-.014],[.016,-.014],[-.014,-.108],[-.064,-.108],[-.05,-.03],[-.08,-.006]],.028,.007),'m',col);A(QB(.029,.06,.03),'m',K2,0,-.062,-.034,-.26);
     tguard(.012,.064,-.008,col);A(QB(.02,.003,.04),'m',K2,0,.0,.08);
@@ -272,26 +281,31 @@ var WP=[
     A(CY(.0062,.0062,.012,10),'s',ST,0,.002,.07);
     mag=beg(part(g,0,-.06,-.036));mag.rotation.x=-.26;A(BX(.02,long?.19:.1,.036,.003),'s',ST2,0,long?-.045:0,0);A(BX(.026,.008,.042,.002),'m',K2,0,long?-.142:-.052,0);
     LH();hsupport(-.012,-.03,.26,.014);rhand(-.012,-.03,.26,.014)}
-  pistol(K1,ST2);reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.112,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});
+  /* 9 권총: 슬라이드, 방아쇠울 */
+  BLD[9]=function(){
+  pistol(K1,ST2);reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.112,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
 
   /* 10 리볼버: 실린더, 공이치기, 목재 손잡이 */
+  BLD[10]=function(){
   ng();A(XP([[-.05,.052],[.05,.052],[.05,.04],[.045,.04],[.045,-.006],[.05,-.006],[.05,-.018],[.01,-.022],[-.01,-.03],[-.04,-.024],[-.05,-.006],[-.046,-.004],[-.046,.04]],.026,.004),'s',ST);
   A(LA([[.0115,0],[.0115,.16],[.007,.16]],14),'s',ST,0,.034,.05);A(XP([[.05,.022],[.2,.022],[.2,.01],[.19,.006],[.05,.006]],.014,.003),'s',ST);A(XP([[.17,.045],[.205,.045],[.2,.058],[.19,.058]],.006,.001),'s',ST2);
   A(QB(.006,.006,.012),'s',ST2,0,.055,-.04);A(XP([[-.05,.03],[-.066,.046],[-.076,.044],[-.062,.024]],.008,.002),'s',ST2);tguard(-.02,.04,-.022,ST,'s');
   A(XP([[-.04,-.022],[-.012,-.03],[-.016,-.07,-.03,-.118],[-.082,-.122],[-.092,-.1,-.066,-.05],[-.052,-.008]],.03,.011),'w',WD);A(CY(.004,.004,.003,8),'s',BR,-.0155,-.07,-.046,0,1.5708);
   drum=beg(part(g,0,.017,.0));drum.rotation.x=Math.PI/2;A(new T.CylinderGeometry(.0235,.0235,.048,18),'s',ST,0,0,0);for(q=0;q<6;q++){A(QB(.009,.03,.007),'e',0x3a3b42,Math.cos(q*1.0472)*.0222,.004,Math.sin(q*1.0472)*.0222,0,q*1.0472+1.5708);A(new T.CylinderGeometry(.0052,.0052,.002,8),'s',BR,Math.cos(q*1.0472+.52)*.015,.0245,-Math.sin(q*1.0472+.52)*.015)}
   LH();hsupport(-.03,-.04,.3,.015);rhand(-.03,-.04,.3,.015);
-  reg({drum:drum,lh:lh,fz:-.212,fy:.034,hip:[.15,-.15,-.44],ads:[0,-.0585,-.3]});
+  reg({drum:drum,lh:lh,fz:-.212,fy:.034,hip:[.15,-.15,-.44],ads:[0,-.0585,-.3]});};
 
   /* 11 유탄발사기: 회전식 실린더, 짧고 굵은 총열 */
+  BLD[11]=function(){
   ng();A(XP([[-.14,-.03],[.0,-.03],[.0,.05],[-.12,.05],[-.14,.03]],.05,.007),'m',K1);A(XP([[.0,.036],[.42,.036],[.42,.05],[.0,.05]],.03,.004),'m',K1);rail(.05,-.1,.4);
   A(LA([[.03,0],[.03,.26],[.033,.262],[.033,.3],[.027,.3]],18),'s',ST2,0,.024,.16);A(LA([[.0265,.01],[.0265,.3]],14),'e',BLK,0,.024,.16);A(XP([[.14,-.07],[.19,-.07],[.19,.0],[.14,.0]],.04,.006),'m',K1);A(CY(.006,.006,.2,8),'s',ST,0,-.062,.09);
   pgrip(-.03,-.075,.1,K1);tguard(-.04,.02,-.03);vgrip(-.07,.3,.08,K1);A(BX(.03,.05,.03,.005),'m',K1,0,-.045,.3);stockTele(-.14,.012,K1);sy=rdot(.058,-.04);
   drum=beg(part(g,0,-.008,.08));drum.rotation.x=Math.PI/2;A(new T.CylinderGeometry(.056,.056,.12,20),'s',ST2,0,0,0);for(q=0;q<6;q++){A(QB(.02,.08,.012),'e',0x2a2b30,Math.cos(q*1.0472)*.053,0,Math.sin(q*1.0472)*.053,0,q*1.0472+1.5708);A(new T.CylinderGeometry(.0225,.0225,.002,12),'e',BLK,Math.cos(q*1.0472+.52)*.032,-.0605,-Math.sin(q*1.0472+.52)*.032)}
   LH();hgrip(-1,-.076,.3,.1,.012,-.5,-.5,.7);rhand(-.03,-.075,.4);
-  reg({drum:drum,lh:lh,fz:-.46,fy:.024,hip:[.22,-.2,-.46],ads:[0,-sy,-.24]});
+  reg({drum:drum,lh:lh,fz:-.46,fy:.024,hip:[.22,-.2,-.46],ads:[0,-sy,-.24]});};
 
   /* 12 전격포: 코일 고리, 방전 전극 */
+  BLD[12]=function(){
   ng();A(XP([[-.14,-.03],[.14,-.03],[.16,-.01],[.16,.04],[.12,.048],[-.12,.048],[-.14,.03]],.05,.008),'m',G1);A(XP([[.16,-.012],[.42,-.012],[.42,-.04],[.18,-.044]],.044,.01),'m',K2);
   A(LA([[.012,0],[.012,.34]],12),'m',K2,0,.016,.16);for(q=0;q<6;q++)A(TR(.019,.0055,16),'s',CU,0,.016,.2+q*.04);for(q=0;q<3;q++)A(LA([[.012,0],[.027,.004],[.027,.012],[.012,.016]],16),'m',0xdcdcd4,0,.016,.17+q*.14);
   [-1,1].forEach(function(s){A(XP([[.5,.01],[.58,.004],[.6,.006],[.6,.012],[.5,.022]],.006,.001),'s',ST,s*.018,.004,0);A(QB(.006,.012,.05),'s',ST,s*.018,.016,.5)});A(BX(.05,.03,.02,.004),'m',K2,0,.016,.48);
@@ -300,51 +314,59 @@ var WP=[
   core=beg(part(g,0,.016,.56));A(LA([[0,-.02],[.008,-.012],[.01,0],[.008,.012],[0,.02]],10),'e',0xa8e2ff);
   mag=beg(part(g,0,-.05,.04));A(BX(.036,.05,.09,.006),'m',K2,0,-.025,0);A(QB(.037,.008,.05),'e',0x86d0ff,0,-.022,0);
   LH();hcradle(-.026,.3,.022,-.018,.014);rhand(-.03,-.08,.4);
-  reg({mag:mag,my:-.05,lh:lh,core:core,fz:-.6,fy:.016,hip:[.21,-.2,-.5],ads:[0,-.06,-.34]});
+  reg({mag:mag,my:-.05,lh:lh,core:core,fz:-.6,fy:.016,hip:[.21,-.2,-.5],ads:[0,-.06,-.34]});};
 
   /* 13 카빈: 신축 개머리판, 짧은 총열, 수직 손잡이, 홀로 조준기 */
+  BLD[13]=function(){
   ng();arBody(K1);rail(.036,-.1,.1);hguard(.11,.34,.004,.024,.03,FD);rail(.034,.12,.33,.021,FD);barrel(.004,.34,.46,.009);q=fhider(.004,.46,.009);vgrip(-.026,.25,.085,K1);
   A(CY(.011,.011,.05,12),'m',K2,.034,.006,.3);A(CY(.0125,.011,.012,12),'m',K2,.034,.006,.33);A(CY(.009,.009,.002,10),'e',0xf4f0d8,.034,.006,.3365);
   stockTele(-.13,.012,K1);sy=holo(.044,.0);mag=beg(part(g,0,-.058,.078));magCurve(G1,.15);bolt=boltR(.0235,.012,-.03);LH();hgrip(-1,-.032,.25,.1,.012,-.5,-.5,.7);rhand(-.04,-.075,.4);
-  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.185,-.48],ads:[0,-sy,-.26]});
+  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.185,-.48],ads:[0,-sy,-.26]});};
 
   /* 14 불펍 소총: 손잡이 뒤 탄창, 일체형 몸통 */
+  BLD[14]=function(){
   ng();A(XP([[-.3,.04],[-.3,-.07],[-.27,-.075],[-.2,-.04],[-.12,-.04],[-.1,-.03],[.0,-.03],[.02,-.02],[.3,-.02],[.32,-.004],[.32,.03],[.2,.046],[-.02,.046],[-.06,.058],[-.26,.058]],.046,.01),'m',OL);
   A(BX(.048,.1,.012,.004),'m',RB,0,-.012,-.306);pgrip(-.03,.04,.1,OL);A(XP([[.07,-.022],[.16,-.022],[.15,-.12],[.02,-.124],[.02,-.116],[.14,-.112],[.148,-.03],[.07,-.03]],.016,.003),'m',OL);
   A(XP([[.074,-.033],[.082,-.033],[.088,-.05],[.082,-.052]],.006,.001),'s',ST2);barrel(.01,.32,.42,.009);q=fhider(.01,.42,.009);rail(.058,-.22,-.06,.021,K2);rail(.046,.0,.18,.021,K2);
   sy=scope(.05,-.02,.14,.013,{bell:.016,col:K2});eport(.0232,.02,-.14,.06);selector(-.01,-.02,.046);
   mag=beg(part(g,0,-.04,-.16));magCurve(G1,.15);bolt=boltR(.0245,.022,-.14);LH();hgrip(-1,-.03,.153,.06,.01,-.5,-.5,.7);rhand(-.03,.04,.4);
-  reg({mag:mag,my:-.04,lh:lh,bolt:bolt,bz:.14,fz:-q,fy:.01,hip:[.2,-.19,-.56],ads:[0,-sy,-.3]});
+  reg({mag:mag,my:-.04,lh:lh,bolt:bolt,bz:.14,fz:-q,fy:.01,hip:[.2,-.19,-.56],ads:[0,-sy,-.3]});};
 
   /* 15 지정사수소총: 긴 총열, 직선 탄창, 조준경, 양각대 */
+  BLD[15]=function(){
   ng();arBody(FD,.046);rail(.036,-.1,.1);hguard(.11,.46,.004,.025,.03,FD);rail(.034,.12,.45,.021,FD);barrel(.004,.46,.66,.0105);q=brake(.004,.66,.0105);bipod(-.03,.42,.19);
   stockChassis(-.13,.004,FD);sy=scope(.044,-.1,.28,.013,{bell:.021});mag=beg(part(g,0,-.058,.078));magBox(K2,.11,.058,.027);bolt=boltR(.0245,.012,-.03);LH();hcradle(.004,.27,.025,-.03,.03);rhand(-.04,-.075,.4);
-  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.19,-.5],ads:[0,-sy,-.22]});
+  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-q,fy:.004,hip:[.2,-.19,-.5],ads:[0,-sy,-.22]});};
 
   /* 16 PDW: 짧은 일체형 몸통, 접철식 어깨 받침 */
+  BLD[16]=function(){
   ng();A(XP([[-.1,-.02],[.16,-.02],[.18,-.004],[.18,.03],[.15,.04],[-.08,.04],[-.1,.026]],.046,.009),'m',G1);A(XP([[-.08,-.02],[.1,-.02],[.1,-.06],[.05,-.062],[.044,-.042],[-.06,-.042]],.04,.005),'m',G1);
   rail(.04,-.07,.14);barrel(.008,.18,.24,.009);A(LA([[.012,0],[.012,.035],[.007,.035]],12),'s',ST2,0,.008,.24);tguard(-.03,.044,-.042);pgrip(-.042,-.066,.1,K1);selector(-.024,-.045,.04);eport(.0232,.014,.03,.05);
   [-1,1].forEach(function(s){A(CY(.004,.004,.16,8),'s',ST2,s*.016,.012,-.17)});A(BX(.05,.09,.014,.004),'m',RB,0,-.008,-.256);A(XP([[.12,-.02],[.15,-.02],[.146,-.085],[.124,-.085]],.024,.007),'m',K1);
   sy=rdot(.048,.02);mag=beg(part(g,0,-.06,.072));magBox(0x8a8c7e,.15,.032,.022);bolt=boltR(.0245,.014,.0);LH();hgrip(-1,-.03,.135,.06,.012,-.5,-.5,.7);rhand(-.042,-.066,.4);
-  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:0,fz:-.275,fy:.008,hip:[.19,-.18,-.44],ads:[0,-sy,-.28]});
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:0,fz:-.275,fy:.008,hip:[.19,-.18,-.44],ads:[0,-sy,-.28]});};
 
   /* 17 자동 산탄총: 굵은 상자 탄창, 소총형 몸통 */
+  BLD[17]=function(){
   ng();arBody(K1,.05);rail(.036,-.1,.1);A(LA([[.03,0],[.03,.26]],16),'m',K1,0,.006,.11);for(q=0;q<5;q++)A(TR(.0305,.003,16),'m',K2,0,.006,.14+q*.05);barrel(.008,.37,.56,.0125);
   A(LA([[.0125,0],[.018,.006],[.018,.04],[.0125,.04]],12),'s',ST2,0,.008,.56);for(q=0;q<6;q++)A(QB(.006,.006,.012),'s',ST2,Math.cos(q*1.047)*.015,.008+Math.sin(q*1.047)*.015,.604);
   A(LA([[.009,0],[.009,.3]],10),'s',ST2,0,-.02,.11);stockFixed(-.13,.004,K1);sy=rdot(.044,-.02);
   mag=beg(part(g,0,-.058,.078));magBox(K2,.16,.062,.036);bolt=boltR(.0265,.012,-.03);LH();hcradle(.004,.25,.03,-.03,.03);rhand(-.04,-.075,.4);
-  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-.61,fy:.008,hip:[.2,-.19,-.5],ads:[0,-sy,-.28]});
+  reg({mag:mag,my:-.058,lh:lh,bolt:bolt,bz:.03,fz:-.61,fy:.008,hip:[.2,-.19,-.5],ads:[0,-sy,-.28]});};
 
   /* 18 기관권총: 긴 탄창, 접이식 어깨 받침 */
+  BLD[18]=function(){
   pistol(K1,ST2,1);beg(g);A(LA([[.0085,0],[.0085,.03]],10),'s',ST2,0,.032,.106);A(QB(.006,.004,.012),'e',BLK,0,.04,.12);A(CY(.004,.004,.1,8),'s',ST2,.012,.0,-.12);A(CY(.004,.004,.1,8),'s',ST2,-.012,.0,-.12);A(BX(.036,.03,.008,.002),'s',ST2,0,.0,-.172);
   A(QB(.003,.007,.007),'e',AC,-.0145,.006,-.04);
-  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.14,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.14,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
 
   /* 19 소음 권총: 소음기 일체 */
+  BLD[19]=function(){
   pistol(FD,K2);beg(g);q=suppr(.032,.108,.0165,.13,K2);
-  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-q,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-q,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
 
   /* 20 대물 저격총: 대형 소염기, 굵은 총열, 상자 탄창 */
+  BLD[20]=function(){
   ng();A(XP([[-.16,-.03],[.2,-.03],[.2,.04],[.17,.048],[-.14,.048],[-.16,.03]],.056,.007),'m',K1);A(XP([[.2,-.026],[.5,-.022],[.5,.012],[.2,.014]],.05,.012),'m',K1);rail(.048,-.12,.42,.022);
   A(LA([[.019,0],[.017,.1],[.0145,.66]],16),'s',ST2,0,.024,.2);for(q=0;q<6;q++)A(QB(.003,.003,.34),'e',BLK,Math.cos(q*1.047)*.0155,.024+Math.sin(q*1.047)*.0155,.6);
   A(BX(.07,.04,.09,.006),'s',ST2,0,.024,.905);A(QB(.072,.022,.016),'e',BLK,0,.024,.885);A(QB(.072,.022,.016),'e',BLK,0,.024,.925);bipod(-.026,.46,.22);
@@ -352,8 +374,9 @@ var WP=[
   bolt=beg(part(g,0,.024,-.1));A(CY(.011,.011,.06,10),'s',ST,0,0,-.02);A(QB(.05,.008,.009),'s',ST,.036,-.006,0,0,0,-.35);A(LA([[0,0],[.011,.005],[.013,.014],[.008,.024],[0,.026]],10),'s',ST2,.064,-.024,0,-1.5708);
   mag=beg(part(g,0,-.03,.08));A(XP([[-.07,0],[.07,0],[.076,-.09],[-.064,-.09]],.034,.004),'m',K2);A(BX(.038,.008,.15,.002),'m',K1,0,-.092,.006);
   LH();hcradle(-.006,.32,.025,-.02,.018);rhand(-.03,-.095,.4);
-  reg({mag:mag,my:-.03,lh:lh,sbolt:bolt,fz:-.95,fy:.024,hip:[.22,-.2,-.44],ads:[0,-sy,-.28]});
+  reg({mag:mag,my:-.03,lh:lh,sbolt:bolt,fz:-.95,fy:.024,hip:[.22,-.2,-.44],ads:[0,-sy,-.28]});};
 
+  for(var bi=0;bi<BLD.length;bi++)BLD[bi]();
   /* 떨어지는 탄창 */
   for(q=0;q<3;q++){var dm=beg(new T.Group());magBox(K2,.15,.05,.024);end();gScene.add(dm);dm.visible=false;DMAG.push({m:dm,l:0,vx:0,vy:0,vr:0})}
   var ft=tex(function(g){var r=g.createRadialGradient(64,64,2,64,64,62);r.addColorStop(0,'#fff');r.addColorStop(.25,'#ffe7b8');r.addColorStop(.6,'rgba(255,170,80,.35)');r.addColorStop(1,'rgba(255,140,60,0)');
@@ -366,7 +389,18 @@ var WP=[
   o=new T.Mesh(new T.PlaneGeometry(.34,.12),fm);o.rotation.set(0,Math.PI/2,Math.PI/2);flash.add(o);
   flash.visible=false;flash.userData.hand=1;
   for(q=0;q<guns.length;q++)gScene.add(guns[q].g);
+  /* 적이 드는 총: 같은 제작 코드를 간략 모드로 한 번 더 돌려 정점 배열로 돌려줌 */
+  gunLow=function(n){
+    if(LOWC[n])return LOWC[n];var o={p:[],n:[],c:[]},sv=[g,mag,bolt,lh,pump,drum,war,core,shl];LOW=1;BLD[n]();LOW=0;
+    LOWG.updateMatrixWorld(true);LOWG.traverse(function(m){if(!m.isMesh)return;var h=m,P=m.geometry.attributes.position,N=m.geometry.attributes.normal,C=m.geometry.attributes.color,i;
+      while(h){if(h.userData.hand){m.geometry.dispose();return}h=h.parent}N3.getNormalMatrix(m.matrixWorld);
+      for(i=0;i<P.count;i++){V.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);o.p.push(V.x,V.y,V.z);V.fromBufferAttribute(N,i).applyMatrix3(N3).normalize();o.n.push(V.x,V.y,V.z);o.c.push(C.getX(i),C.getY(i),C.getZ(i))}m.geometry.dispose()});
+    g=sv[0];mag=sv[1];bolt=sv[2];lh=sv[3];pump=sv[4];drum=sv[5];war=sv[6];core=sv[7];shl=sv[8];LOWG=null;return LOWC[n]=o};
 })();
+/* 적 모델의 총 묶음(acc)에 n번 화기의 간략판을 넣음. 적은 +z가 앞이라 반 바퀴 돌려 넣음. 돌려주는 값은 총구 위치 */
+function gunPut(acc,n,sc,oy,oz){var d=gunLow(n),q,k;sc=sc||1;oy=oy||0;oz=oz||0;
+  for(q=0;q<d.p.length;q+=3){k=.8+.2*d.n[q+1];acc.p.push(-d.p[q]*sc,d.p[q+1]*sc+oy,-d.p[q+2]*sc+oz);acc.n.push(-d.n[q],d.n[q+1],-d.n[q+2]);acc.c.push(d.c[q]*k*1.15,d.c[q+1]*k*1.15,d.c[q+2]*k*1.15);acc.u.push(.5,.5)}
+  return -guns[n].fz*sc+oz}
 /* 바닥에 놓인 무기: 1인칭 모델에서 손과 총구 화염을 뺀 복제본 */
 function gunProp(n){var c=guns[n].g.clone(true),rm=[],q;c.traverse(function(o){if(o.userData.hand)rm.push(o)});for(q=0;q<rm.length;q++)if(rm[q].parent)rm[q].parent.remove(rm[q]);
   c.traverse(function(o){o.visible=true});c.position.set(0,0,0);c.rotation.set(0,0,0);return c}

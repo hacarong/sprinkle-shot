@@ -33,7 +33,7 @@ var mRed=new T.MeshBasicMaterial({color:0xff8a78}),mLaser=new T.MeshBasicMateria
         crusher:{n:'분쇄자',col:0x4a5a72,sc:2.3,w:1.1,hp:3000,spd:.9,rng:0,r:.42,geo:'rusher',boss:1},
         over:{n:'종말 군주',col:0x3a2a52,sc:2.8,w:1.1,hp:6500,spd:.4,rng:64,r:.42,geo:'boss',boss:1},
         /* 무한 맵 전용 고정형 */
-        ally:{n:'동료',col:0x52cdb6,sc:1,w:1,hp:100,spd:1,rng:0,r:.36,geo:'grunt'},
+        ally:{n:'동료',col:0x5d7f7a,sc:1,w:1,hp:100,spd:1,rng:0,r:.36,geo:'grunt',fam:'sec',tac:'op',vest:0x2f4a47},
         pod:{n:'부화낭',col:0x9a7fae,sc:.7,w:1,hp:70,spd:0,rng:0,r:.5,stat:1},
         sentry:{n:'경비 포탑',col:0x8f5a5a,sc:.72,w:1,hp:150,spd:0,rng:38,r:.4,stat:1}},
     mDk=null,mPodC=new T.MeshBasicMaterial({color:0xe6b8ff}),mScan=new T.MeshBasicMaterial({color:0x7fd8ff}),mGog=new T.MeshBasicMaterial({color:0x8fb4aa}),
@@ -82,7 +82,7 @@ function botGeo(tp){
   if(BT[tp].gk)return BGEO[tp]=botGeo(BT[tp].gk);if(BT[tp].fam==='sec')return BGEO[tp]=secGeo(tp);
   var kd=BT[tp].geo||tp;
   var Pc=BT[tp].col,D=kd==='heavy'?0x3a3d47:kd==='boss'?0x2e282c:0x4a4552,J=0x29272d,S=0xd3bba3,K=0x19181b,R=0xd9776c,
-      big=kd==='heavy'||kd==='boss',th=new Acc(),sn=new Acc(),to=new Acc(),he=new Acc(),ar=new Acc(),gu=new Acc(),q,s;
+      big=kd==='heavy'||kd==='boss',th=new Acc(),sn=new Acc(),to=new Acc(),he=new Acc(),ar=new Acc(),gu=new Acc(),q,s,mz=0;
   function B(a,w,h,d,px,py,pz,col,rx,ry,rz){pushG(a,Math.min(w,h,d)<.03?new T.BoxGeometry(w,h,d):cbox(w,h,d),px,py,pz,col,rx,ry,rz)}
   function C(a,r1,r2,l,px,py,pz,col,ax,seg,sc){pushG(a,new T.CylinderGeometry(r1,r2,l,seg||10),px,py,pz,col,ax==='z'?Math.PI/2:0,0,ax==='x'?Math.PI/2:0,sc)}
   function O(a,r,px,py,pz,col,sc){pushG(a,new T.SphereGeometry(r,10,7),px,py,pz,col,0,0,0,sc)}
@@ -134,13 +134,11 @@ function botGeo(tp){
   /* 총 */
   if(big){B(gu,.17,.2,.46,0,0,0,J);B(gu,.1,.1,.12,0,-.14,-.05,D);for(q=0;q<3;q++)C(gu,.028,.028,.6,Math.cos(q*2.09)*.05,Math.sin(q*2.09)*.05,.5,D,'z',8);
     C(gu,.09,.09,.04,0,0,.78,Pc,'z',12);C(gu,.09,.09,.03,0,0,.42,D,'z',12);B(gu,.06,.06,.2,0,.13,-.05,D);B(gu,.19,.03,.3,0,.05,0,Pc)}
-  else if(kd==='sniper'){B(gu,.07,.11,.5,0,0,0,J);C(gu,.018,.018,.9,0,.02,.64,D,'z',8);C(gu,.03,.03,.1,0,.02,1.06,J,'z',8);C(gu,.035,.035,.26,0,.1,.02,J,'z',10);
-    B(gu,.05,.14,.07,0,-.12,-.04,D);B(gu,.07,.1,.2,0,-.01,-.34,D);B(gu,.012,.14,.012,.04,-.08,.5,J,0,0,.3);B(gu,.012,.14,.012,-.04,-.08,.5,J,0,0,-.3)}
-  else if(kd==='shield'){B(gu,.06,.1,.26,0,0,.1,J);B(gu,.05,.12,.06,0,-.1,.02,D);B(gu,.03,.03,.1,0,.03,.26,D)}
-  else if(kd==='gren'){C(gu,.06,.06,.5,0,.02,.16,D,'z',10);C(gu,.072,.072,.06,0,.02,.42,J,'z',10);B(gu,.07,.12,.3,0,-.02,-.2,J);B(gu,.05,.14,.06,0,-.12,0,D);C(gu,.095,.095,.12,0,-.05,.06,Pc,'z',8)}
-  else if(kd!=='rusher'&&kd!=='bomber'){B(gu,.09,.14,.5,0,0,0,J);C(gu,.022,.022,.34,0,.02,.4,D,'z',8);B(gu,.06,.16,.08,0,-.13,-.02,D);B(gu,.07,.1,.18,0,-.01,-.32,D);
-    B(gu,.03,.04,.1,0,.09,-.08,S);B(gu,.05,.1,.05,0,-.1,.2,J);B(gu,.094,.03,.2,0,.03,.1,D)}
-  return BGEO[tp]={th:finG(th),sn:finG(sn),to:finG(to),he:finG(he),ar:finG(ar),gu:finG(gu)};
+  else if(kd==='sniper')mz=gunPut(gu,2,1.05);
+  else if(kd==='shield')mz=gunPut(gu,9,1.5,.02,.12);
+  else if(kd==='gren')mz=gunPut(gu,11,1);
+  else if(kd!=='rusher'&&kd!=='bomber')mz=gunPut(gu,0,.9);
+  return BGEO[tp]={th:finG(th),sn:finG(sn),to:finG(to),he:finG(he),ar:finG(ar),gu:finG(gu),mz:mz};
 }
 var mHeal=new T.MeshBasicMaterial({color:0x8fe0a0,transparent:true,opacity:.7,depthWrite:false}),mHealS=new T.MeshBasicMaterial({color:0x8fe0a0}),
     mBeam=new T.MeshBasicMaterial({color:0xc9a9ee,transparent:true,opacity:.6,depthWrite:false});
@@ -205,7 +203,7 @@ function mkBot(tp){
   else if(kd==='bomber'){aR=arm(.42,-.5,-.25);aL=arm(-.42,-.5,.25);fl=box(.12,.12,.12,mRed,0,.86,-.38,up)}
   else{aR=arm(.42,-1.15,-.12);aL=arm(-.42,-1.15,.75);
     var gp=big?[.34,.12,.46,.92,.26]:kd==='sniper'?[.3,.26,.5,1.16,.18]:[.3,.22,.5,.62,.2];
-    gun.position.set(gp[0],gp[1],gp[2]);M(G.gu,gun);fl=box(gp[4],gp[4],gp[4],mFlash,0,.02,gp[3],gun);fl.rotation.set(.8,.8,0)}
+    gun.position.set(gp[0],gp[1],gp[2]);M(G.gu,gun);fl=box(gp[4],gp[4],gp[4],mFlash,0,.02,G.mz||gp[3],gun);fl.rotation.set(.8,.8,0)}
   fl.visible=false;
   var head=new T.Group();head.position.set(0,.84,0);up.add(head);M(G.he,head,1);
   if(c.fam==='sec'){ /* 전투복 계열: 큰 발광 눈 대신 고글 띠와 작은 표시등 */
