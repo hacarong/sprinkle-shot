@@ -214,7 +214,7 @@ function update(dt){
     }
   }
   /* 적 */
-  var rdt=dt,MD={rusher:[11,22,.65],stalker:[16,30,.8],split:[14,22,.9],mite:[4,7,.5]};dt*=ets;
+  var rdt=dt,MD={rusher:[11,22,.65],stalker:[16,30,.8],split:[14,22,.9],mite:[4,7,.5],hatch:[4,9,.7]};dt*=ets;
   if(NET.guest)netBots(rdt);
   for(q=NET.guest?-1:bots.length-1;q>=0;q--){
     b=bots[q];TG=NET.on&&NET.host?netTarget(b):P;b.hit-=rdt;b.fl-=dt;b.im-=rdt;
@@ -276,7 +276,7 @@ function update(dt){
         if(near){b.hp=0;killBot(b,b.x,b.y+1,b.z);continue}
       }else if(see&&near){
         b.rot=Math.atan2(ex,ez);b.cd-=dt;
-        if(b.cd<=0){var md=MD[tp];b.cd=md[2];b.fl=.16;sSlash(b);hitBy=BT[tp].n;if(hurtT(Math.min(md[1],md[0]+wave*(tp==='mite'?.2:1)),b.x,b.z))return}
+        if(b.cd<=0){var md=MD[tp];b.cd=md[2];b.fl=.16;sSlash(b);hitBy=BT[tp].n;if(hurtT(Math.min(md[1],md[0]+wave*(tp==='mite'?.2:tp==='hatch'?.15:1)),b.x,b.z))return}
       }
       if(!(see&&near)){
         if(see&&d<18&&b.pm<=0&&clearLine(b,TG.x-ux*.8,TG.z-uz*.8,b.r)){mvx=ux;mvz=uz;b.rot=Math.atan2(ex,ez)}

@@ -15,6 +15,8 @@ BT.jugg={n:'중장 돌격병',col:0x3f4650,vest:0x2a2e36,sc:1.34,w:1.18,hp:520,s
 BT.pyro={n:'화염 방사병',col:0x8a4a32,vest:0x3c3230,sc:1.08,w:1.08,hp:150,spd:1,rng:8,r:.38,fam:'sec',geo:'grunt',tac:'pyro',snd:'e_pst'};
 BT.ghost={n:'암살조',col:0x3d3a52,vest:0x2a2838,sc:.98,w:.9,hp:75,spd:1,rng:0,r:.32,fam:'sec',geo:'rusher',tac:'ghost'};
 BT.k9={n:'추적견',col:0x55585e,sc:.62,w:1,hp:55,spd:1,rng:0,r:.34,tac:'k9',hr:1.1};
+/* 부화체: 배양실 부화낭에서 나오는 딥 섹터 전용 개체. 약하지만 넷씩 몰려옴 */
+BT.hatch={n:'부화체',col:0x7b6a92,sc:1,w:1,hp:18,spd:1.25,rng:0,r:.3,hr:.5};
 BT.scout={n:'정찰 드론',col:0x58728a,sc:.4,w:1,hp:24,spd:1,rng:0,r:.3,fly:1,tac:'scout'};
 BT.mine={n:'근접 지뢰',col:0x6a5a3a,sc:.25,w:1,hp:10,spd:0,rng:0,r:.3,stat:1,tac:'mine',hr:1.4};
 /* 무한 맵 보스 */
@@ -94,6 +96,20 @@ function secGeo(tp){
   else if(kit==='pyro')mz=gunPut(gu,4,.9);
   else if(c.geo!=='rusher')mz=gunPut(gu,13,1); /* 기본 화기: 카빈 */
   return {th:finG(th),sn:finG(sn),to:finG(to),he:finG(he),ar:finG(ar),gu:finG(gu),mz:mz};
+}
+/* 부화체: 세 마디 몸통 · 여섯 다리 · 등 위의 발광 주머니 · 집게 턱 */
+function mkHatch(){
+  var mat=botMat(BT.hatch.col),md=mDk||(mDk=PM(0x2b2930)),sm=new T.MeshBasicMaterial({color:0xd9a8ff}),g=new T.Group(),u=new T.Group(),legs=[],q,o,L,K2,hd=new T.Group(),sac;g.add(u);g.rotation.order='YXZ';
+  o=new T.Mesh(gS(.17,10,8),mat);o.scale.set(1,.7,1.25);o.position.set(0,.26,0);o.castShadow=true;u.add(o);
+  o=new T.Mesh(gS(.2,10,8),mat);o.scale.set(1,.75,1.3);o.position.set(0,.3,-.3);o.castShadow=true;u.add(o);
+  for(q=0;q<3;q++)box(.3-q*.04,.02,.05,md,0,.4-q*.02,-.42+q*.14,u);
+  sac=new T.Mesh(gS(.11,10,8),sm);sac.position.set(0,.43,-.3);u.add(sac);
+  hd.position.set(0,.25,.22);u.add(hd);o=new T.Mesh(gS(.12,10,8),mat);o.scale.set(1.1,.8,1.1);hd.add(o);box(.03,.03,.14,md,.06,-.03,.14,hd).rotation.y=-.35;box(.03,.03,.14,md,-.06,-.03,.14,hd).rotation.y=.35;
+  box(.04,.03,.02,sm,.05,.04,.1,hd);box(.04,.03,.02,sm,-.05,.04,.1,hd);
+  for(q=0;q<6;q++){L=new T.Group();K2=new T.Group();L.position.set(q<3?.13:-.13,.24,.1-(q%3)*.2);u.add(L);o=box(.2,.035,.035,md,q<3?.1:-.1,0,0,L);K2.position.set(q<3?.2:-.2,0,0);L.add(K2);
+    o=box(.035,.24,.035,md,0,-.11,0,K2);o.rotation.z=q<3?-.25:.25;legs.push([L,K2])}
+  var fl=box(.2,.04,.2,mFlash,0,.25,.42,u);fl.visible=false;scene.add(g);
+  return {g:g,u:u,head:hd,legs:legs,sac:sac,fl:fl,sh:{visible:false},mat:mat,lz:null,cus:8};
 }
 /* 추적견: 네 다리로 달리는 소형 기계. 다리는 어깨 · 무릎 두 마디 */
 function mkDog(){

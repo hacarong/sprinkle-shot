@@ -107,16 +107,18 @@ function zonePopulate(){
       for(j=0;j<anc.length;j++)m=Math.min(m,Math.abs(anc[j][0]-c[0])+Math.abs(anc[j][1]-c[1]));
       v=Math.min(v,12)+Math.min(m,8)*1.5-(v<6?20:0)+Math.random()*2;if(v>bs){bs=v;best=c}}return best}
   flow({x:(def.start[0]+.5)*CS,z:(def.start[1]+.5)*CS,y:0},fd);
-  if(kind==='fight')n=Math.min(16,4+Math.round(d*.8)+(Math.random()*3|0)+(def.nmod-1)*2);
+  if(kind==='fight')n=Math.min(d>=31?20:d>=19?18:16,4+Math.round(d*.8)+(Math.random()*3|0)+(def.nmod-1)*2);
   else if(kind==='elite')n=4+Math.round(d*.4);
   else if(kind==='boss'){tp=SVB[((d/6|0)-1)%3];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;sRoar();n=tp==='bastion'?3:tp==='phantom'?2:0}
   while(n>0){sz=Math.min(n,2+(Math.random()*3|0));c=anchor();if(!c)break;anc.push(c);s=sqNew((c[0]+.5)*CS,(c[1]+.5)*CS);
     near=sp0.filter(function(o){return Math.abs(o[0]-c[0])+Math.abs(o[1]-c[1])<=2&&Math.abs(fd[(o[1]*MW+o[0])*2]-fd[(c[1]*MW+c[0])*2])<=3});
     for(q=0;q<sz;q++){tp=q===0?'rifle':svPickT(d,cnt);if(tp==='lead'&&sz<3)tp='rifle';cnt[tp]=(cnt[tp]||0)+1;
-      el=kind==='elite'?q<Math.ceil(sz*.5):d>=4&&Math.random()<.07;k=near[Math.random()*near.length|0]||c;
+      el=kind==='elite'?q<Math.ceil(sz*.5):d>=4&&Math.random()<(d>=25?.16:d>=13?.11:.07);k=near[Math.random()*near.length|0]||c;
       if(tp==='k9')for(j=0;j<2;j++)sqJoin(s,put(tp,k,0));else sqJoin(s,put(tp,k,el&&tp!=='scout'))}
     n-=sz}
   if(kind==='elite'&&d>=3&&SQ.length)sqJoin(SQ[0],put('jugg',anc[0],0));
+  /* 깊은 전투 구역에는 중장 돌격병 보장: 13구역부터 1기, 25구역부터 2기 */
+  if(kind==='fight'&&d>=13&&SQ.length){sqJoin(SQ[0],put('jugg',anc[0],0));if(d>=25&&SQ.length>1)sqJoin(SQ[1],put('jugg',anc[1]||anc[0],0))}
   /* 높은 곳(발코니 · 단상)에는 지정사수 */
   if((kind==='fight'||kind==='elite')&&hi.length&&Math.random()<.6+d*.03){c=hi[Math.random()*hi.length|0];s=sqNew((c[0]+.5)*CS,(c[1]+.5)*CS);sqJoin(s,put(d>=2?'marks':'rifle',c,0))}
   svObjs.forEach(function(o){
@@ -173,7 +175,7 @@ function svDrop(b){
   if(b.boss){svLoot('wp',b.x+1.4,y,b.z,{wi:svRollW(3)});svLoot('med',b.x-1.2,y,b.z+.8);svLoot('plate',b.x,y,b.z-1.4);svLoot('scrap',b.x-.8,y,b.z-1,{n:40+d*4});svLoot('key',b.x+.6,y,b.z+1.3);return}
   if(BT[b.tp].stat){if(b.tp==='sentry')svLoot('scrap',b.x,y,b.z,{n:8+(Math.random()*6|0)});return}
   if(b.el){svLoot('scrap',b.x,y,b.z,{n:12+(Math.random()*8|0)});if(Math.random()<.45){a=Math.random()<.5;svLoot(a?'key':'wp',b.x+.9,y,b.z+.4,a?null:{wi:svRollW(0)})}return}
-  if(b.tp==='mite'){if(r<.12)svLoot('scrap',b.x,y,b.z,{n:2});return}
+  if(b.tp==='mite'||b.tp==='hatch'){if(r<.12)svLoot('scrap',b.x,y,b.z,{n:2});return}
   if(r<.4)svLoot('scrap',b.x,y,b.z,{n:3+(Math.random()*6|0)});else if(r<.66)svLoot('ammo',b.x,y,b.z);else if(r<.72)svLoot('med',b.x,y,b.z);else if(r<.76)svLoot('plate',b.x,y,b.z);else if(r<.8)svLoot('gren',b.x,y,b.z);
 }
 /* ---------- 무기 슬롯 · 가방 ---------- */
@@ -285,9 +287,9 @@ function svTick(dt){
     if(g.op!==g.tg){g.op+=Math.max(-dt*1.5,Math.min(dt*1.5,g.tg-g.op));g.a.position.z=-1.5-g.op*2.95;g.b.position.z=1.5+g.op*2.95;g.cov.dead=g.tg&&g.op>.55?1:0;g.lamp.material.color.setHex(g.tg?0x7fe0a0:0xff5a4a)}}
   /* 구역 확보 */
   for(q=0;q<bots.length;q++){b=bots[q];if(b.die<=0&&!BT[b.tp].stat&&b.tp!=='pylon')al++;
-    if(b.tp==='pod'&&b.die<=0&&Math.hypot(P.x-b.x,P.z-b.z)<6&&!Z.clear){ /* 부화 */
-      for(g=0;g<3;g++){o=addBot('mite',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.08*(Z.d-1));o.x=b.x+Math.cos(g*2.1)*.7;o.z=b.z+Math.sin(g*2.1)*.7;o.im=.4;o.sp*=.86}
-      sHatch(b.x,b.z);ringFx(b.x,0,b.z,0xc89ae8,4,.4);b.hp=0;KW='부화';killBot(b,b.x,b.y+.5,b.z);note('부화낭 개방 · 유충 출현')}}
+    if(b.tp==='pod'&&b.die<=0&&(Math.hypot(P.x-b.x,P.z-b.z)<6||zNoiseT>0&&Math.hypot(P.x-b.x,P.z-b.z)<zNoise*.45)&&!Z.clear){ /* 부화: 다가가거나 가까이서 큰 소리를 내면 열림. 부화체 넷이 몰려나옴 */
+      for(g=0;g<4;g++){o=addBot('hatch',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.07*(Z.d-1));o.x=b.x+Math.cos(g*1.571)*.7;o.z=b.z+Math.sin(g*1.571)*.7;o.im=.4;o.idle=0;o.sp*=.9+g*.06}
+      sHatch(b.x,b.z);ringFx(b.x,0,b.z,0xc89ae8,4,.4);b.hp=0;KW='부화';killBot(b,b.x,b.y+.5,b.z);note('부화낭 개방 · 부화체 출현')}}
   if(al!==Z.alive){Z.alive=al;hudC=''}
   if(!Z.clear&&al===0&&Z.t>1.2)svClearZone();
   if(Z.pk>0){Z.pk-=dt;if(Z.pk<=0&&state==='play'){openPick();return}}

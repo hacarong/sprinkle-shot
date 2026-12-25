@@ -37,6 +37,9 @@ function sync(){
       else if(m.cus===4){ /* 추적견: 대각선 다리가 짝을 이뤄 달림 */
         for(w3=0;w3<4;w3++){lg=m.legs[w3];ph3=b.ph*1.6+(w3===0||w3===3?0:Math.PI);lg[0].rotation.x=Math.sin(ph3)*.8;lg[1].rotation.x=Math.max(0,-Math.cos(ph3))*1.1}
         m.u.position.y=Math.abs(Math.sin(b.ph*1.6))*.05;m.head.rotation.x=-.1+Math.sin(b.ph*.8)*.05+(b.fl>0?-.5:0)}
+      else if(m.cus===8){ /* 부화체: 다리 셋씩 번갈아 딛고, 등 주머니가 맥박처럼 부풂 */
+        for(w3=0;w3<6;w3++){lg=m.legs[w3];ph3=b.ph*2.2+(w3%2?Math.PI:0);lg[0].rotation.z=(w3<3?-1:1)*(.35+Math.sin(ph3)*.3);lg[0].rotation.y=Math.cos(ph3)*.45}
+        m.u.position.y=Math.abs(Math.sin(b.ph*2.2))*.03;m.head.rotation.x=b.fl>0?-.5:Math.sin(tNow*6+q)*.06;m.sac.scale.setScalar(1+Math.sin(tNow*5+q)*.1)}
       else if(m.cus===5)m.led.color.setHex(b.arm>0?((tNow*16|0)%2?0xffffff:0xff2a1a):((tNow*1.4+q|0)%2?0xff5a4a:0x3a1512));
       else if(m.cus===6){ /* 바스티온: 포탑은 차체와 따로 회전, 다리는 대각선 교대, 과열 때 방열판 발광 */
         m.tur.rotation.y=(b.tr===undefined?b.rot:b.tr)-b.rot;m.hull.position.y=2.05+Math.sin(b.ph*.5)*.05-(b.stp>0?.3*Math.sin((1-b.stp/.75)*Math.PI):0)-(b.vent>0?.16:0);
