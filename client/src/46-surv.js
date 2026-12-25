@@ -310,7 +310,7 @@ function svClearZone(){
   var q,b,l=bots.slice(),c=Z.def.center;Z.clear=1;
   for(q=0;q<l.length;q++){b=l[q];if(b.die<=0&&(b.tp==='mine'||b.tp==='decoy')){b.die=.05;b.m.sh.visible=false}else if(b.die<=0&&(BT[b.tp].stat||b.tp==='pylon')){b.im=0;b.inv=0;KW='구역 확보';dmgBot(b,1e6,b.x,b.y+1,b.z,false,1,true)}}
   for(q=0;q<svGates.length;q++)if(svGates[q].n>=0){svGates[q].tg=1;sGate(svGates[q].x,svGates[q].z,1)}
-  INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg&&P.gr<5+PK.grx)P.gr++;sClear();say('구역 확보');note('통로 개방 · 고철 +'+(5+Z.d));
+  INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg)P.gr=Math.max(P.gr,Math.min(5+PK.grx,P.gr+MV.frg));sClear();say('구역 확보');note('통로 개방 · 고철 +'+(5+Z.d));
   if(Z.kind==='elite'){svLoot('wp',(c[0]+.5)*CS,0,(c[1]+.5)*CS,{wi:svRollW(Math.random()<.5?3:2)});svLoot('key',(c[0]+.5)*CS+1,0,(c[1]+.5)*CS+.6);svLoot('chip',(c[0]+.5)*CS-1,0,(c[1]+.5)*CS+.8)}
   if(Z.kind==='boss')Z.pk=2.2;hudC='';
 }
