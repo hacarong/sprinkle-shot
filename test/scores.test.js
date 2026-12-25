@@ -50,3 +50,20 @@ test('순위 API: 등록, 조회, 검증, 간격 제한', async () => {
   // 무한 맵 기록은 'infinite'로 조회한다(등록은 간격 제한 때문에 여기서는 조회만 확인)
   assert.deepEqual(await (await fetch(`${base}/api/scores?map=infinite`)).json(), { scores: [] });
 });
+
+test('PgStore: 연결 실패 뒤 다음 요청에서 다시 시도', async () => {
+  const { PgStore } = await import('../server/scores.js');
+  const s = new PgStore('postgres://x');
+  let n = 0;
+  const pool = { query: async () => ({ rows: [] }) };
+  s.connect = async () => {
+    n++;
+    if (n === 1) throw new Error('down');
+    return pool;
+  };
+  await assert.rejects(() => s.top('inferno'));
+  assert.deepEqual(await s.top('inferno'), []);
+  assert.equal(n, 2);
+  await s.top('inferno');
+  assert.equal(n, 2); // 성공한 연결은 재사용
+});

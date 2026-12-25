@@ -77,3 +77,18 @@ test('구역 생성: 쉬어 가는 구역의 기물', () => {
   const perk = genZone({ depth: 3, kind: 'perk', exits: ['fight'], types: ['hall'], plain: true, size: [11, 7], roof: true, rnd: rng(9) });
   assert.equal(perk.objs.filter((o) => o.k === 'perk').length, 1);
 });
+
+test('구역 생성: 전투 구역은 입구 안쪽에 엄폐물이 있고 지뢰는 입구에서 떨어져 있음', () => {
+  let covered = 0;
+  const N = 200;
+  for (let s = 1; s <= N; s++) {
+    const d = genZone({ depth: 1 + (s % 9), kind: 'fight', exits: ['fight'], types: ['hall', 'ring', 'cells', 'cross', 'pit', 'bal'], roof: true,
+      dens: { crate: 0.1, barrel: 0.05, bar: 0.1 }, feat: { mine: 3 }, rnd: rng(s) });
+    assert.deepEqual(genCheck(d), [], `seed ${s}`);
+    const gx = d.gates.find((g) => g.id === 'in').x, gz = d.gates.find((g) => g.id === 'in').z;
+    const near = d.crates.concat(d.bars).filter((c) => c[0] - gx >= 1 && c[0] - gx <= 5 && Math.abs(c[1] - gz) <= 3);
+    if (near.length) covered++;
+    for (const o of d.objs) if (o.k === 'mine') assert.ok(Math.abs(o.x - gx) + Math.abs(o.z - gz) > 6, `seed ${s} 지뢰가 입구 근처`);
+  }
+  assert.ok(covered > N * 0.9, `입구 엄폐 ${covered}/${N}`);
+});

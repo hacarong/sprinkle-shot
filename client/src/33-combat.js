@@ -103,8 +103,9 @@ function beam(m,ax,ay,az,bx,by,bz,th){v1.set(ax,ay,az);v2.set(bx,by,bz);m.positi
 function dmgBot(b,amt,x,y,z,head,src,noNum){
   if(NET.guest){netHit(b,amt,x,y,z,head,src,noNum);return false}
   if(b.die>0||b.im>0)return false;
-  if(b.inv){puff(x,y,z,4,3,.8,.7,1,.25);sShieldHit(x,z);if(tNow-invN>1.6){invN=tNow;note('무적 · 동력 첨탑 파괴')}return false}
+  if(b.inv){puff(x,y,z,4,3,.8,.7,1,.25);sShieldHit(x,z);if(tNow-invN>1.6){invN=tNow;note(SV?'방어막 · 중계기 3기 먼저 파괴':'무적 · 동력 첨탑 파괴')}return false}
   if(PK.exec&&b.hp<b.mhp*.3)amt*=1.4;
+  if(b.tc)amt=tacArmor(b,amt,src);
   b.hp-=amt;if(noNum!==2)b.hit=.1;if(!noNum)dmgNum(x,y+.3,z,amt,head);
   var lr=(P.vp>0?.12:0)+PK.leech;
   if(lr){vpA+=amt*lr;if(vpA>=1){var h=vpA|0;vpA-=h;P.hp=Math.min(P.mhp,P.hp+h)}}
@@ -175,12 +176,15 @@ function blowBarrel(c){
 }
 function killBot(b,ex,ey,ez,gib){
   if(b.die>0)return;var tp=b.tp,q;
+  if(b.tc)tacDeath(b);
+  if(tp==='mine'||tp==='decoy'){b.die=.05;b.m.sh.visible=false;puff(ex,ey,ez,10,3,.7,.66,.6,.5);if(tp==='mine')booms.push({x:b.x,y:b.y+.4,z:b.z,t:.04,mode:2});else note('허상 소멸');return}
   b.die=tp==='bomber'||tp==='pylon'||tp==='mite'||tp==='pod'||gib&&!b.boss?.05:1.3;if(tp!=='pylon'){kills++;ST.kw[KW||'기타']=(ST.kw[KW||'기타']||0)+1;if(b.boss)ST.boss++}
   if(PK.boom&&!b.boss&&tp!=='pylon'&&tp!=='bomber'&&Math.random()<.35)booms.push({x:b.x,y:b.y+1,z:b.z,t:.1,mode:5});b.m.sh.visible=false;sKill(b);puff(ex,ey,ez,14,4.5,.95,.8,.6,.5);
   chunks(b.x,b.y+b.sc,b.z,b.boss?44:gib?14:tp==='pylon'?12:6,BT[tp].col,gib||b.boss?10:5);
   if(tp!=='pylon'&&tp!=='mite'){comboN=comboT>0?comboN+1:1;comboT=4;
     if(comboN>=2){note(['','','더블 킬','트리플 킬','쿼드 킬','학살'][Math.min(comboN,5)]+(comboN>5?' ×'+comboN:''));sCombo(comboN);if(comboN>=3)P.hp=Math.min(P.mhp,P.hp+4)}}
-  if(tp==='bomber'){booms.push({x:b.x,y:b.y+1,z:b.z,t:.04,mode:2});if(Math.random()<.3)drop(b)}
+  if(tp==='pyro'&&Math.random()<.5){booms.push({x:b.x,y:b.y+1,z:b.z,t:.55,mode:2});sSteam(b.x,b.z);drop(b)} /* 연료통 유폭 */
+  else if(tp==='bomber'){booms.push({x:b.x,y:b.y+1,z:b.z,t:.04,mode:2});if(Math.random()<.3)drop(b)}
   else if(tp==='split'){for(q=0;q<3;q++){var mt=addBot('mite',[Math.floor(b.x/CS),Math.floor(b.z/CS),0]);mt.x=b.x+Math.cos(q*2.09)*.5;mt.z=b.z+Math.sin(q*2.09)*.5;mt.y=b.y;mt.im=.5}
     ringFx(b.x,b.y,b.z,0x9fd07a,4,.4)}
   else if(tp==='pylon')ringFx(b.x,b.y,b.z,0xc9a9ee,7,.5);
@@ -194,10 +198,12 @@ function killBot(b,ex,ey,ez,gib){
 }
 function hurtP(dmg,sx,sz){
   if(P.ds>0&&PK.phase)return false; /* 위상 대시 */
-  dmg=Math.round(dmg*DFD[CFG.diff]);if(dmg<=0)return false;
+  dmg=Math.round(dmg*DFD[CFG.diff]*(SV&&P.ch>.5?MV.cr:1));if(dmg<=0)return false;
   if(sx!==undefined){dirA=Math.atan2((sx-P.x)*Math.cos(P.yaw)-(sz-P.z)*Math.sin(P.yaw),-(sx-P.x)*Math.sin(P.yaw)-(sz-P.z)*Math.cos(P.yaw));dirT=1}
   if(P.sh>0){var ab=Math.min(P.sh,dmg);P.sh-=ab;dmg-=ab;sHurt(1);if(dmg<=0){hurt=Math.max(hurt,.3);return false}}
-  P.hp-=dmg;hurt=1;sHurt(0);if(P.hp<=0){P.hp=0;if(NET.guest||NET.on&&NET.host&&NET.rev>0&&netAlive()){netDown();return true}ST.cause=hitBy||'알 수 없음';over();return true}return false;
+  P.hp-=dmg;hurt=1;sHurt(0);
+  if(P.hp<=0&&SV&&MV.sw&&!Z.swU){Z.swU=1;P.hp=MV.sw;P.sh=Math.max(P.sh,20);note('재기동 · 체력 '+MV.sw);ringFx(P.x,P.y,P.z,0x52cdb6,8,.6);sPick('hp');return false}
+  if(P.hp<=0){P.hp=0;if(NET.guest||NET.on&&NET.host&&NET.rev>0&&netAlive()){netDown();return true}ST.cause=hitBy||'알 수 없음';over();return true}return false;
 }
 function explodeFx(x,y,z,k){
   var q,e=EX[0];for(q=1;q<EX.length;q++)if(EX[q].l<e.l)e=EX[q];

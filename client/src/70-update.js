@@ -12,21 +12,22 @@ function floorSafe(b){var f=floorAt(b.x,b.z,b.y);return f>50?b.y:f}
 function shoot(alt){
   if(WP[CUR].flame){flameTick();return}
   if(WP[CUR].arc){arcTick();return}
-  var pel=WP[CUR].pel,cost=1,pierce=!!WP[CUR].rail,dmul=1,prc=[];
+  var pel=WP[CUR].pel,cost=1,pierce=!!(WP[CUR].rail||WP[CUR].prc),dmul=1,prc=[];
+  if(WP[CUR].bst){if(P.bq>0){P.bq--;if(!P.bq)P.bw=1}else P.bq=WP[CUR].bst-1} /* 점사: 남은 발은 자동으로 이어짐 */
   if(alt&&CUR===1){pel=16;cost=2}else if(alt&&CUR===2){cost=2;pierce=true;dmul=1.25}
   if(PK.last&&P.am[CUR]<=3)dmul*=1.6;
   KW=WP[CUR].n;ST.shots++;if(SV)svNoise(WP[CUR].sil?5:28);
-  var W=WP[CUR],G=guns[CUR],sp=(W.base+bloom*W.sp)*(1-W.af*adsA),pl,hitAny=false,headAny=false,
-      shB=false,accL=[],rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),ox=P.x,oy=P.y+1.6,oz=P.z,R=touchAim?.75:.44,ext=touchAim?.35:0,
+  var W=WP[CUR],G=guns[CUR],sp=(W.base+bloom*W.sp)*(1-W.af*adsA)*(1-.25*P.ch)*(1+SUP*.5*MV.ads)*(1-(1-MV.ads)*adsA),pl,hitAny=false,headAny=false,
+      shB=false,accL=[],rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),ox=P.x,oy=P.y+EYE,oz=P.z,R=touchAim?.75:.44,ext=touchAim?.35:0,
       side=.2*(1-adsA),down=.14-.06*adsA,col=P.pw>0?0xc9a9ee:0xffe2b0;
-  var k0=kick,ky0=kickY;if(P.ov<=0)P.am[CUR]-=cost;P.cd=W.rate/PK.rate*(P.ov>0?.6:1);recoil=1;flashT=.05;shotN++;
+  var k0=kick,ky0=kickY;if(P.ov<=0)P.am[CUR]-=cost;P.cd=(P.bw?W.bcd:W.rate/PK.rate)*(P.ov>0?.6:1);P.bw=0;recoil=1;flashT=.05;shotN++;
   /* 총 반동(스프링 충격)과 화면 좌우 반동 */
   var rc=RC[CUR],rk=(1-.45*adsA)*(alt?1.5:1);gzV+=rc[0]*rk;gpV+=rc[1]*rk;gyV+=(Math.random()-.5)*rc[2]*rk;grV+=(Math.random()-.5)*rc[3]*rk;
   if(!RM)kickY+=(CUR===0?(shotN%2?1:-1)*.003+(Math.random()-.5)*.004:(Math.random()-.5)*W.kick*.5)*(1-.4*adsA);
   if(W.rocket){puff(P.x+Math.sin(P.yaw)*1.2,P.y+1.5,P.z+Math.cos(P.yaw)*1.2,14,3,.6,.58,.56,.8,Math.sin(P.yaw)*5,.5,Math.cos(P.yaw)*5)}
   bloom=Math.min(1,bloom+W.bl);if(!RM)kick=Math.min(.12,kick+W.kick*(1-.4*adsA));
-  sShot(pierce&&CUR===2?5:CUR);mLight.intensity=2.2;
-  if(CUR===1||CUR===2)caseP=1; /* 펌프·볼트 조작 때 배출 */
+  sShot(CUR);mLight.intensity=2.2;
+  if(G.pump||G.sbolt)caseP=1; /* 펌프·볼트 조작 때 배출 */
   else if(!W.nc){var cs=CASE[caseI];caseI=(caseI+1)%CASE.length;cs.m.position.set(G.g.position.x+.05,G.g.position.y+.04,G.g.position.z+.02);cs.m.visible=true;
   cs.vx=.9+Math.random()*.5;cs.vy=.9+Math.random()*.4;cs.vz=.2+Math.random()*.3;cs.l=.45}
   for(pl=0;pl<pel;pl++){
@@ -38,19 +39,19 @@ function shoot(alt){
       b=bots[q];if(b.die>0)continue;
       var tt=((b.x-ox)*dx+(b.z-oz)*dz)/hl;if(tt<=0||tt>=bt)continue;
       var hx=ox+dx*tt-b.x,hz=oz+dz*tt-b.z,hy=oy+dy*tt-b.y;
-      var bs=b.sc,br=R*(b.hr||bs);if(hx*hx+hz*hz<br*br&&hy>-ext&&hy<2*bs+ext){if(pierce)prc.push([b,tt,hy>1.64*bs&&hy<2.08*bs]);else{hitB=b;bt=tt;head=hy>1.64*bs&&hy<2.08*bs}}
+      var bs=b.sc,br=R*(b.hr||bs),bh=bs*(1-.41*b.kA);if(hx*hx+hz*hz<br*br&&hy>-ext&&hy<2*bh+ext){if(pierce)prc.push([b,tt,hy>1.64*bh&&hy<2.08*bh]);else{hitB=b;bt=tt;head=hy>1.64*bh&&hy<2.08*bh}}
     }
     var ex=ox+dx*bt,ey=oy+dy*bt,ez=oz+dz*bt,blk=false;
     tracer(ox+rx*side+dx*.9,oy-down+dy*.9,oz+rz*side+dz*.9,ex,ey,ez,pierce?0x9fd8ff:col);
     if(NET.on&&pl===0&&tNow-NET.tT>.12){NET.tT=tNow;netSend({k:'t',a:[r1(ox),r1(oy-.2),r1(oz)],b:[r1(ex),r1(ey),r1(ez)]})}
     if(pierce){tracer(ox+rx*side+dx*.9,oy-down+dy*.9+.03,oz+rz*side+dz*.9,ex,ey+.03,ez,0xffffff);
       for(q=0;q<prc.length;q++){var pb=prc[q][0],pt2=prc[q][1],ph=prc[q][2];hitAny=true;if(ph)headAny=true;
-        puff(ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,8,3.5,.6,.85,1,.35);dmgBot(pb,W.dmg*PK.dmg*dmul*(ph?2.05:1)*(P.pw>0?2:1),ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,ph,0)}}
+        puff(ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,8,3.5,.6,.85,1,.35);dmgBot(pb,W.dmg*PK.dmg*dmul*(ph?2.05*MV.hs:1)*(P.pw>0?2:1),ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,ph,0)}}
     /* 방패병: 정면 몸통 사격은 방패가 막음 */
-    if(hitB&&hitB.tp==='shield'&&!head&&dx*Math.sin(hitB.rot)+dz*Math.cos(hitB.rot)<-.35&&ey-hitB.y<1.5*hitB.sc)blk=true;
+    if(hitB&&BT[hitB.tp].geo==='shield'&&!head&&dx*Math.sin(hitB.rot)+dz*Math.cos(hitB.rot)<-.35&&ey-hitB.y<1.5*hitB.sc)blk=true;
     if(hitB&&blk){puff(ex,ey,ez,5,3,.7,.85,1,.25);sShieldHit(ex,ez);shB=true}
     else if(hitB){
-      var dm0=W.dmg*PK.dmg*dmul*(head?2.05:1)*(P.pw>0?2:1);hitAny=true;if(head)headAny=true;
+      var dm0=W.dmg*PK.dmg*dmul*(head?2.05*MV.hs:1)*(P.pw>0?2:1);hitAny=true;if(head)headAny=true;
       if(!hitB.acc){hitB.acc=0;accL.push(hitB)}if(!hitB.inv){hitB.acc+=dm0;if(head)hitB.ach=1}
       puff(ex,ey,ez,W.pel>1?3:7,3,.78,.62,.9,.35);dmgBot(hitB,dm0,ex,ey,ez,head,0,true);
     }else if(wt>=0){
@@ -78,7 +79,7 @@ function flameTick(){
   var W=WP[CUR],cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,ox=P.x,oy=P.y+1.5,oz=P.z,
       wt=ray(ox,oy,oz,dx,dy,dz,9),rng=wt<0?9:wt,q,b,l=bots.slice(),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   if(P.ov<=0)P.am[CUR]--;P.cd=W.rate;KW=W.n;flameN++;if(SV)svNoise(16);gzV+=RC[4][0];gyV+=(Math.random()-.5)*RC[4][2];flashT=.03;mLight.intensity=1.2;
-  if(flameN%3===0){nz(.16,.12,'bandpass',500+Math.random()*300,1400,{q:.8});tone('sawtooth',70,60,.14,.04)}
+  if(flameN%3===0){nz(.16,.12,'bandpass',500+Math.random()*300,1400,{q:.8});nz(.2,.1,'lowpass',240,90,{br:1})}
   for(q=0;q<3;q++)puff(ox+rx*.2+dx*.9,oy-.14+dy*.9,oz+rz*.2+dz*.9,1,2.2,1,.5+Math.random()*.3,.15,.4+rng*.03,dx*(11+q*3),dy*(11+q*3)+.6,dz*(11+q*3));
   for(q=0;q<l.length;q++){b=l[q];if(b.die>0)continue;
     var bx=b.x-ox,by=b.y+(b.fly?.5:b.sc)-oy,bz=b.z-oz,d=Math.hypot(bx,by,bz);
@@ -111,7 +112,7 @@ function arcTick(){
 }
 /* 자동 사격 판정: 조준선이 적에 닿았는지 */
 function aimHit(){
-  var cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,ox=P.x,oy=P.y+1.6,oz=P.z,
+  var cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp,ox=P.x,oy=P.y+EYE,oz=P.z,
       wt=ray(ox,oy,oz,dx,dy,dz,60),bt=wt<0?60:wt,hl=dx*dx+dz*dz,q,b;
   if(WP[CUR].flame)bt=Math.min(bt,9);
   if(hl<1e-5)return false;
@@ -127,7 +128,8 @@ function update(dt){
   var fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),
       f=(K.fwd?1:0)-(K.back?1:0)-jy,s=(K.right?1:0)-(K.left?1:0)+jx,l=Math.hypot(f,s);
   if(l>1){f/=l;s/=l}
-  var spd=7.4*PK.spd*(1-.45*adsA)*(SV?(WP[CUR].hv?.72:.84):1)*dt; /* 무한 맵은 느린 걸음, 경기관총은 더 느림 */
+  P.ch+=Math.max(-dt*6,Math.min(dt*6,(SV&&(P.cr||K.crouch)&&P.vy===0?1:0)-P.ch));EYE=1.6-.62*P.ch; /* 웅크리기(무한 맵): 눈높이와 속도가 내려가고 낮은 엄폐물에 완전히 가려짐 */
+  var spd=7.4*PK.spd*(1-.45*adsA)*(SV?(WP[CUR].hv?.72:.84):1)*(1-.48*P.ch)*dt; /* 무한 맵은 느린 걸음, 경기관총은 더 느림 */
   var psx=P.x,psz=P.z;
   if(l>.05){move(P,(fx*f+rx*s)*spd,(fz*f+rz*s)*spd,.3);bobT+=dt*11*Math.min(1,l)}
   /* 대시: 입력 방향(없으면 전방)으로 짧게 가속 */
@@ -142,7 +144,7 @@ function update(dt){
   grav(P,dt,.3);
   if(P.air&&P.vy===0){P.air=0;gyyV-=.55;gpV-=.8;sStep(P.y>2)} /* 착지 */
   upd2(dt);tipTick(dt);
-  stepD+=Math.hypot(P.x-psx,P.z-psz);if(stepD>2.3&&P.vy===0){stepD=0;sStep(P.y>2)}
+  stepD+=Math.hypot(P.x-psx,P.z-psz);if(stepD>2.3&&P.vy===0){stepD=0;sStep(P.y>2);if(SV)svNoise(P.ch>.5?2.2:P.ds>0?11:6)} /* 발소리도 소음 */
   if(P.ov>0)P.ov-=dt;if(comboT>0)comboT-=dt;
   if(slowT>0){slowT-=dt;if(slowT<=0)sSlow(0)}ets=slowT>0?.3:1;
   if(P.hp<30){hbT-=dt;if(hbT<=0){hbT=.5+P.hp/60;sHeart();hurt=Math.max(hurt,.35)}}
@@ -174,7 +176,7 @@ function update(dt){
       if(P.rsh){P.am[1]++;P.rs[1]--;sShell();gpV+=.5;hudC='';
         if(P.am[1]<magOf(1)&&P.rs[1]>0)P.rel=shellT();else{P.rsh=0;if(P.relE){P.cd=.4;caseP=0;sPump()}}}
       else{var need=Math.min(magOf(CUR)-P.am[CUR],P.rs[CUR]);P.am[CUR]+=need;P.rs[CUR]-=need}}}}
-  else if((firing||K.fire||autoOn(dt))&&P.cd<=0){if(P.am[CUR]>0)shoot();else if(P.rs[CUR]>0)reload();else{P.cd=.4;beep(500,400,.04,.04,'triangle');note('탄약 없음')}}
+  else if((firing||K.fire||P.bq>0||autoOn(dt))&&P.cd<=0){if(P.am[CUR]>0)shoot();else if(P.bq>0)P.bq=0;else if(P.rs[CUR]>0)reload();else{P.cd=.4;beep(500,400,.04,.04,'triangle');note('탄약 없음')}}
 
   var at=(rmb||adsT)&&P.rel<=0&&swT<=0?1:0;adsA+=Math.max(-dt*7,Math.min(dt*7,at-adsA));
   flowT-=dt;if(flowT<=0){flow();flowT=.3}
@@ -220,6 +222,7 @@ function update(dt){
     if(b.die>0){b.die-=rdt;grav(b,rdt,b.r);if(b.die<=0){killMesh(b);bots.splice(q,1)}continue}
     var tp=b.tp;if(tp==='pylon'||tp==='pod')continue;
     if(b.frz>0){b.frz-=rdt;if(!b.fly)grav(b,rdt,b.r);continue}
+    if(b.tc){if(tacTick(b,dt,q))return;continue} /* 무한 맵 병력 · 보스: 전술 AI */
     if(b.idle&&!svWake(b)){if(!b.fly)grav(b,rdt,b.r);continue} /* 무한 맵: 깨어나기 전에는 대기 */
     if(tp==='over')overTick(b,dt);
     var sc=b.sc,ex=TG.x-b.x,ez=TG.z-b.z,d=Math.hypot(ex,ez)||1,ux=ex/d,uz=ez/d,sp0=b.sp*dt,ox=b.x,oz=b.z,

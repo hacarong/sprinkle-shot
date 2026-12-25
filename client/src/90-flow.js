@@ -2,12 +2,14 @@
 /* 겹침 화면: 타이틀 · 일시정지 · 결과 */
 function showOv(k){
   var o=$('ov');o.className=k==='title'?'title':'';o.hidden=false;$('res').hidden=k!=='dead';$('rst').hidden=k!=='pause';$('home').hidden=k==='title';
-  $('go').textContent=k==='pause'?'계속':k==='dead'?'다시 시작':'게임 시작';if(k==='title'){$('ttl').textContent='봇 아레나';menuText()}
+  setL('go',k==='pause'?'계속':k==='dead'?'다시 시작':'게임 시작');setI('go',k==='dead'?'restart':'play');if(k==='title'){$('ttl').textContent='봇 아레나';menuText()}
+  if(!RM){o.classList.remove('in');void o.offsetWidth;o.classList.add('in')} /* 등장 동작 다시 재생 */
 }
+function setI(id,n){var u=$(id).querySelector('use');if(u)u.setAttribute('href','#i-'+n)}
 function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_inf')||0}catch(e){}return v}
 function menuText(){
   var bi=bestInf();$('bestA').textContent=best?'최고 처치 '+best:'기록 없음';$('bestI').textContent=bi?'최고 구역 '+bi:'기록 없음';$('cur2').textContent=META.cur;
-  if(state==='menu')$('subt').textContent=NET.on?'협동 멀티, 방 '+NET.room:MODE==='arc'?MDEF.desc:'구역을 이어 가며 버티는 생존전';
+  if(state==='menu')$('subt').textContent=NET.on?'협동 멀티, 방 '+NET.room:MODE==='arc'?MODN.arc+' · '+MDEF.desc:MODN.inf+' · 엄폐와 분대 전술의 구역 생존전';
 }
 function setMode(m){
   MODE=m==='inf'?'inf':'arc';try{localStorage.setItem('ss_mode',MODE)}catch(e){}document.body.setAttribute('data-mode',MODE);$('optA').hidden=MODE!=='arc';
@@ -15,7 +17,7 @@ function setMode(m){
 }
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
-function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;$('boss').hidden=true;st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
+function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(){
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
   NET.guest=false;
@@ -24,8 +26,9 @@ function start(){
   bank();cap=null;closeSheet(1);
   if(MODE==='inf'&&!NET.on)svStart();else{arcWorld();reset()}
   NET.rev=NET.on?1+Object.keys(NET.names).length:0; /* 멀티: 공용 재투입 횟수 */
-  document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';
+  document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';setI('wvi',SV?'zone':'wave');$('alr').hidden=!SV;_sv.alv=-1;P.cr=0;setCr();
   state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;firing=false;K={};acc=0;sUi('start');
+  gunWarm(SV?['rifle','pst','e_rifle','e_smg','e_sg','e_mg','e_pst','e_snp']:['rifle','sg','snp','e_rifle','e_mg','e_snp','e_pst','e_smg']);
   var sw0=SV?1:+$('sw').value||1,o=META.own,q; /* 상위 웨이브 시작 시 보급 */
   ST.sw=sw0;
   if(!SV){
@@ -36,8 +39,8 @@ function start(){
   }
   var tk=SV?'ss_tut_inf':'ss_tut',seenT=false,tc=document.body.classList.contains('touch');try{seenT=!!localStorage.getItem(tk)}catch(e){}
   tipOn=!seenT;tipK=tk;tipI=-1;tipT=1.2;$('tip').textContent='';
-  TIPS=SV?(tc?['왼쪽 화면으로 이동, 오른쪽 화면으로 조준','적은 깨어나기 전까지 대기. 석궁과 근접 공격은 조용함','사용 버튼으로 무기 줍기와 상호작용, 가방 버튼으로 무기 정리','구역의 적을 모두 처치하면 출구 통로 개방','출구 위 표지에서 다음 구역 종류 확인']
-      :['WASD 이동, 화면을 클릭해 마우스 조준','적은 깨어나기 전까지 대기. 석궁과 근접 공격은 조용함','E 줍기와 상호작용, I 가방, H 구급상자','구역의 적을 모두 처치하면 출구 통로 개방','출구 위 표지에서 다음 구역 종류 확인'])
+  TIPS=SV?(tc?['왼쪽 화면으로 이동, 오른쪽 화면으로 조준','적은 분대로 초소를 지킴. 총성을 들으면 가까운 분대부터 확인하러 옴','웅크림 버튼으로 낮은 엄폐물 뒤에 숨기. 발각 전 공격은 기습 피해','적은 엄폐하며 번갈아 사격. 화면 가장자리가 어두워지면 제압당하는 중','사용 버튼으로 줍기와 상호작용, 가방 버튼으로 무기와 모듈 정리','구역의 적을 모두 처치하면 출구 통로 개방']
+      :['WASD 이동, 화면을 클릭해 마우스 조준','적은 분대로 초소를 지킴. 총성을 들으면 가까운 분대부터 확인하러 옴','C를 누르는 동안 웅크리기. 낮은 엄폐물에 가려지고 발각 전 공격은 기습 피해','적은 엄폐하며 번갈아 사격. 화면 가장자리가 어두워지면 제압당하는 중','E 줍기와 상호작용, I 가방, H 구급상자','구역의 적을 모두 처치하면 출구 통로 개방'])
     :tc?['왼쪽 화면을 드래그해 이동','오른쪽 화면을 드래그해 조준','사격 버튼을 누른 채 드래그하면 조준 유지','장전 · 무기 · 조준 버튼은 이동 중에도 동작','점프로 낮은 상자에 오르고, 대시로 위험에서 이탈']
     :['WASD로 이동, 화면을 클릭해 마우스 조준','좌클릭 사격 · 우클릭 정조준 · R 재장전','Space 점프 · 왼쪽 Shift 대시 · G 수류탄','X 보조 사격 · V 근접 공격 · 1~6 무기 교체','P 또는 Esc로 일시정지와 설정'];
   try{cv.focus()}catch(e){}
@@ -47,7 +50,7 @@ function start(){
 function bank(){
   if(!ST||ST.banked||ST.t===undefined||ST.t<3)return 0;
   ST.banked=true;var earn=kills+wave*5+ST.boss*30+ST.bonus;META.cur+=earn;saveMeta();
-  var runs=lsGet('ss_runs',[]);runs.unshift({m:SV?'무한 맵':MDEF.name,w:wave,k:kills,t:Math.round(ST.t),a:ST.shots?Math.round(ST.hits/ST.shots*100):0,c:ST.cause||'중단',p:ST.perks.length});
+  var runs=lsGet('ss_runs',[]);runs.unshift({m:SV?MODN.inf:MDEF.name,w:wave,k:kills,t:Math.round(ST.t),a:ST.shots?Math.round(ST.hits/ST.shots*100):0,c:ST.cause||'중단',p:ST.perks.length});
   lsSet('ss_runs',runs.slice(0,30));drawShop();drawLog();return earn;
 }
 function fmtT(t){return (t/60|0)+'분 '+(t%60|0)+'초'}
@@ -59,10 +62,13 @@ function over(){
   var bi=bestInf(),sc=SV?Z.d:kills,nb=sc>(SV?bi:best);
   if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_inf',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
   var earn=bank(),top='없음',tv=0,k2;for(k2 in ST.kw)if(ST.kw[k2]>tv){tv=ST.kw[k2];top=k2}
-  var rows=(SV?[['도달 구역',Z.d],['처치',kills],['최고 구역',bi]]:[['처치',kills],['웨이브',wave],['최고 기록',best]]).concat([['생존 시간',fmtT(ST.t)],['명중률',ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'-'],['헤드샷',ST.heads],
-    ['최다 처치',top+(tv?' '+tv:'')],['사망 원인',ST.cause],['획득 스프링클','+'+earn],['보유 스프링클',META.cur]]),rs=$('res');
-  rs.textContent='';rows.forEach(function(r){var d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=r[0];v.textContent=r[1];d.appendChild(t);d.appendChild(v);rs.appendChild(d)});
-  $('boss').hidden=true;$('tip').textContent='';st('wtm','display','none');
+  var rows=(SV?[['도달 구역',Z.d,'zone'],['처치',kills,'kill'],['최고 구역',bi,'rank']]:[['처치',kills,'kill'],['웨이브',wave,'wave'],['최고 기록',best,'rank']]).concat([['생존 시간',fmtT(ST.t),'time'],['명중률',ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'-','aim'],['헤드샷',ST.heads,'head'],
+    [SV?'증강 모듈':'강화',ST.perks.length,'chip'],['최다 처치',top+(tv?' '+tv:''),'fight'],['사망 원인',ST.cause,'cause'],['획득 스프링클','+'+earn,'coin']]),rs=$('res'),nums=[];
+  rs.textContent='';rows.forEach(function(r,n){var d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.innerHTML=ic(r[2]);t.appendChild(document.createTextNode(r[0]));v.textContent=r[1];d.style.setProperty('--i',n);d.appendChild(t);d.appendChild(v);rs.appendChild(d);
+    if(typeof r[1]==='number'&&r[1]>1)nums.push([v,r[1]])});
+  /* 숫자는 0에서 올라가며 표시 */
+  if(!RM&&nums.length){var t0=performance.now();(function up(){var k=Math.min(1,(performance.now()-t0)/700),e2=1-Math.pow(1-k,3);nums.forEach(function(a){a[0].textContent=Math.round(a[1]*e2)});if(k<1&&state==='dead')requestAnimationFrame(up);else nums.forEach(function(a){a[0].textContent=a[1]})})()}
+  bossVis(0);$('tip').textContent='';st('wtm','display','none');
   showOv('dead');$('ttl').textContent='전투 종료';$('subt').textContent=nb?'최고 기록 갱신':SV?MDEF.name+'에서 쓰러짐':'다음 도전 대기';
   /* 순위 등록: 혼자 한 판만. 아케이드는 웨이브 1에서 시작한 판 */
   if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'infinite':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});
@@ -79,7 +85,7 @@ function closeSheet(quiet){
   if(was&&!quiet){sUi('close');if(shB)shB.focus()}shB=null;
 }
 function openSheet(b){
-  var id=b.getAttribute('data-p'),p=$(id);closeSheet(1);shB=b;b.setAttribute('aria-expanded','true');p.hidden=false;$('sht').textContent=p.getAttribute('data-n');$('sheet').hidden=false;$('sheet').scrollTop=0;sUi('open');
+  var id=b.getAttribute('data-p'),p=$(id);closeSheet(1);shB=b;b.setAttribute('aria-expanded','true');p.hidden=false;$('shtt').textContent=p.getAttribute('data-n');$('shi').innerHTML=ic(p.getAttribute('data-i'));$('sheet').hidden=false;$('sheet').scrollTop=0;sUi('open');
   if(id==='rankP'){$('rkm').value=MODE==='inf'?'infinite':MDEF.id;drawRank()}if(id==='shop')drawShop();if(id==='logP')drawLog();$('sht').focus();
 }
 (function(){
@@ -93,13 +99,13 @@ function openSheet(b){
   document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.mode');if(t&&!t.classList.contains('tb')&&t.id!=='go'&&t.id!=='rst')sUi('click')});
 })();
 /* 해금 */
-var SHOP=[['flame','화염방사기','5번 무기 · 근거리 지속 화염과 화상',200],['rail','레일건','6번 무기 · 모든 적을 관통',350],['perk','시작 강화','시작할 때 강화 1개 선택',150],
-  ['drone','시작 드론','드론 1기와 함께 시작',200],['shield','시작 방어막','방어막 40으로 시작',120],['gren','수류탄 주머니','수류탄 2개 추가 보유',80],['rocket','시작 로켓','로켓 3발과 함께 시작',150]];
+var SHOP=[['flame','화염방사기','5번 무기 · 근거리 지속 화염과 화상',200,'w-energy'],['rail','레일건','6번 무기 · 모든 적을 관통',350,'w-energy'],['perk','시작 강화','시작할 때 강화 1개 선택',150,'chip'],
+  ['drone','시작 드론','드론 1기와 함께 시작',200,'drone'],['shield','시작 방어막','방어막 40으로 시작',120,'sh'],['gren','수류탄 주머니','수류탄 2개 추가 보유',80,'gren'],['rocket','시작 로켓','로켓 3발과 함께 시작',150,'w-launcher']];
 function drawShop(){
   var box=$('shopl');if(!box)return;box.textContent='';$('cur').textContent=META.cur;
   SHOP.forEach(function(it){
     var own=!!META.own[it[0]],can=META.cur>=it[3],b=document.createElement('button'),l=document.createElement('span'),n=document.createElement('b'),d=document.createElement('span'),c=document.createElement('i');
-    b.type='button';b.className='sh'+(own?' own':'');n.textContent=it[1];d.textContent=it[2];l.appendChild(n);l.appendChild(d);
+    b.type='button';b.className='sh'+(own?' own':'');n.textContent=it[1];d.textContent=it[2];l.appendChild(n);l.appendChild(d);b.insertAdjacentHTML('beforeend',ic(it[4],'shi'));
     c.textContent=own?'보유 중':it[3]+' 스프링클';b.appendChild(l);b.appendChild(c);
     if(own||!can)b.setAttribute('aria-disabled','true');
     b.setAttribute('aria-label',it[1]+', '+it[2]+', '+(own?'보유 중':it[3]+' 스프링클'+(can?'':', 부족')));
@@ -110,7 +116,7 @@ function drawShop(){
 /* 순위: 서버에서 고른 전장(또는 무한 맵)의 상위 20개 */
 function drawRank(){
   var t=$('rkt'),m=$('rks'),id=$('rkm').value,inf=id==='infinite',nm=$('rkm').options[$('rkm').selectedIndex].textContent,
-      how=inf?'설정에서 이름을 정하면 무한 맵 기록이 등록됩니다.':'설정에서 이름을 정하면 웨이브 1에서 시작한 판이 등록됩니다.';
+      how=inf?'설정에서 이름을 정하면 '+MODN.inf+' 기록이 등록됩니다.':'설정에서 이름을 정하면 웨이브 1에서 시작한 판이 등록됩니다.';
   t.textContent='';m.textContent=nm+' 순위 불러오는 중';
   if(!window.fetch){m.textContent='순위 서버에 연결할 수 없습니다.';return}
   fetch('api/scores?map='+id).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
@@ -120,7 +126,7 @@ function drawRank(){
     j.scores.forEach(function(s,n){var tr=t.insertRow();[n+1,s.name,s.wave,s.kills].forEach(function(v){tr.insertCell().textContent=v})});
   }).catch(function(){m.textContent='순위 서버에 연결할 수 없습니다.'});
 }
-(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='infinite';o.textContent='무한 맵';s.appendChild(o);s.addEventListener('change',drawRank)})();
+(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='infinite';o.textContent=MODN.inf;s.appendChild(o);s.addEventListener('change',drawRank)})();
 /* 기록: 최근 30판과 요약 */
 function drawLog(){
   var t=$('logt');if(!t)return;var runs=lsGet('ss_runs',[]),pc=lsGet('ss_perk',{}),q;t.textContent='';

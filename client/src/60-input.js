@@ -1,7 +1,7 @@
 /* ================= 입력 ================= */
 var K={},firing=false,joyId=null,jx0=0,jy0=0,jx=0,jy=0,lookId=null,lx=0,ly=0,fireId=null,touchAim=false;
-var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',med:'KeyH',plate:'KeyB',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
-    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (무한 맵)',inv:'가방 (무한 맵)',med:'구급상자 (무한 맵)',plate:'방탄판 (무한 맵)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
+var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',med:'KeyH',plate:'KeyB',crouch:'KeyC',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
+    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (딥 섹터)',inv:'가방 (딥 섹터)',med:'구급상자 (딥 섹터)',plate:'방탄판 (딥 섹터)',crouch:'웅크리기 (딥 섹터, 누르는 동안)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
     BIND={},ACT={},cap=null;
 function mapB(){ACT={};for(var a in BIND)if(BIND[a])ACT[BIND[a]]=a}
 function loadB(){var o={},a;try{o=JSON.parse(localStorage.getItem('botarena3d_keys'))||{}}catch(e){}
@@ -34,13 +34,15 @@ addEventListener('keydown',function(e){
   drawKeys();var bs=$('klist').querySelectorAll('.kb'),i=Object.keys(DEF).indexOf(a);if(bs[i])bs[i].focus();
 },true);
 loadB();
+function setCr(){var e=$('crb');if(e){e.setAttribute('aria-pressed',!!P.cr);e.classList.toggle('on',!!P.cr)}}
 function setAim(){var a=$('aim');a.setAttribute('aria-pressed',adsT);a.classList.toggle('on',adsT)}
 function cycle(d){if(SV){svCycle(d);return}var N=6;for(var k=1;k<N;k++){var n=(CUR+d*k+N*2)%N;if(n<3||P.am[n]+P.rs[n]>0){switchTo(n);return}}}
 function switchTo(n){if(SV){svSel(n);return}if(state!=='play'||n===CUR||swT>0)return;if(n>=6)return;if(n>=3&&P.am[n]+P.rs[n]<=0){note(n===3?'로켓 없음':META.own[WP[n].own]?'탄약 없음':'해금 필요');return}P.rsh=0;nextW=n;swT=.26;P.rel=0;adsT=false;setAim();sSwitch()}
 function look(dx,dy,s){s*=cam.fov/BF*CFG.sens;P.yaw-=dx*s;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy*s))}
 addEventListener('keydown',function(e){
   if(cap)return;
-  if(state==='pick'){var n=e.code==='Digit1'||e.code==='Numpad1'?0:e.code==='Digit2'||e.code==='Numpad2'?1:e.code==='Digit3'||e.code==='Numpad3'?2:-1;if(n>=0){e.preventDefault();choose(n)}
+  if(state==='pick'){var n=/^(Digit|Numpad)[1-6]$/.test(e.code)?+e.code.slice(-1)-1:-1;if(n>=0&&n<$('pkl').children.length){e.preventDefault();choose(n)}
+    else if(e.code==='Escape'&&SV&&mdStep){e.preventDefault();mdBack()}
     else if(/^Arrow/.test(e.code)){var cs=$('pkl').children,ci=Array.prototype.indexOf.call(cs,document.activeElement),d=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1;
       e.preventDefault();cs[(Math.max(0,ci)+d+cs.length)%cs.length].focus()}
     return}
@@ -118,7 +120,7 @@ function tap(id,fn){
   e.addEventListener('click',function(ev){if(ev.detail===0)fn()});
 }
 tap('rel',function(){reload()});tap('aim',function(){if(state==='play'){adsT=!adsT;setAim()}});tap('wpn',function(){cycle(1)});
-tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});
+tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});tap('crb',function(){if(state==='play'&&SV){P.cr=P.cr?0:1;setCr()}});
 $('invx').addEventListener('click',invClose);
 cv.addEventListener('wheel',function(e){cycle(e.deltaY>0?1:-1)},{passive:true});
 if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
@@ -128,7 +130,7 @@ function relT(w){return WP[w].rel/PK.rel}
 function shellT(){return .42/PK.rel}
 function reload(){
   if(state!=='play'||P.rel>0||swT>0||P.am[CUR]>=magOf(CUR)||P.rs[CUR]<=0)return;
-  P.relE=P.am[CUR]<=0; /* 빈 탄창에서 시작하면 노리쇠 조작 추가 */
+  P.bq=0;P.relE=P.am[CUR]<=0; /* 빈 탄창에서 시작하면 노리쇠 조작 추가 */
   if(CUR===1){P.rel=shellT()+.22;P.rsh=1;nz(.09,.1,'bandpass',600,1400,{q:1})} /* 산탄총: 한 발씩 */
   else{P.rel=relT(CUR);P.dm=0;sReload(CUR)}
 }
@@ -142,7 +144,7 @@ function altFire(){
     var m=null,q;for(q=0;q<GR.length;q++)if(!GR[q].visible){m=GR[q];break}
     if(!m)return;
     var cp=Math.cos(P.pitch),dx=-Math.sin(P.yaw)*cp,dy=Math.sin(P.pitch),dz=-Math.cos(P.yaw)*cp;
-    if(SV)svNoise(38);P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;nz(.2,.3,'lowpass',700,160,{rev:.4});tone('sine',180,60,.16,.3);hudC='';
+    if(SV)svNoise(38);P.ac=5;m.visible=true;gzV+=1.6;gpV+=2.2;sGun('gl',.6,{rev:.2});hudC='';
     grenades.push({m:m,x:P.x+dx*.8,y:P.y+1.5+dy*.8,z:P.z+dz*.8,vx:dx*30,vy:dy*30+2,vz:dz*30,fuse:-1,r:null,pl:1,imp:1});
   }else if(CUR===1||CUR===2){
     if(P.cd>0)return;
@@ -161,7 +163,7 @@ function melee(){
   if(hit){hitM=.14;tone('sine',160,60,.12,.3);if(!RM)shake=Math.max(shake,.25)}
 }
 /* 점프 · 대시 · 수류탄 */
-function jump(){if(state==='play'&&P.vy===0){P.y+=.06;P.vy=8.2;tone('sine',240,420,.1,.07);nz(.08,.06,'lowpass',500,200)}}
+function jump(){if(state==='play'&&P.cr){P.cr=0;setCr();return}if(state==='play'&&P.vy===0){P.y+=.06;P.vy=8.2;tone('sine',240,420,.1,.07);nz(.08,.06,'lowpass',500,200)}}
 function dash(){if(state==='play'&&P.dc<=0){P.dq=1}}
 function throwG(){
   if(state!=='play'||P.gc>0)return;
@@ -177,7 +179,7 @@ function pause(){
   if(state!=='play')return;
   state='pause';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MDEF.name+' · 처치 '+kills:MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
+  showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MODN.inf+' · '+MDEF.name+' · 처치 '+kills:MODN.arc+' · '+MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
 function resume(){if(state!=='pause')return;closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
 /* 강화 선택: 2웨이브마다 3개 중 1개 */
@@ -246,19 +248,22 @@ function drawPick(){
   var r=$('pkr');r.disabled=!pkRe;r.textContent=pkRe?'다시 뽑기 (1회)':'다시 뽑기 사용함';
 }
 function openPick(){
+  if(SV){modOpen();return}
   state='pick';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  pkOpt=[];pkRe=1;pkAt=performance.now();drawPick();$('msg').textContent='';msgT=0;
+  pkOpt=[];pkRe=1;pkAt=performance.now();$('pkt').textContent='강화 선택';$('pkl').className='';$('pkx').hidden=true;$('pkh').textContent='숫자 키 1·2·3 또는 방향키로 이동 후 Enter';drawPick();$('msg').textContent='';msgT=0;
   $('pks').textContent=(SV?'구역 '+Z.d:wave?'웨이브 '+wave+' 완료':'출전 준비')+' · 강화 '+ST.perks.length+'개 보유';
   $('pk').hidden=false;$('pk').classList.remove('rdy');setTimeout(function(){$('pk').classList.add('rdy')},450);
   $('pkl').firstChild.focus();sPick('pw');
 }
 function choose(n){
+  if(SV){mdChoose(n);return}
   if(state!=='pick'||!pkOpt[n])return;
   if(performance.now()-pkAt<450)return; /* 사격 중 열리자마자 눌리는 오선택 방지 */
   pkOpt[n][2]();note(pkOpt[n][0]);ST.perks.push(pkOpt[n][0]);var pc=lsGet('ss_perk',{});pc[pkOpt[n][0]]=(pc[pkOpt[n][0]]||0)+1;lsSet('ss_perk',pc);
   $('pk').hidden=true;state='play';acc=0;hudC='';sPick('sd');try{cv.focus()}catch(e){}
   relock();
 }
-$('pkr').addEventListener('click',function(){if(state!=='pick'||!pkRe)return;pkRe=0;drawPick();$('pkl').firstChild.focus();sPick('am')});
+$('pkx').addEventListener('click',function(){mdSkip()});
+$('pkr').addEventListener('click',function(){if(SV&&state==='pick'){mdBack();return}if(state!=='pick'||!pkRe)return;pkRe=0;drawPick();$('pkl').firstChild.focus();sPick('am')});
 

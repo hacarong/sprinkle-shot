@@ -10,13 +10,13 @@ function netStatus(t){var e=$('nst');if(e)e.textContent=t}
 function netList(){
   var ids=Object.keys(NET.names),l=ids.map(function(i){return NET.names[i]+(+i===NET.hostId?' (방장)':'')+(+i===NET.id?' (나)':'')}).join(', ');
   netStatus(NET.on?'방 '+NET.room+' · '+ids.length+'명 · '+l+(NET.host?' · 시작을 누르면 참가자도 함께 시작':' · 방장이 시작하면 자동 합류'):'연결 안 됨');
-  $('njoin').hidden=NET.on;$('nleave').hidden=!NET.on;$('go').textContent=NET.on&&!NET.host&&state!=='pause'?'방장 시작 대기':state==='pause'?'계속':state==='dead'?'다시 시작':'게임 시작';
+  $('njoin').hidden=NET.on;$('nleave').hidden=!NET.on;setL('go',NET.on&&!NET.host&&state!=='pause'?'방장 시작 대기':state==='pause'?'계속':state==='dead'?'다시 시작':'게임 시작');
   /* 멀티는 아케이드 전용 */
   var mi=document.querySelector('.mode.inf'),ii=mi.querySelector('input');ii.disabled=NET.on;mi.style.opacity=NET.on?.45:'';if(NET.on&&MODE==='inf')setMode('arc');else menuText();
 }
 function netJoin(){
   if(NET.ws)return;
-  if(SV&&state!=='menu'){netStatus('무한 맵을 진행하는 동안에는 입장할 수 없습니다. 메인 화면에서 입장하세요.');return}
+  if(SV&&state!=='menu'){netStatus(MODN.inf+'를 진행하는 동안에는 입장할 수 없습니다. 메인 화면에서 입장하세요.');return}
   var name=($('nname').value||'').trim(),room=($('nroom').value||'').trim().toUpperCase();
   if(!/^[A-Z0-9]{4,8}$/.test(room)){netStatus('방 코드는 영문·숫자 4~8자');$('nroom').focus();return}
   CFG.name=name.slice(0,12);saveCfg();
