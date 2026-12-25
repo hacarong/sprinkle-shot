@@ -153,6 +153,8 @@ body[data-sv="1"].touch .tb.sv{display:flex}
   .touch #msg{left:216px;right:344px;top:max(26%,108px);font-size:16px}
   .touch #use{left:calc(216px + (100vw - 560px)/2);top:calc(50% + 20px);max-width:calc(100vw - 560px)}
   .touch #note{left:216px;right:344px;top:calc(50% + 62px);max-width:calc(100vw - 560px);white-space:normal;border-radius:14px}
+  /* 상호작용 안내가 떠 있는 동안은 알림을 그 아래(무기 칸 바로 위)로 내림. 띠가 좁으면 안내가 여러 줄이 되어 알림과 겹쳤음 */
+  body.touch:has(#use:not([hidden])) #note{top:auto;bottom:52px}
 }
 /* 조작 패드. 버튼마다 자리가 고정이라 상황 버튼(.cx)이 나타나고 사라져도 다른 버튼은 움직이지 않음.
    가로: 아래 두 줄(64px) + 윗줄의 작은 상황 버튼(56px), 높이 236px. 세로: 세 열, 높이 348px. 이 높이로 자동 축소 비율을 계산(90-flow.js setBs) */
