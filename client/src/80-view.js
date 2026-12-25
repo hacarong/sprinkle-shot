@@ -115,7 +115,8 @@ function sync(){
     G.hip[2]+(G.ads[2]-G.hip[2])*a+gz*(1-a*.35)-ml2*.28);
   G.g.rotation.set(gp*(1-a*.5)-sw*.9-swY+tl*.28+(P.ds>0?-.12:0),gyw*(1-a*.5)+swX+tl*.2+ml2*.9,gr*(1-a*.4)-tl*.5-swX*.6-ml2*.5);G.g.visible=!sc&&state!=='menu';
   if(G.mag){G.mag.position.y=G.my-magD*.24;G.mag.visible=!(rp>.3&&rp<.4)}
-  if(G.lh){G.lh.position.y=-lhY*.2;G.lh.position.z=lhY*.05}
+  if(G.lh){ /* 왼손: 탄창으로 옮겨 가 잡고, 뽑아 내리고, 새 탄창을 끼운 뒤 돌아옴 */
+    var lr=rp>0&&G.lm?ss(rp,.03,.15)*(1-ss(rp,.6,.76)):0;G.lh.position.set(G.lm?G.lm[0]*lr:0,-lhY*.2+(G.lm?G.lm[1]*lr:0),lhY*.05+(G.lm?G.lm[2]*lr:0))}
   if(G.bolt)G.bolt.position.z=G.bz+Math.max(recoil*.045,boltB*.05); /* 소총 노리쇠 */
   if(G.core)G.core.scale.z=1+recoil*.8+(cyc<1?(1-cyc)*.6:0);
   if(G.war){var wr=P.rel>0?ss(rp,.4,.8):1;G.war.visible=P.am[CUR]>0||P.rel>0&&rp>.4;G.war.position.z=G.wz-(1-wr)*.3}
