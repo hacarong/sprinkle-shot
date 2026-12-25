@@ -28,7 +28,7 @@ function start(){
   NET.rev=NET.on?1+Object.keys(NET.names).length:0; /* 멀티: 공용 재투입 횟수 */
   document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';setI('wvi',SV?'zone':'wave');$('alr').hidden=!SV;_sv.alv=-1;P.cr=0;setCr();
   state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;firing=false;K={};acc=0;sUi('start');
-  gunWarm(SV?['rifle','pst','e_rifle','e_smg','e_sg','e_mg','e_pst','e_snp']:['rifle','sg','snp','e_rifle','e_mg','e_snp','e_pst','e_smg']);
+  gunWarmAll();
   var sw0=SV?1:+$('sw').value||1,o=META.own,q; /* 상위 웨이브 시작 시 보급 */
   ST.sw=sw0;
   if(!SV){

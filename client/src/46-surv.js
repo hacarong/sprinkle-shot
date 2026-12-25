@@ -155,7 +155,7 @@ function svRollW(tier){ /* tier 0: 구역 깊이에 따른 등급 */
 function lmat(col,em){var k=col+'_'+(em||0);return LMAT[k]||(LMAT[k]=em?new T.MeshBasicMaterial({color:col}):PM(col,{sh:50}))}
 function svLoot(k,x,y,z,o){
   o=o||{};var g=new T.Group(),q,m,col=0xd3bba3,l={k:k,x:x,y:y,z:z,g:g,wi:o.wi,am:o.am,at:o.at,n:o.n,t:0};
-  if(k==='wp'){m=gunProp(o.wi);m.scale.setScalar(1.5);m.rotation.z=.5;g.add(m);if(l.am===undefined)l.am=WP[o.wi].mag;col=[0xf0cc55,0x6fa8f0,0xb98cf5][WP[o.wi].cat]}
+  if(k==='wp'){if(WP[o.wi].snd)gunWarm([WP[o.wi].snd]);m=gunProp(o.wi);m.scale.setScalar(1.5);m.rotation.z=.5;g.add(m);if(l.am===undefined)l.am=WP[o.wi].mag;col=[0xf0cc55,0x6fa8f0,0xb98cf5][WP[o.wi].cat]}
   else if(k==='ammo'){l.at=l.at||svNeed();col=AMC[l.at];box(.4,.24,.26,lmat(0x4a5246),0,0,0,g);box(.42,.06,.28,lmat(col),0,.07,0,g);box(.1,.05,.03,lmat(0x2b2930),0,.02,.14,g)}
   else if(k==='med'){col=0x8fe0a0;box(.4,.28,.2,lmat(0xe6ebe6),0,0,0,g);box(.2,.07,.02,lmat(0x4fb870,1),0,0,.105,g);box(.07,.2,.02,lmat(0x4fb870,1),0,0,.105,g);box(.14,.04,.06,lmat(0x2b2930),0,.16,0,g)}
   else if(k==='plate'){col=0x7fa0e0;m=new T.Mesh(GEO.plt||(GEO.plt=new T.CylinderGeometry(.26,.26,.06,6)),lmat(0x6f88b8));m.rotation.x=Math.PI/2;g.add(m);box(.2,.2,.02,lmat(0x9fb4d6),0,0,.04,g)}
@@ -332,7 +332,7 @@ function zoneSwap(){
   var ex=Z.def.exits[Z.out],rx=P.x-ex.x*CS,rz=P.z-ex.z*CS,q,dx,dz,e;
   svWipe();zoneMake(ex.kind);e=Z.def.entry;dx=e.x*CS+rx-P.x;dz=e.z*CS+rz-P.z;
   P.x+=dx;P.z+=dz;P.y=0;P.vy=0;P.px=undefined;for(q=0;q<drones.length;q++){drones[q].x+=dx;drones[q].z+=dz;drones[q].px=undefined}
-  zonePopulate();flow();flowT=.3;_sv.use=null;gunWarm(INV.sl.filter(function(w){return w>=0}).map(function(w){return WP[w].snd}).concat(['e_rifle','e_smg','e_mg','e_sg','e_pst','e_snp']));
+  zonePopulate();flow();flowT=.3;_sv.use=null;gunWarmAll();
   if(Z.d>(ST.zone||0))ST.zone=Z.d;
 }
 /* ---------- 조명 ---------- */
