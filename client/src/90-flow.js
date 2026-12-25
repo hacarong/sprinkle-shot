@@ -77,6 +77,7 @@ function over(){
 }
 $('go').addEventListener('click',function(){goFull();if(state==='pause')resume();else start()});
 $('rst').addEventListener('click',start);
+$('gllr').addEventListener('click',function(){location.reload()});
 /* 메뉴 패널: 오른쪽 시트에 하나씩 표시. Esc나 닫기 버튼으로 닫고, 열었던 버튼으로 초점 복귀 */
 var shB=null;
 function closeSheet(quiet){
@@ -217,6 +218,7 @@ function frame(t){
   netFrame(dt);ambTick(dt);
   if(state!=='pause'&&state!=='pick'&&state!=='inv')fx(dt*(bulletT>0?.3:1));
   sync();
+  if(GLL)return; /* 화면 연결이 끊긴 동안은 그리지 않음 */
   if(SHD&&t-lastSh>=15.5){renderer.shadowMap.needsUpdate=true;lastSh=t}
   if(HQ&&PP)renderPost();
   else{renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,cam);renderer.clearDepth();renderer.render(gScene,gCam)}

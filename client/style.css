@@ -97,6 +97,10 @@ body.bs #msg{top:max(26%,156px)}
 #rr circle{fill:none;stroke:rgba(27,26,30,.55);stroke-width:3}
 #rr #rrp{stroke:var(--hi);stroke-dasharray:119.4;stroke-linecap:round}
 #fade{position:fixed;inset:0;background:#0b0a0d;opacity:0;pointer-events:none}
+/* 화면 연결 끊김 알림: 어떤 화면 위에서도 보이도록 맨 위 */
+#gll{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));z-index:9;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;max-width:calc(100vw - 24px);padding:12px 18px;border:1.5px solid var(--arc);border-radius:12px;background:#232227;color:var(--hi);font-size:15px;font-weight:700;text-align:center}
+#gll[hidden]{display:none}
+#gll .b{min-height:44px;padding:0 18px;font-size:15px}
 #ch.ads i{display:none}
 #ch.ads:after{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 1px #2228}
 #ch.sc{display:none}

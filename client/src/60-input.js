@@ -208,7 +208,8 @@ function pause(){
   showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MODN.inf+' · '+MDEF.name+' · 처치 '+kills:MODN.arc+' · '+MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
 /* 열려 있는 대화 상자 안에서만 Tab이 돌게 함. 여러 개가 겹치면 맨 위의 것 기준 */
-function trapBox(){var a=['sheet','pk','inv','ov'],q,e;for(q=0;q<a.length;q++){e=$(a[q]);if(e&&!e.hidden)return e}return null}
+function trapBox(){var a=['sheet','pk','inv','ov'],q,e;if(GLL===2)return $('gll'); /* 화면 복구 실패: 새로 고침 단추만 남김 */
+  for(q=0;q<a.length;q++){e=$(a[q]);if(e&&!e.hidden)return e}return null}
 addEventListener('keydown',function(e){
   if(e.key!=='Tab')return;var box=trapBox();if(!box)return;
   /* Tab 이동을 직접 처리: 보이지 않거나 꺼진 항목, 선택되지 않은 라디오 단추는 건너뜀 */
