@@ -11,10 +11,14 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "lint": "node scripts/check.js && node scripts/dupcheck.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

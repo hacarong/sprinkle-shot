@@ -1,0 +1,217 @@
+// 헤드리스 스모크 테스트: 서버를 띄우고 실제 브라우저로 게임을 몇 초씩 돌려, 문법 검사와 단위 테스트가 잡지 못하는 실행 중 예외를 찾습니다.
+// 실행: npm run smoke  (크롬 경로를 직접 지정하려면 CHROME_PATH=/path/to/chrome)
+// 게임 코드는 즉시 실행 함수 하나라 밖에서 안을 볼 수 없습니다. 여기서만 game.js 응답 끝에 평가 함수(window.__ev)를 끼워 넣어 내부 상태를 읽습니다.
+// 서버와 배포본에는 이 함수가 없습니다.
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const VER = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8')).version;
+const PORT = 8600 + (process.pid % 300);
+const URL0 = `http://127.0.0.1:${PORT}/`;
+const WAIT = 20000; // 조건 대기 한도. CI의 소프트웨어 렌더링은 느립니다.
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'];
+
+const fails = [];
+let step = '';
+function ok(cond, msg) {
+  if (cond) console.log('  ✓ ' + msg);
+  else { console.log('  ✗ ' + msg); fails.push(step + ': ' + msg); }
+}
+function head(t) { step = t; console.log('\n' + t); }
+
+function chromePath() {
+  const c = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'];
+  return c.find((p) => p && existsSync(p)) || null;
+}
+
+async function startServer() {
+  const env = { ...process.env, PORT: String(PORT), NODE_ENV: 'test' };
+  delete env.DATABASE_URL; // 순위는 메모리 저장소로
+  const child = spawn(process.execPath, [ROOT + 'server/index.js'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  child.stdout.on('data', (d) => { log += d; });
+  child.stderr.on('data', (d) => { log += d; });
+  for (let i = 0; i < 50; i++) {
+    try { const r = await fetch(URL0 + 'healthz'); if (r.ok) return child; } catch { /* 아직 뜨는 중 */ }
+    if (child.exitCode !== null) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  child.kill();
+  throw new Error('서버가 뜨지 않음\n' + log);
+}
+
+// 페이지 하나: 예외 수집, 평가 함수 주입, 저장소 초기값
+async function open(browser, { w, h, touch = false, ls = {} }) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push('예외: ' + String(e.stack || e).slice(0, 400)));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push('콘솔 오류: ' + m.text().slice(0, 300)); });
+  await page.route('**/game.js', async (route) => {
+    const res = await route.fetch();
+    let body = await res.text();
+    const at = body.lastIndexOf('})();');
+    if (at < 0) throw new Error('game.js 끝을 찾지 못함');
+    body = body.slice(0, at) + ';window.__ev=function(c){return eval(c)};\n' + body.slice(at);
+    await route.fulfill({ response: res, body });
+  });
+  await ctx.addInitScript((d) => { try { if (!localStorage.getItem('ss_smoke')) { localStorage.setItem('ss_smoke', '1'); for (const k in d) localStorage.setItem(k, d[k]); } } catch { /* 저장소 없음 */ } },
+    { ss_tut: '1', ss_tut_inf: '1', botarena3d_hq: '0', botarena3d_shadow: '0', ...ls });
+  await page.goto(URL0);
+  await page.waitForFunction(() => typeof window.__ev === 'function', null, { timeout: WAIT });
+  const ev = (code) => page.evaluate((c) => window.__ev(c), code);
+  const until = (code, t = WAIT) => page.waitForFunction((c) => { try { return !!window.__ev(c); } catch { return false; } }, code, { timeout: t, polling: 100 });
+  return { page, ctx, errs, ev, until };
+}
+const sleep = (page, ms) => page.waitForTimeout(ms);
+const GOD = 'P.mhp=1e6;P.hp=1e6;';
+
+async function blitz(browser) {
+  head('블리츠 (데스크톱, 고품질 · 그림자 켬)');
+  const { page, ctx, errs, ev, until } = await open(browser, { w: 800, h: 480, ls: { ss_mode: 'arc', botarena3d_hq: '1', botarena3d_shadow: '1' } });
+  ok((await page.textContent('#ver')) === 'v' + VER, `타이틀 표시, 버전 v${VER}`);
+  ok(!(await page.isDisabled('#go')), 'WebGL 사용 가능');
+  await page.click('#go');
+  await until("state==='play'");
+  await ev(GOD);
+  await until('ST.t>1');
+  ok(await ev('!SV&&bots.length+pend>0'), '판 시작, 적 배치');
+  const s0 = await ev('ST.shots');
+  for (let w = 0; w < 6; w++) {
+    await ev(`(function(){${GOD}P.am[${w}]=magOf(${w});P.rs[${w}]=30;showGun(${w});nextW=${w};swT=0;P.rel=0;P.cd=0;firing=true})()`);
+    await sleep(page, 260);
+    await ev('firing=false');
+  }
+  ok((await ev('ST.shots')) > s0, '기본 화기 6종 사격');
+  await ev(`(function(){${GOD}P.gr=3;throwG();dash();jump();altFire();melee()})()`);
+  await until('ST.t>4');
+  ok((await ev('renderer.info.render.calls')) > 0, '그리기 호출 발생');
+
+  // 화면 연결 끊김 → 복원
+  const before = (await page.screenshot()).length;
+  await ev("window.__gl=renderer.getContext().getExtension('WEBGL_lose_context');window.__r0=renderer;__gl.loseContext()");
+  await until("GLL===1&&state==='pause'");
+  ok(!(await page.isHidden('#gll')), '화면 연결 끊김: 일시 정지와 알림');
+  await ev('__gl.restoreContext()');
+  await until('GLL===0&&renderer!==__r0');
+  await page.click('#go');
+  await until("state==='play'");
+  await ev(GOD);
+  await sleep(page, 700);
+  const after = (await page.screenshot()).length;
+  ok(after > before * 0.5, `복원 뒤 화면이 다시 그려짐 (화면 갈무리 ${Math.round(before / 1024)}KB → ${Math.round(after / 1024)}KB)`);
+
+  await ev("(function(){ST.cause='스모크 테스트';P.hp=0;over()})()");
+  await until("state==='dead'");
+  ok(!(await page.isHidden('#res')), '결과 화면');
+  await page.click('#home');
+  await until("state==='menu'");
+  ok(errs.length === 0, '예외와 콘솔 오류 0건' + (errs.length ? '\n    ' + errs.slice(0, 5).join('\n    ') : ''));
+  await ctx.close();
+}
+
+async function deep(browser) {
+  head('딥 섹터 (데스크톱)');
+  const { page, ctx, errs, ev, until } = await open(browser, { w: 800, h: 480, ls: { ss_mode: 'inf' } });
+  await page.click('#go');
+  await until("state==='play'");
+  await ev(GOD);
+  ok(await ev('SV&&Z.d===1&&bots.length>0'), '1구역 생성, 적 배치');
+  const nW = await ev('WP.length');
+  const s0 = await ev('ST.shots');
+  for (let w = 0; w < nW; w++) {
+    await ev(`(function(){${GOD}var c=WP[${w}].cat,s=c===1?2:c===2?3:0;INV.sl[s]=${w};INV.bag[WP[${w}].at]=AMX[WP[${w}].at];P.am[${w}]=magOf(${w});showGun(${w});nextW=${w};swT=0;P.rel=0;P.cd=0;adsT=${w % 2 ? 'true' : 'false'};firing=true})()`);
+    await sleep(page, 200);
+    await ev('(function(){firing=false;P.am[CUR]=Math.max(0,magOf(CUR)-1);reload()})()');
+  }
+  ok((await ev('ST.shots')) > s0, `화기 ${nW}종 장착 · 사격 · 장전`);
+
+  await ev('modOpen()');
+  await until("state==='pick'");
+  await sleep(page, 600);
+  await ev('mdChoose(0)');
+  await until("state==='play'");
+  ok((await ev('INV.mods.length')) === 1, '모듈 선택');
+  await ev('invOpen()');
+  await until("state==='inv'");
+  await ev('invClose()');
+  await until("state==='play'");
+  ok(true, '가방 열고 닫기');
+
+  // 다음 구역으로 이동 → 저장
+  await ev(`(function(){${GOD}svWipe();SQ=[];Z.clear=1;Z.out=0;var ex=Z.def.exits[0];P.x=ex.x*CS;P.z=ex.z*CS;zoneSwap()})()`);
+  await until('Z.d===2');
+  const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ss_save_inf') || 'null'));
+  ok(sv && sv.d === 2 && sv.inv.mods.length === 1, '2구역 진입, 진행 저장');
+  await ev(GOD);
+  await sleep(page, 1500);
+
+  // 깊은 전투 구역과 보스 구역을 잠깐씩
+  for (const [d, kind, name] of [[29, 'fight', '30구역 전투'], [23, 'boss', '24구역 보스'], [29, 'boss', '30구역 보스'], [41, 'boss', '42구역 보스']]) {
+    await ev(`(function(){${GOD}svWipe();SQ=[];Z.d=${d};zoneMake('${kind}');reset();P.rs=svRs();${GOD}zonePopulate();flow();svNoise(80)})()`);
+    const t0 = await ev('ST.t');
+    await until(`ST.t>${t0}+2.5`);
+    ok(await ev("state==='play'&&bots.length>0" + (kind === 'boss' ? '&&!!bossB' : '')), name + ' 2.5초 진행');
+    await ev(GOD);
+  }
+
+  // 새로 고침 → 이어하기
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__ev === 'function', null, { timeout: WAIT });
+  ok((await page.textContent('#go')).trim() === '이어하기' && !(await page.isHidden('#newr')), '새로 고침 뒤 타이틀에 이어하기 표시');
+  await page.click('#go');
+  await until("state==='play'");
+  ok(await ev('SV&&Z.d===2&&ST.rs===1&&INV.mods.length===1'), '저장된 2구역부터 재개');
+  await ev("(function(){ST.cause='스모크 테스트';P.hp=0;over()})()");
+  await until("state==='dead'");
+  ok((await page.evaluate(() => localStorage.getItem('ss_save_inf'))) === null, '사망 시 저장 삭제');
+  ok(errs.length === 0, '예외와 콘솔 오류 0건' + (errs.length ? '\n    ' + errs.slice(0, 5).join('\n    ') : ''));
+  await ctx.close();
+}
+
+async function touch(browser) {
+  head('터치 (가로 800×360, 딥 섹터)');
+  const { page, ctx, errs, ev, until } = await open(browser, { w: 800, h: 360, touch: true, ls: { ss_mode: 'inf' } });
+  await page.tap('#go');
+  await until("state==='play'");
+  await ev(GOD + 'for(var q=0;q<bots.length;q++)bots[q].cd=1e9');
+  await sleep(page, 500);
+  const vis = () => page.evaluate(() => [...document.querySelectorAll('#pad .tb')].filter((e) => !e.hidden && getComputedStyle(e).display !== 'none').map((e) => e.id));
+  let v = await vis();
+  ok(v.includes('fire') && v.includes('aim') && v.includes('jmp') && v.includes('dsh') && v.includes('crb') && !v.includes('rel') && !v.includes('medb'), `고정 버튼만 표시 (${v.join(', ')})`);
+  const s0 = await ev('ST.shots');
+  // 사격 버튼을 0.4초 누름. 탭 한 번은 한 프레임 안에 끝나 발사로 이어지지 않을 수 있음
+  const box = await page.locator('#fire').boundingBox();
+  const cdp = await ctx.newCDPSession(page);
+  const pt = [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt });
+  await until(`ST.shots>${s0}`, 5000).catch(() => {});
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  ok((await ev('ST.shots')) > s0, '사격 버튼 누름');
+  await until("!document.getElementById('rel').hidden");
+  v = await vis();
+  ok(v.includes('rel'), '탄을 쓰면 장전 버튼 표시');
+  ok(errs.length === 0, '예외와 콘솔 오류 0건' + (errs.length ? '\n    ' + errs.slice(0, 5).join('\n    ') : ''));
+  await ctx.close();
+}
+
+const exe = chromePath();
+if (!exe) { console.error('크롬을 찾지 못함. CHROME_PATH로 경로를 지정하세요.'); process.exit(2); }
+const t0 = Date.now();
+const server = await startServer();
+let browser;
+try {
+  browser = await chromium.launch({ executablePath: exe, args: ARGS });
+  for (const run of [blitz, deep, touch]) {
+    try { await run(browser); } catch (e) { console.log('  ✗ 중단: ' + String(e.message || e).split('\n')[0]); fails.push(step + ': ' + String(e.message || e).split('\n')[0]); }
+  }
+} finally {
+  if (browser) await browser.close();
+  server.kill();
+}
+console.log(`\n${fails.length ? '실패 ' + fails.length + '건' : '모두 통과'} · ${((Date.now() - t0) / 1000).toFixed(1)}초`);
+if (fails.length) { console.log(fails.map((f) => ' - ' + f).join('\n')); process.exit(1); }
