@@ -5,7 +5,8 @@ var MAPI=0;try{MAPI=+localStorage.getItem('ss_map')||0}catch(e){}
 if(!MAPS[MAPI])MAPI=0;
 var MDEF,MAP,MW,MH,CS=3,UP=3,WH=6,RD={'>':[1,0],'<':[-1,0],'^':[0,-1],'v':[0,1]},RS,x,z,i,k,
     COV,CB,BLK,NN,adj,radj,dist,SPAWN,PADS,PORT,ZC=null,D4=[[1,0],[-1,0],[0,1],[0,-1]];
-function mt(cx,cz){return cx<0||cz<0||cx>=MW||cz>=MH?'#':MAP[cz][cx]}
+/* 범위를 벗어났거나 숫자가 아닌 좌표는 벽으로 취급 (NaN이 들어와도 예외 없이 지나가게 함) */
+function mt(cx,cz){return cx>=0&&cz>=0&&cx<MW&&cz<MH?MAP[cz][cx]:'#'}
 function rampH(cx,cz,px,pz){
   var d=RD[MAP[cz][cx]],fx=px/CS-cx,fz=pz/CS-cz,f=d[0]>0?fx:d[0]<0?1-fx:d[1]<0?1-fz:fz;
   return (RS[cz*MW+cx]?1.5:0)+1.5*Math.max(0,Math.min(1,f));

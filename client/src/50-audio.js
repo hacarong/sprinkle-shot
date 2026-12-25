@@ -156,7 +156,7 @@ function sReload(w){
   else{clack(.12,1500,.17);clack(r*.55,950,.2,2.5);clack(r-.26,2300,.17,4);clack(r-.14,1400,.19,4);if(W&&W.cat===0)nz(.1,.05,'bandpass',500,900,{d:r*.3,q:1})}
 }
 function sSwitch(){nz(.09,.1,'bandpass',600,1500,{q:1});sfx('cloth',.1);sfx('latch',.13,{d:.2})}
-function sHit(head){fx(head?'head':'hit',head?.34:.26,{ui:1})} /* 명중 확인: 둔탁한 타격음, 머리는 더 날카롭게 */
+function sHit(head){sfx(head?'head':'hit',head?.34:.26,{ui:1})} /* 명중 확인: 둔탁한 타격음, 머리는 더 날카롭게 */
 function sKill(b){var o=sp(b.x,b.z),a=Math.min(1,o.att*2);sfx('kill',.32*a,{pan:o.pan});sfx('hit',.12,{ui:1,d:.03,rate:.7})}
 function sHurt(sh){if(sh){sfx('shield',.3);nz(.08,.12,'highpass',2500,1500)}else{sfx('hurt',.5);nz(.2,.1,'lowpass',220,60,{br:1})}}
 /* 발소리: 좌우 교대, 금속 바닥은 울림 추가 */
