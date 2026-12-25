@@ -75,7 +75,7 @@ function over(){
   netList();$('msg').textContent='';$('note').textContent='';
   hud();$('go').focus();
 }
-$('go').addEventListener('click',function(){if(state==='pause')resume();else start()});
+$('go').addEventListener('click',function(){goFull();if(state==='pause')resume();else start()});
 $('rst').addEventListener('click',start);
 /* 메뉴 패널: 오른쪽 시트에 하나씩 표시. Esc나 닫기 버튼으로 닫고, 열었던 버튼으로 초점 복귀 */
 var shB=null;
@@ -144,9 +144,18 @@ $('logc').addEventListener('click',function(){lsSet('ss_runs',[]);lsSet('ss_perk
   sel.value=MAPI;sel.addEventListener('change',function(){setArcMap(+sel.value);menuText()});
 })();
 /* 설정 */
+/* 조작 버튼 크기: 설정값에 화면 높이에 따른 자동 축소를 곱함. 낮은 화면에서 버튼 묶음이 HUD를 덮지 않게 함 */
+function setBs(){var w=innerWidth,h=innerHeight,a=document.body.classList.contains('touch')?Math.max(.7,Math.min(1,w>h?(h-150)/252:(h-410)/357)):1;document.documentElement.style.setProperty('--bs',CFG.bsz*a)}
+addEventListener('resize',setBs);
+/* 터치 기기는 게임을 시작할 때 전체 화면으로 전환: 주소창만큼 줄어든 높이를 되찾음. 실패해도 그대로 진행 */
+function goFull(){
+  if(!CFG.fs||!document.body.classList.contains('touch')||document.fullscreenElement)return;
+  var el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return;
+  try{var r=f.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(function(){})}catch(e){}
+}
 function applyCfg(){
   if(MG)MG.gain.value=snd?.9*CFG.vol:0;
-  document.documentElement.style.setProperty('--bs',CFG.bsz);
+  setBs();
   st('fps','display',CFG.fps?'block':'none');st('mm','display',CFG.mini?'block':'none');
   if(!CFG.dyn&&rsc!==1){rsc=1;applyRes()}
 }
@@ -154,7 +163,7 @@ function applyCfg(){
   function bind(id,key,num){var e=$(id);if(e.type==='checkbox')e.checked=CFG[key];else e.value=CFG[key];
     e.addEventListener(e.type==='range'?'input':'change',function(){CFG[key]=e.type==='checkbox'?e.checked:num?+e.value:e.value;saveCfg();applyCfg();out()})}
   function out(){$('sensv').textContent=CFG.sens.toFixed(1)+'배';$('volv').textContent=Math.round(CFG.vol*100)+'%';$('bszv').textContent=Math.round(CFG.bsz*100)+'%';$('shkv').textContent=Math.round(CFG.shk*100)+'%';$('flsv').textContent=Math.round(CFG.fls*100)+'%'}
-  bind('sens','sens',1);bind('vol','vol',1);bind('cap','cap',1);bind('diff','diff',1);bind('fpsc','fps');bind('dync','dyn');bind('minic','mini');bind('bsz','bsz',1);bind('autoc','auto');bind('shk','shk',1);bind('fls','fls',1);bind('hl','hl',1);bind('pname','name');$('pname').addEventListener('change',function(){$('nname').value=CFG.name});out();applyCfg();
+  bind('sens','sens',1);bind('vol','vol',1);bind('cap','cap',1);bind('diff','diff',1);bind('fpsc','fps');bind('dync','dyn');bind('minic','mini');bind('bsz','bsz',1);bind('autoc','auto');bind('fsc','fs');bind('shk','shk',1);bind('fls','fls',1);bind('hl','hl',1);bind('pname','name');$('pname').addEventListener('change',function(){$('nname').value=CFG.name});out();applyCfg();
 })();
 function setShd(v){SHD=v;sun.castShadow=v;var b=$('shd');b.setAttribute('aria-pressed',v);b.textContent=v?'그림자 켬':'그림자 끔';try{localStorage.setItem('botarena3d_shadow',v?'1':'0')}catch(e){}}
 $('shd').addEventListener('click',function(){setShd(!SHD)});setShd(SHD);

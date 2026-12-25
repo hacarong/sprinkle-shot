@@ -73,6 +73,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 /* 양옆 HUD 판과 겹치지 않는 폭. 터치 화면은 오른쪽 버튼 묶음을 피해 더 좁게 */
 .touch #boss{width:min(420px,max(170px,calc(100vw - 790px)))}
 #boss .bnl{white-space:nowrap}#boss #bb{align-self:stretch}
+/* 아주 낮은 가로 화면에서는 보스 막대가 구역 안내를 대신함(조준점과 겹침 방지) */
+@media (max-height:379px) and (min-width:641px){body.bs #msg{display:none}}
 /* 보스 막대가 보이는 동안 구역 안내 문구는 그 아래로 */
 body.bs #msg{top:max(26%,156px)}
 @media (max-height:480px){#msg{font-size:18px;top:max(26%,108px)}}
@@ -183,6 +185,21 @@ body[data-sv="1"].touch .tb.sv{display:flex}
   .touch #note{left:152px;right:10px;top:352px;max-width:none;padding:3px 12px;font-size:13px}
   .touch #use{left:10px;transform:none;top:max(calc(50% + 16px),408px);max-width:268px;font-size:14px}
   .touch #use:not([hidden]){animation:none}
+}
+/* 낮은 세로 화면: 구역 · 발각 판을 체력 판 아래로 올려 한 줄을 줄이고, 그만큼 아래 요소를 위로 당김 */
+@media (max-width:640px) and (max-height:779px){
+  #hud{grid-template-columns:minmax(0,150px) 1fr;row-gap:6px}
+  .mid{grid-column:1;grid-row:2;gap:8px}
+  /* 한 줄에 들어가도록 글자 이름표는 화면에서만 숨김(보조 기술에는 그대로 읽힘) */
+  .mid #wvl,.mid #alt2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .r{grid-column:2;grid-row:1/span 2}
+  #slots,.touch #slots{top:160px}
+  #mm{top:202px}#pz{top:202px}#bag{top:202px}
+  #wtm{top:340px}
+  #msg,body.bs #msg{top:256px}body.bs #msg{top:290px}
+  #boss,.touch #boss{top:252px}
+  .touch #note{top:316px}
+  .touch #use{top:max(calc(50% + 16px),376px)}
 }
 
 /* ---------- 공통 조작 요소 ---------- */
