@@ -221,7 +221,8 @@ addEventListener('keydown',function(e){
   e.preventDefault();if(!n)return;
   for(k=1;k<=n;k++){t=f[((i<0?(d>0?-1:0):i)+d*k+n*2)%n];t.focus();if(document.activeElement===t)return}
 },true);
-function resume(){if(state!=='pause')return;closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
+function resume(){if(state!=='pause'||GLL)return; /* 화면 연결이 끊긴 동안은 재개하지 않음 */
+  closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
 /* 강화 선택: 2웨이브마다 3개 중 1개 */
 var PERKS=[
   ['화력 증폭','모든 무기와 로켓 피해 +15%',function(){PK.dmg*=1.15}],

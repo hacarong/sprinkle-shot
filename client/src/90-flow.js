@@ -28,6 +28,7 @@ function setMode(m){
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
 function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어하기 */
+  if(GLL)return; /* 화면 연결이 끊긴 동안은 시작하지 않음 */
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
   NET.guest=false;
   initAudio();
