@@ -53,7 +53,7 @@ function ambTick(dt){
   if(!AC||!SV||state!=='play')return;ambT-=dt;if(ambT>0)return;ambT=3.5+Math.random()*7;
   var r=Math.random(),pan=Math.random()*1.6-.8;
   if(r<.3){tone('sawtooth',150+Math.random()*60,120,.9,.025,{pan:pan,rev:.9,a:.3});tone('sine',620,560,.7,.012,{pan:pan,rev:.9,a:.2})}
-  else if(r<.55){fx('drip',.07,{pan:pan,rev:.9});fx('drip',.05,{pan:pan,rev:.9,d:.19,rate:.8})}
+  else if(r<.55){sfx('drip',.07,{pan:pan,rev:.9});sfx('drip',.05,{pan:pan,rev:.9,d:.19,rate:.8})}
   else if(r<.8)nz(.7,.07,'lowpass',160,50,{br:1,pan:pan,rev:.9,a:.02});
   else nz(1.4,.02,'bandpass',2600,1800,{q:1.5,pan:pan,rev:.5,a:.5});
 }
@@ -71,7 +71,7 @@ function tone(type,f0,f1,dur,vol,o){
 }
 /* 미리 합성한 효과음(타격 · 부품 · 금속 · 천). 종류마다 2가지를 만들어 번갈아 쓰고 재생 속도를 조금씩 달리함 */
 function fxBuf(k){var a=FXB[k],s,b,q;if(a)return a;a=FXB[k]=[];for(q=0;q<2;q++){s=fxSyn(FXP[k]||FXP.hit,AC.sampleRate);b=AC.createBuffer(1,s.length,AC.sampleRate);b.getChannelData(0).set(s);a.push(b)}return a}
-function fx(k,vol,o){
+function sfx(k,vol,o){
   if(!snd||!AC||vol<.004)return;o=o||{};
   try{var l=fxBuf(k),sr=AC.createBufferSource(),g=AC.createGain();sr.buffer=l[Math.random()*l.length|0];sr.playbackRate.value=(o.rate||1)*(.96+Math.random()*.08);g.gain.value=vol;sr.connect(g);route(g,o);sr.start(AC.currentTime+(o.d||0))}catch(e){}
 }
@@ -142,7 +142,7 @@ function sBot(b){
   sGun(k,Math.min(.62,1.25/(1+d/10))*(k==='e_snp'||k==='e_can'?1.25:1),{pan:d<.6?0:(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/d*.85,lp:Math.max(900,17000/(1+d/9)),d:Math.min(.25,d/343),rev:Math.min(.5,.12+d/90)});
 }
 function sWhiz(pan){nz(.13,.11,'bandpass',3400,800,{q:7,pan:pan})}
-function sRico(x,z){var o=sp(x,z),a=Math.min(1,o.att*2);fx('rico',.2*a,{pan:o.pan,rate:.8+Math.random()*.5});nz(.04,.12*a,'highpass',3200,2000,o)}
+function sRico(x,z){var o=sp(x,z),a=Math.min(1,o.att*2);sfx('rico',.2*a,{pan:o.pan,rate:.8+Math.random()*.5});nz(.04,.12*a,'highpass',3200,2000,o)}
 /* 재장전: 무기 종류마다 다른 부품 소리 */
 function sReload(w){
   var r=relT(w),W=WP[w],q;
@@ -150,28 +150,28 @@ function sReload(w){
   else if(w===7){clack(.15,1400,.18);nz(.2,.1,'bandpass',900,1800,{d:.4,q:1});for(q=0;q<4;q++)clack(r*.4+q*.09,2600+q*120,.07,6);clack(r*.72,800,.22,2);clack(r-.3,1900,.17,4);clack(r-.16,1300,.2,4)}
   else if(w===8){for(q=0;q<6;q++)clack(.12+q*r*.1,1500+q*110,.09,6);tone('triangle',160,330,.12,.1,{d:r*.75});clack(r-.12,2100,.14,5)}
   else if(w===9){clack(.08,2100,.14,4);clack(r*.5,1300,.17,3);clack(r-.18,2600,.15,5);clack(r-.1,1700,.17,4)}
-  else if(w===10){clack(.1,1500,.15,4);for(q=0;q<6;q++)fx('brass',.07,{d:.3+q*.035,rate:.8+Math.random()*.3});for(q=0;q<3;q++)clack(r*.45+q*.14,2300,.08,6);clack(r-.14,1200,.2,3)}
+  else if(w===10){clack(.1,1500,.15,4);for(q=0;q<6;q++)sfx('brass',.07,{d:.3+q*.035,rate:.8+Math.random()*.3});for(q=0;q<3;q++)clack(r*.45+q*.14,2300,.08,6);clack(r-.14,1200,.2,3)}
   else if(w===11){clack(.12,700,.2,2);for(q=0;q<4;q++){tone('sine',170,110,.07,.16,{d:r*.3+q*r*.13});clack(r*.3+q*r*.13,900,.08,3)}clack(r-.14,650,.22,2)}
   else if(w===12||w===5||w===4){tone('sine',520,160,.25,.07,{d:.1});clack(.14,1200,.15,3);clack(r*.55,850,.18,2.5);tone('sawtooth',120,880,.4,.05,{d:r-.45,a:.3})}
   else{clack(.12,1500,.17);clack(r*.55,950,.2,2.5);clack(r-.26,2300,.17,4);clack(r-.14,1400,.19,4);if(W&&W.cat===0)nz(.1,.05,'bandpass',500,900,{d:r*.3,q:1})}
 }
-function sSwitch(){nz(.09,.1,'bandpass',600,1500,{q:1});fx('cloth',.1);fx('latch',.13,{d:.2})}
+function sSwitch(){nz(.09,.1,'bandpass',600,1500,{q:1});sfx('cloth',.1);sfx('latch',.13,{d:.2})}
 function sHit(head){fx(head?'head':'hit',head?.34:.26,{ui:1})} /* 명중 확인: 둔탁한 타격음, 머리는 더 날카롭게 */
-function sKill(b){var o=sp(b.x,b.z),a=Math.min(1,o.att*2);fx('kill',.32*a,{pan:o.pan});fx('hit',.12,{ui:1,d:.03,rate:.7})}
-function sHurt(sh){if(sh){fx('shield',.3);nz(.08,.12,'highpass',2500,1500)}else{fx('hurt',.5);nz(.2,.1,'lowpass',220,60,{br:1})}}
+function sKill(b){var o=sp(b.x,b.z),a=Math.min(1,o.att*2);sfx('kill',.32*a,{pan:o.pan});sfx('hit',.12,{ui:1,d:.03,rate:.7})}
+function sHurt(sh){if(sh){sfx('shield',.3);nz(.08,.12,'highpass',2500,1500)}else{sfx('hurt',.5);nz(.2,.1,'lowpass',220,60,{br:1})}}
 /* 발소리: 좌우 교대, 금속 바닥은 울림 추가 */
 var stepN=0;
 function sStep(up){var pn=(stepN++%2?.18:-.18),mt=up||SV&&Z&&Z.th.step;nz(.06,.07,'lowpass',mt?700:360,120,{pan:pn});tone('sine',mt?130:84,50,.06,.08,{pan:pn});nz(.02,.03,'highpass',2600,1800,{pan:pn});if(mt)tone('triangle',520+Math.random()*90,380,.07,.02,{pan:pn,rev:.5})}
 function sPick(t){ /* 블리츠 습득음: 물건의 재질로 구분 */
-  if(t==='hp')fx('med',.22);else if(t==='am'){fx('latch',.2);fx('brass',.12,{d:.06})}else if(t==='rk'){fx('plate',.24);fx('latch',.14,{d:.09})}
-  else if(t==='sd'){fx('shield',.2);fx('cloth',.12)}else if(t==='dr'||t==='as')fx('chip',.2);
-  else{nz(.22,.1,'bandpass',t==='sl'?2400:500,t==='sl'?500:2600,{q:1.2,rev:.3});fx('cloth',.14)}
+  if(t==='hp')sfx('med',.22);else if(t==='am'){sfx('latch',.2);sfx('brass',.12,{d:.06})}else if(t==='rk'){sfx('plate',.24);sfx('latch',.14,{d:.09})}
+  else if(t==='sd'){sfx('shield',.2);sfx('cloth',.12)}else if(t==='dr'||t==='as')sfx('chip',.2);
+  else{nz(.22,.1,'bandpass',t==='sl'?2400:500,t==='sl'?500:2600,{q:1.2,rev:.3});sfx('cloth',.14)}
 }
 /* 무한 맵 습득음 */
 function sLoot(k){
-  if(k==='ammo'){fx('latch',.18);fx('brass',.1,{d:.07})}else if(k==='med')fx('med',.22);else if(k==='scrap'){fx('brass',.14,{rate:.7});fx('brass',.1,{d:.05,rate:.9})}
-  else if(k==='key')fx('key',.2,{rev:.2});else if(k==='wp'){fx('cloth',.16);fx('latch',.2,{d:.1});fx('latch',.16,{d:.2,rate:.8})}
-  else if(k==='plate')fx('plate',.24);else if(k==='chip')fx('chip',.22);else sPick('am');
+  if(k==='ammo'){sfx('latch',.18);sfx('brass',.1,{d:.07})}else if(k==='med')sfx('med',.22);else if(k==='scrap'){sfx('brass',.14,{rate:.7});sfx('brass',.1,{d:.05,rate:.9})}
+  else if(k==='key')sfx('key',.2,{rev:.2});else if(k==='wp'){sfx('cloth',.16);sfx('latch',.2,{d:.1});sfx('latch',.16,{d:.2,rate:.8})}
+  else if(k==='plate')sfx('plate',.24);else if(k==='chip')sfx('chip',.22);else sPick('am');
 }
 /* 격벽문: 유압음 + 구동음 + 끝에서 걸리는 소리 */
 function sGate(x,z,open){var o=sp(x,z,.5),a=Math.min(1,o.att*2.6);o.q=1.2;nz(.7,.16*a,'bandpass',open?500:2200,open?2400:500,o);tone('sawtooth',open?70:110,open?120:64,.7,.12*a,{pan:o.pan,a:.1});
@@ -184,21 +184,21 @@ function sBreak(x,z){var o=sp(x,z,.7),a=Math.min(1,o.att*2.4),q;nz(.5,.5*a,'lowp
 /* UI: 이동 · 선택 · 열기 · 닫기 · 시작 · 거부 · 구매 */
 function sUi(k){
   if(!AC)return;
-  if(k==='hover'){if(tNow-uiT<.05)return;uiT=tNow;fx('uiTick',.07,{ui:1})}
-  else if(k==='click')fx('uiClick',.2,{ui:1});else if(k==='open')fx('uiOpen',.16,{ui:1});else if(k==='close')fx('uiClose',.14,{ui:1});
-  else if(k==='start'){nz(.5,.14,'bandpass',300,3200,{q:1.2,ui:1,rev:.5});fx('drum',.5,{ui:1,d:.42,rev:.3})}
-  else if(k==='deny')fx('uiDeny',.22,{ui:1});else if(k==='buy')fx('uiBuy',.2,{ui:1,rev:.2});
+  if(k==='hover'){if(tNow-uiT<.05)return;uiT=tNow;sfx('uiTick',.07,{ui:1})}
+  else if(k==='click')sfx('uiClick',.2,{ui:1});else if(k==='open')sfx('uiOpen',.16,{ui:1});else if(k==='close')sfx('uiClose',.14,{ui:1});
+  else if(k==='start'){nz(.5,.14,'bandpass',300,3200,{q:1.2,ui:1,rev:.5});sfx('drum',.5,{ui:1,d:.42,rev:.3})}
+  else if(k==='deny')sfx('uiDeny',.22,{ui:1});else if(k==='buy')sfx('uiBuy',.2,{ui:1,rev:.2});
 }
 function sCharge(b,dur){var o=sp(b.x,b.z);tone('sawtooth',300,1700,dur,.06*Math.min(1,o.att*2.4),{pan:o.pan,a:dur*.6})}
-function sBeep(b){var o=sp(b.x,b.z);fx('ping',.3*Math.min(1,o.att*2.5),{pan:o.pan})} /* 정찰 드론 포착: 셔터가 두 번 끊기는 소리 */
+function sBeep(b){var o=sp(b.x,b.z);sfx('ping',.3*Math.min(1,o.att*2.5),{pan:o.pan})} /* 정찰 드론 포착: 셔터가 두 번 끊기는 소리 */
 function sSlash(b){var o=sp(b.x,b.z);o.q=2;nz(.13,.24,'bandpass',2600,600,o);tone('sawtooth',700,200,.08,.06,{pan:o.pan})}
 function sRoar(){tone('sawtooth',72,38,1.5,.5,{rev:.9,a:.25});tone('sawtooth',108,56,1.5,.3,{rev:.9,a:.25});nz(1.3,.3,'lowpass',420,90,{rev:.9,a:.2});nz(1.6,.3,'lowpass',200,40,{br:1,a:.2})}
-function sWave(){fx('drum',.45,{rev:.4});fx('drum',.38,{d:.26,rev:.4,rate:1.18})} /* 웨이브 시작: 북 두 번 */
-function sClear(){fx('drum2',.4,{rev:.4});fx('drum2',.32,{d:.14,rev:.4,rate:1.2});fx('drum',.42,{d:.3,rev:.5})}
-function sHeart(){fx('heart',.6);fx('heart',.45,{d:.22,rate:.9})}
-function sCombo(n){n=Math.min(n,6);fx('hit',.14+n*.012,{ui:1,rate:1+n*.07});fx('uiTick',.08,{ui:1,d:.06})}
+function sWave(){sfx('drum',.45,{rev:.4});sfx('drum',.38,{d:.26,rev:.4,rate:1.18})} /* 웨이브 시작: 북 두 번 */
+function sClear(){sfx('drum2',.4,{rev:.4});sfx('drum2',.32,{d:.14,rev:.4,rate:1.2});sfx('drum',.42,{d:.3,rev:.5})}
+function sHeart(){sfx('heart',.6);sfx('heart',.45,{d:.22,rate:.9})}
+function sCombo(n){n=Math.min(n,6);sfx('hit',.14+n*.012,{ui:1,rate:1+n*.07});sfx('uiTick',.08,{ui:1,d:.06})}
 function sSlow(on){if(on){tone('sine',900,110,.9,.2,{rev:.6});nz(.9,.12,'lowpass',2500,150,{rev:.6})}else tone('sine',130,800,.5,.14,{rev:.4})}
-function sShieldHit(x,z){var o=sp(x,z),a=Math.min(1,o.att*2.5);fx('shield',.26*a,{pan:o.pan});nz(.05,.16*a,'highpass',3500,2500,o)}
+function sShieldHit(x,z){var o=sp(x,z),a=Math.min(1,o.att*2.5);sfx('shield',.26*a,{pan:o.pan});nz(.05,.16*a,'highpass',3500,2500,o)}
 function sAir(x,z,d){var o=sp(x,z);tone('sine',2600,420,1,.09*Math.min(1,o.att*2.5),{pan:o.pan,d:d,a:.3})}
 function sLob(b){var o=sp(b.x,b.z);tone('sine',320,110,.14,.24*Math.min(1,o.att*2),{pan:o.pan});nz(.08,.2*Math.min(1,o.att*2),'lowpass',900,300,o)}
 function sPad(){tone('sine',220,900,.26,.2);tone('triangle',330,1350,.26,.1);nz(.2,.1,'bandpass',500,2500,{q:1.5})}

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "lint": "node scripts/check.js",
+    "lint": "node scripts/check.js && node scripts/dupcheck.mjs",
     "test": "node --test"
   },
   "dependencies": {
