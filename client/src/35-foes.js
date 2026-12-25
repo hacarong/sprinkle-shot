@@ -15,6 +15,8 @@ BT.jugg={n:'중장 돌격병',col:0x3f4650,vest:0x2a2e36,sc:1.34,w:1.18,hp:520,s
 BT.pyro={n:'화염 방사병',col:0x8a4a32,vest:0x3c3230,sc:1.08,w:1.08,hp:150,spd:1,rng:8,r:.38,fam:'sec',geo:'grunt',tac:'pyro',snd:'e_pst'};
 BT.ghost={n:'암살조',col:0x3d3a52,vest:0x2a2838,sc:.98,w:.9,hp:75,spd:1,rng:0,r:.32,fam:'sec',geo:'rusher',tac:'ghost'};
 BT.k9={n:'추적견',col:0x55585e,sc:.62,w:1,hp:55,spd:1,rng:0,r:.34,tac:'k9',hr:1.1};
+/* 부화체: 배양실 부화낭에서 나오는 딥 섹터 전용 개체. 약하지만 넷씩 몰려옴 */
+BT.hatch={n:'부화체',col:0x7b6a92,sc:1,w:1,hp:18,spd:1.25,rng:0,r:.3,hr:.5};
 BT.scout={n:'정찰 드론',col:0x58728a,sc:.4,w:1,hp:24,spd:1,rng:0,r:.3,fly:1,tac:'scout'};
 BT.mine={n:'근접 지뢰',col:0x6a5a3a,sc:.25,w:1,hp:10,spd:0,rng:0,r:.3,stat:1,tac:'mine',hr:1.4};
 /* 무한 맵 보스 */
@@ -26,7 +28,7 @@ BT.decoy={n:'허상',col:0x35323f,vest:0x22212b,sc:1.22,w:.95,hp:1,spd:1,rng:70,
 /* 전투복 계열 지오메트리. 반환 형식은 botGeo와 같아 mkBot이 그대로 조립 */
 function secGeo(tp){
   var c=BT[tp],kit=c.tac,Pc=c.col,V=c.vest||0x3b4039,D=0x2c2e34,J=0x1f2024,S=0xb5a684,K=0x161618,R=0xd9776c,Y=0xc9a13a,GL=0x7fd0c0,
-      big=c.geo==='heavy',th=new Acc(),sn=new Acc(),to=new Acc(),he=new Acc(),ar=new Acc(),gu=new Acc(),q,s;
+      big=c.geo==='heavy',th=new Acc(),sn=new Acc(),to=new Acc(),he=new Acc(),ar=new Acc(),gu=new Acc(),q,s,mz=0;
   function B(a,w,h,d,px,py,pz,col,rx,ry,rz){pushG(a,Math.min(w,h,d)<.03?new T.BoxGeometry(w,h,d):cbox(w,h,d),px,py,pz,col,rx,ry,rz)}
   function C(a,r1,r2,l,px,py,pz,col,ax,seg,sc){pushG(a,new T.CylinderGeometry(r1,r2,l,seg||10),px,py,pz,col,ax==='z'?Math.PI/2:0,0,ax==='x'?Math.PI/2:0,sc)}
   function O(a,r,px,py,pz,col,sc){pushG(a,new T.SphereGeometry(r,10,7),px,py,pz,col,0,0,0,sc)}
@@ -60,6 +62,7 @@ function secGeo(tp){
   if(big){for(s=-1;s<2;s+=2){B(to,.38,.3,.44,s*.5,.66,0,V);B(to,.4,.06,.46,s*.5,.5,0,D);B(to,.3,.04,.36,s*.5,.83,0,K)}
     B(to,.72,.16,.44,0,.74,0,D);B(to,.56,.5,.12,0,.44,.2,V);B(to,.3,.28,.06,0,.5,.27,D);B(to,.4,.3,.1,0,.1,.18,V);
     C(to,.24,.24,.4,0,.42,-.44,R,'x',12);C(to,.25,.25,.05,.21,.42,-.44,K,'x',12);C(to,.25,.25,.05,-.21,.42,-.44,K,'x',12);B(to,.08,.08,.4,.2,.3,-.14,S)} /* 등 뒤 탄통: 약점 */
+  if(kit==='op'){B(to,.36,.42,.17,0,.48,-.31,D);B(to,.3,.1,.19,0,.74,-.31,0x52cdb6);C(to,.012,.012,.42,.14,.9,-.34,K,'y',6);B(to,.11,.05,.02,-.2,.62,.21,0x52cdb6);B(to,.5,.05,.3,0,.2,0,0x52cdb6)} /* 배낭 · 안테나 · 식별 띠 */
   /* 팔: 전투복 소매 · 팔꿈치 보호대 · 장갑 */
   O(ar,.088,0,-.02,0,J);C(ar,.076,.066,.3,0,-.19,0,Pc,'y',8);O(ar,.07,0,-.38,0,J);B(ar,.13,.1,.14,0,-.38,0,D);C(ar,.066,.056,.3,0,-.56,0,Pc,'y',8);
   B(ar,.12,.12,.13,0,-.78,0,K);B(ar,.13,.03,.14,0,-.71,0,J);B(ar,.1,.06,.02,.06,-.14,0,V);
@@ -74,6 +77,9 @@ function secGeo(tp){
   else if(kit==='riot'){O(he,.168,0,.03,-.01,V,[1,1.02,1.06]);B(he,.3,.22,.02,0,-.01,.19,GL);B(he,.32,.03,.06,0,.1,.17,K);B(he,.36,.14,.34,0,-.16,-.02,D);B(he,.24,.15,.07,0,-.04,.12,J)}
   else if(kit==='lead'){O(he,.15,0,0,0,J);C(he,.19,.17,.055,.03,.13,0,R,'y',12,[1,1,.9]);B(he,.2,.07,.05,0,-.1,.12,V);B(he,.03,.08,.11,.155,0,0,K);B(he,.012,.012,.13,.13,-.08,.1,K);B(he,.06,.05,.02,.1,.14,.16,S)}
   else if(kit==='ghost'||kit==='b3'||kit==='decoy'){O(he,.16,0,.02,-.01,Pc,[1,1.06,1.1]);B(he,.22,.11,.06,0,-.02,.14,K);B(he,.28,.14,.2,0,-.16,-.06,V);B(he,.03,.12,.03,0,.16,.1,GL)}
+  else if(kit==='op'){ /* 협동 동료: 모자 · 헤드셋 · 송화기 · 보안경. 적의 헬멧 실루엣과 구분 */
+    O(he,.15,0,0,0,S);O(he,.158,0,.055,-.012,0x52cdb6,[1,.7,1.05]);B(he,.25,.02,.17,0,.075,.2,0x52cdb6);C(he,.062,.062,.045,.165,-.01,0,K,'x',10);C(he,.062,.062,.045,-.165,-.01,0,K,'x',10);
+    B(he,.35,.025,.04,0,.17,0,K);B(he,.012,.012,.13,.14,-.09,.1,K);B(he,.03,.03,.03,.1,-.1,.17,K);B(he,.2,.05,.03,0,0,.166,GL);B(he,.16,.06,.05,0,-.11,.11,S)}
   else{ /* 고절단 헬멧 · 측면 레일 · 야시경 거치대 · 고글 · 귀덮개 · 송화기 · 안면 가리개 */
     O(he,.166,0,.03,-.01,V,[1,1,1.08]);B(he,.24,.15,.08,0,-.045,.125,J);B(he,.3,.03,.1,0,.07,.13,V);B(he,.03,.05,.16,.165,.05,0,K);B(he,.03,.05,.16,-.165,.05,0,K);
     B(he,.06,.05,.05,0,.15,.165,K);B(he,.04,.09,.12,.17,-.03,0,K);B(he,.04,.09,.12,-.17,-.03,0,K);B(he,.012,.012,.13,.14,-.09,.1,K);B(he,.17,.07,.06,0,-.13,.11,K);
@@ -81,19 +87,29 @@ function secGeo(tp){
   /* 총: 역할마다 다른 현대 화기 */
   if(big){B(gu,.18,.2,.5,0,0,0,J);for(q=0;q<6;q++)C(gu,.022,.022,.62,Math.cos(q*1.047)*.055,Math.sin(q*1.047)*.055,.52,K,'z',6);
     C(gu,.09,.09,.04,0,0,.82,D,'z',12);C(gu,.09,.09,.03,0,0,.4,D,'z',12);B(gu,.06,.08,.22,0,.14,-.05,K);B(gu,.2,.03,.3,0,.05,0,V);B(gu,.1,.16,.1,0,-.16,-.1,K)}
-  else if(kit==='supp'){B(gu,.1,.15,.5,0,0,0,J);C(gu,.026,.022,.5,0,.03,.5,K,'z',8);C(gu,.036,.036,.26,0,.03,.4,D,'z',8);B(gu,.17,.16,.16,-.02,-.15,.05,V);B(gu,.02,.06,.2,0,.12,0,K);
-    B(gu,.012,.22,.012,.04,-.1,.62,K,.3);B(gu,.012,.22,.012,-.04,-.1,.62,K,.3);B(gu,.08,.12,.22,0,-.01,-.34,K);B(gu,.05,.12,.06,0,-.13,-.14,K)}
-  else if(c.geo==='sniper'){B(gu,.07,.11,.5,0,0,0,J);C(gu,.018,.018,.8,0,.02,.6,K,'z',8);C(gu,.034,.034,.22,0,.02,1.02,D,'z',8);C(gu,.03,.03,.26,0,.11,.02,K,'z',10);C(gu,.04,.03,.06,0,.11,.18,K,'z',10);
-    B(gu,.05,.14,.07,0,-.12,-.04,K);B(gu,.07,.1,.24,0,-.01,-.36,K);B(gu,.012,.16,.012,.04,-.08,.5,K,0,0,.3);B(gu,.012,.16,.012,-.04,-.08,.5,K,0,0,-.3);B(gu,.05,.12,.09,0,-.11,.12,D)}
-  else if(kit==='riot'){B(gu,.06,.1,.26,0,0,.1,J);B(gu,.05,.12,.06,0,-.1,.02,K);B(gu,.03,.03,.1,0,.03,.26,K)}
-  else if(kit==='gren'){C(gu,.06,.06,.44,0,.02,.2,K,'z',10);C(gu,.074,.074,.06,0,.02,.44,J,'z',10);C(gu,.11,.11,.14,0,-.02,.02,D,'z',6);B(gu,.07,.12,.26,0,-.02,-.24,K);B(gu,.05,.14,.06,0,-.12,-.1,K);B(gu,.04,.05,.1,0,.11,-.04,K)}
-  else if(kit==='breach'){B(gu,.08,.11,.34,0,0,0,J);C(gu,.03,.03,.5,0,.03,.4,K,'z',8);C(gu,.026,.026,.4,0,-.03,.36,D,'z',8);B(gu,.07,.07,.16,0,-.03,.3,V);B(gu,.06,.1,.22,0,-.01,-.28,K);B(gu,.05,.12,.06,0,-.12,-.08,K)}
-  else if(kit==='flank'){B(gu,.07,.12,.3,0,0,.02,J);C(gu,.032,.032,.2,0,.02,.3,K,'z',8);B(gu,.04,.22,.05,0,-.16,.02,K);B(gu,.012,.012,.22,.03,.03,-.22,K);B(gu,.012,.012,.22,-.03,.03,-.22,K);B(gu,.07,.07,.02,0,.01,-.33,K);B(gu,.04,.05,.07,0,.1,.02,K)}
-  else if(kit==='pyro'){B(gu,.09,.11,.32,0,0,-.05,J);C(gu,.034,.034,.6,0,.02,.36,K,'z',8);C(gu,.055,.034,.1,0,.02,.68,R,'z',8);C(gu,.014,.014,.44,0,-.08,.2,S,'z',6);B(gu,.05,.12,.06,0,-.12,-.1,K);B(gu,.03,.03,.03,0,-.04,.64,Y)}
-  else if(c.geo!=='rusher'){ /* 카빈: 리시버 · 핸드가드 · 총열 · 휜 탄창 · 광학 조준기 · 개머리판 */
-    B(gu,.07,.12,.34,0,0,-.02,J);B(gu,.06,.07,.3,0,.01,.3,D);C(gu,.018,.018,.22,0,.02,.55,K,'z',8);C(gu,.026,.026,.06,0,.02,.66,K,'z',8);B(gu,.05,.2,.08,0,-.15,.04,K,.2);
-    B(gu,.05,.1,.24,0,-.01,-.32,K);B(gu,.04,.06,.1,0,.1,0,K);B(gu,.04,.11,.05,0,-.11,-.13,K);B(gu,.03,.08,.04,0,-.07,.28,K);B(gu,.03,.012,.5,0,.065,.1,K)}
-  return {th:finG(th),sn:finG(sn),to:finG(to),he:finG(he),ar:finG(ar),gu:finG(gu)};
+  else if(kit==='supp')mz=gunPut(gu,7,.95);
+  else if(c.geo==='sniper')mz=gunPut(gu,15,1);
+  else if(kit==='riot')mz=gunPut(gu,9,1.5,.02,.12);
+  else if(kit==='gren')mz=gunPut(gu,11,1);
+  else if(kit==='breach')mz=gunPut(gu,17,.95);
+  else if(kit==='flank')mz=gunPut(gu,6,1.1);
+  else if(kit==='pyro')mz=gunPut(gu,4,.9);
+  else if(c.geo!=='rusher')mz=gunPut(gu,13,1); /* 기본 화기: 카빈 */
+  return {th:finG(th),sn:finG(sn),to:finG(to),he:finG(he),ar:finG(ar),gu:finG(gu),mz:mz};
+}
+/* 부화체: 세 마디 몸통 · 여섯 다리 · 등 위의 발광 주머니 · 집게 턱 */
+function mkHatch(){
+  var mat=botMat(BT.hatch.col),md=mDk||(mDk=PM(0x2b2930)),sm=new T.MeshBasicMaterial({color:0xd9a8ff}),g=new T.Group(),u=new T.Group(),legs=[],q,o,L,K2,hd=new T.Group(),sac;g.add(u);g.rotation.order='YXZ';
+  o=new T.Mesh(gS(.17,10,8),mat);o.scale.set(1,.7,1.25);o.position.set(0,.26,0);o.castShadow=true;u.add(o);
+  o=new T.Mesh(gS(.2,10,8),mat);o.scale.set(1,.75,1.3);o.position.set(0,.3,-.3);o.castShadow=true;u.add(o);
+  for(q=0;q<3;q++)box(.3-q*.04,.02,.05,md,0,.4-q*.02,-.42+q*.14,u);
+  sac=new T.Mesh(gS(.11,10,8),sm);sac.position.set(0,.43,-.3);u.add(sac);
+  hd.position.set(0,.25,.22);u.add(hd);o=new T.Mesh(gS(.12,10,8),mat);o.scale.set(1.1,.8,1.1);hd.add(o);box(.03,.03,.14,md,.06,-.03,.14,hd).rotation.y=-.35;box(.03,.03,.14,md,-.06,-.03,.14,hd).rotation.y=.35;
+  box(.04,.03,.02,sm,.05,.04,.1,hd);box(.04,.03,.02,sm,-.05,.04,.1,hd);
+  for(q=0;q<6;q++){L=new T.Group();K2=new T.Group();L.position.set(q<3?.13:-.13,.24,.1-(q%3)*.2);u.add(L);o=box(.2,.035,.035,md,q<3?.1:-.1,0,0,L);K2.position.set(q<3?.2:-.2,0,0);L.add(K2);
+    o=box(.035,.24,.035,md,0,-.11,0,K2);o.rotation.z=q<3?-.25:.25;legs.push([L,K2])}
+  var fl=box(.2,.04,.2,mFlash,0,.25,.42,u);fl.visible=false;scene.add(g);
+  return {g:g,u:u,head:hd,legs:legs,sac:sac,fl:fl,sh:{visible:false},mat:mat,lz:null,cus:8};
 }
 /* 추적견: 네 다리로 달리는 소형 기계. 다리는 어깨 · 무릎 두 마디 */
 function mkDog(){

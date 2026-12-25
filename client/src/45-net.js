@@ -40,7 +40,10 @@ function netReset(){
 function netLeave(){if(NET.ws)NET.ws.close()}
 function netDrop(id){var p=PEER[id];if(p){scene.remove(p.g);p.m.mat.dispose();delete PEER[id]}}
 /* 다른 플레이어 표시 모델 */
-function mkAvatar(name){ /* 동료: 보병 골격에 청록 장갑과 이름표 */
+/* 동료가 든 화기: 간략판 지오메트리를 화기 번호별로 한 번만 만들어 공유 */
+var AVG={};
+function avGun(p,n){if(p.w===n||!guns[n])return;p.w=n;var a,e=AVG[n];if(!e){a=new Acc();e=AVG[n]={z:gunPut(a,n,1),g:finG(a)}}p.m.gun.children[0].geometry=e.g;p.m.fl.position.z=e.z}
+function mkAvatar(name){ /* 동료: 전용 외형(모자 · 헤드셋 · 배낭)과 이름표 */
   var m=mkBot('ally'),c=document.createElement('canvas'),x;c.width=256;c.height=64;x=c.getContext('2d');
   x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=6;x.strokeStyle='#161616';x.fillStyle='#EEECE9';x.strokeText(name,128,32);x.fillText(name,128,32);
   var sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(2,.5,1);sp.position.y=2.35;m.g.add(sp);m.sh.visible=false;
@@ -50,6 +53,8 @@ function netMsg(from,s){
   if(s.k==='p'){ /* 플레이어 위치 */
     var p=PEER[from];if(!p){p=PEER[from]={id:from,m:mkAvatar(s.n||NET.names[from]||'플레이어'),x:s.x,y:s.y,z:s.z,yw:s.yw,ph:0};p.g=p.m.g;p.g.position.set(s.x,s.y,s.z)}
     p.nx=s.x;p.ny=s.y;p.nz=s.z;p.yw=s.yw;p.hp=s.hp;p.alive=s.hp>0;p.t=tNow;
+    /* 화기 · 조준 높이 · 웅크림 · 사격. 항목이 없는 구버전은 기본 모습 그대로 */
+    if(s.w!=null)avGun(p,s.w);p.pt=s.pt||0;p.cr=s.cr?1:0;if(s.f!=null){if(p.f!=null&&s.f!==p.f&&p.alive){p.fa=.07;peerShot(p)}p.f=s.f}
   }else if(s.k==='w'){if(!NET.host&&from===NET.hostId)netWorld(s)}
   else if(s.k==='h'){ /* 참가자가 준 피해 → 방장이 적용 */
     if(!NET.host||state==='dead'||state==='menu')return;
@@ -114,13 +119,20 @@ function hurtT(dmg,sx,sz){
 function netBlast(x,y,z){ /* 방장: 폭발에 휘말린 참가자에게 피해 전달 */
   for(var i in PEER){var p=PEER[i],d=Math.hypot(p.x-x,p.y+1-y,p.z-z);if(p.alive&&d<4.6)netSend({k:'d',to:p.id,d:Math.round(36*(1-d/4.6)),sx:r1(x),sz:r1(z),by:'폭발'})}
 }
+/* 동료의 총소리: 거리에 따라 줄이고 방향을 줌 */
+function peerShot(p){var W=WP[p.w],d=Math.hypot(p.x-P.x,p.z-P.z);if(!W||!W.snd||d>70)return;sGun(W.snd,(GSV[W.snd]||.5)*.8/(1+d*.09),{pan:Math.max(-1,Math.min(1,Math.sin(Math.atan2(p.x-P.x,p.z-P.z)-P.yaw+Math.PI))),lp:d>12?16000/(1+d*.05):0})}
 function netFrame(dt){
   var i,p,k;
   for(i in PEER){p=PEER[i];k=Math.min(1,dt*12);p.x+=(p.nx-p.x)*k;p.y+=(p.ny-p.y)*k;p.z+=(p.nz-p.z)*k;var ox=p.g.position.x,oz=p.g.position.z,sw;p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.yw+Math.PI;p.g.visible=p.alive&&tNow-p.t<3;
-    p.ph+=Math.hypot(p.x-ox,p.z-oz)*2.6;sw=Math.sin(p.ph)*.7;p.m.thL.rotation.x=sw;p.m.thR.rotation.x=-sw;p.m.knL.rotation.x=Math.max(0,Math.sin(p.ph+1.3))*.84;p.m.knR.rotation.x=Math.max(0,Math.sin(p.ph+4.44))*.84}
+    var m=p.m,cr=p.cA=(p.cA||0)+((p.cr||0)-(p.cA||0))*Math.min(1,dt*10),pt=p.pA=(p.pA||0)+((p.pt||0)-(p.pA||0))*Math.min(1,dt*10);
+    p.ph+=Math.hypot(p.x-ox,p.z-oz)*2.6;sw=Math.sin(p.ph)*.7*(1-cr*.55);
+    /* 웅크림: 몸을 낮추고 무릎을 굽힘. 조준 높이: 상체와 팔, 총을 함께 기울임 */
+    m.u.position.y=-.36*cr;m.thL.rotation.x=sw-cr*1.15;m.thR.rotation.x=-sw-cr*.5;m.knL.rotation.x=Math.max(0,Math.sin(p.ph+1.3))*.84*(1-cr)+cr*1.5;m.knR.rotation.x=Math.max(0,Math.sin(p.ph+4.44))*.84*(1-cr)+cr*1.6;
+    m.up.rotation.x=-pt*.35+cr*.18;m.aR.rotation.x=-1.15-pt*.5;m.aL.rotation.x=-1.15-pt*.5;m.gun.rotation.x=-pt*.55;
+    if(p.fa>0)p.fa-=dt;m.fl.visible=p.fa>0}
   if(!NET.on)return;
   var live=state==='play'||state==='pick'||state==='pause';
-  NET.pT+=dt;if(NET.pT>=.08&&live){NET.pT=0;netSend({k:'p',x:r1(P.x),y:r1(P.y),z:r1(P.z),yw:Math.round(P.yaw*100)/100,hp:Math.max(0,Math.round(P.hp)),n:CFG.name||'플레이어'})}
+  NET.pT+=dt;if(NET.pT>=.08&&live){NET.pT=0;netSend({k:'p',x:r1(P.x),y:r1(P.y),z:r1(P.z),yw:Math.round(P.yaw*100)/100,hp:Math.max(0,Math.round(P.hp)),n:CFG.name||'플레이어',w:CUR,pt:Math.round(P.pitch*20)/20,cr:P.ch>.5?1:0,f:shotN&255})}
   if(NET.guest){NET.hT+=dt;if(NET.hT>=.1){NET.hT=0;for(i in NET.hq){if(NET.hq[i]>=1)netSend({k:'h',b:+i,d:Math.round(NET.hq[i]),n:1});delete NET.hq[i]}}}
   /* 방장: 참가자별 흐름장을 0.3초마다 갱신해 적이 각자의 표적으로 길을 찾게 함 */
   if(NET.host&&state==='play'){NET.fT+=dt;if(NET.fT>=.3){NET.fT=0;for(i in PEER){p=PEER[i];if(!p.dd||p.dd.length!==NN)p.dd=new Int16Array(NN);flow(p,p.dd)}}}

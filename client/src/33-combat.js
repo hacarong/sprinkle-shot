@@ -178,10 +178,10 @@ function killBot(b,ex,ey,ez,gib){
   if(b.die>0)return;var tp=b.tp,q;
   if(b.tc)tacDeath(b);
   if(tp==='mine'||tp==='decoy'){b.die=.05;b.m.sh.visible=false;puff(ex,ey,ez,10,3,.7,.66,.6,.5);if(tp==='mine')booms.push({x:b.x,y:b.y+.4,z:b.z,t:.04,mode:2});else note('허상 소멸');return}
-  b.die=tp==='bomber'||tp==='pylon'||tp==='mite'||tp==='pod'||gib&&!b.boss?.05:1.3;if(tp!=='pylon'){kills++;ST.kw[KW||'기타']=(ST.kw[KW||'기타']||0)+1;if(b.boss)ST.boss++}
+  b.die=tp==='bomber'||tp==='pylon'||tp==='mite'||tp==='hatch'||tp==='pod'||gib&&!b.boss?.05:1.3;if(tp!=='pylon'){kills++;ST.kw[KW||'기타']=(ST.kw[KW||'기타']||0)+1;if(b.boss)ST.boss++}
   if(PK.boom&&!b.boss&&tp!=='pylon'&&tp!=='bomber'&&Math.random()<.35)booms.push({x:b.x,y:b.y+1,z:b.z,t:.1,mode:5});b.m.sh.visible=false;sKill(b);puff(ex,ey,ez,14,4.5,.95,.8,.6,.5);
   chunks(b.x,b.y+b.sc,b.z,b.boss?44:gib?14:tp==='pylon'?12:6,BT[tp].col,gib||b.boss?10:5);
-  if(tp!=='pylon'&&tp!=='mite'){comboN=comboT>0?comboN+1:1;comboT=4;
+  if(tp!=='pylon'&&tp!=='mite'&&tp!=='hatch'){comboN=comboT>0?comboN+1:1;comboT=4;
     if(comboN>=2){note(['','','더블 킬','트리플 킬','쿼드 킬','학살'][Math.min(comboN,5)]+(comboN>5?' ×'+comboN:''));sCombo(comboN);if(comboN>=3)P.hp=Math.min(P.mhp,P.hp+4)}}
   if(tp==='pyro'&&Math.random()<.5){booms.push({x:b.x,y:b.y+1,z:b.z,t:.55,mode:2});sSteam(b.x,b.z);drop(b)} /* 연료통 유폭 */
   else if(tp==='bomber'){booms.push({x:b.x,y:b.y+1,z:b.z,t:.04,mode:2});if(Math.random()<.3)drop(b)}

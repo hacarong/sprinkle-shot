@@ -37,6 +37,9 @@ function sync(){
       else if(m.cus===4){ /* 추적견: 대각선 다리가 짝을 이뤄 달림 */
         for(w3=0;w3<4;w3++){lg=m.legs[w3];ph3=b.ph*1.6+(w3===0||w3===3?0:Math.PI);lg[0].rotation.x=Math.sin(ph3)*.8;lg[1].rotation.x=Math.max(0,-Math.cos(ph3))*1.1}
         m.u.position.y=Math.abs(Math.sin(b.ph*1.6))*.05;m.head.rotation.x=-.1+Math.sin(b.ph*.8)*.05+(b.fl>0?-.5:0)}
+      else if(m.cus===8){ /* 부화체: 다리 셋씩 번갈아 딛고, 등 주머니가 맥박처럼 부풂 */
+        for(w3=0;w3<6;w3++){lg=m.legs[w3];ph3=b.ph*2.2+(w3%2?Math.PI:0);lg[0].rotation.z=(w3<3?-1:1)*(.35+Math.sin(ph3)*.3);lg[0].rotation.y=Math.cos(ph3)*.45}
+        m.u.position.y=Math.abs(Math.sin(b.ph*2.2))*.03;m.head.rotation.x=b.fl>0?-.5:Math.sin(tNow*6+q)*.06;m.sac.scale.setScalar(1+Math.sin(tNow*5+q)*.1)}
       else if(m.cus===5)m.led.color.setHex(b.arm>0?((tNow*16|0)%2?0xffffff:0xff2a1a):((tNow*1.4+q|0)%2?0xff5a4a:0x3a1512));
       else if(m.cus===6){ /* 바스티온: 포탑은 차체와 따로 회전, 다리는 대각선 교대, 과열 때 방열판 발광 */
         m.tur.rotation.y=(b.tr===undefined?b.rot:b.tr)-b.rot;m.hull.position.y=2.05+Math.sin(b.ph*.5)*.05-(b.stp>0?.3*Math.sin((1-b.stp/.75)*Math.PI):0)-(b.vent>0?.16:0);
@@ -115,7 +118,8 @@ function sync(){
     G.hip[2]+(G.ads[2]-G.hip[2])*a+gz*(1-a*.35)-ml2*.28);
   G.g.rotation.set(gp*(1-a*.5)-sw*.9-swY+tl*.28+(P.ds>0?-.12:0),gyw*(1-a*.5)+swX+tl*.2+ml2*.9,gr*(1-a*.4)-tl*.5-swX*.6-ml2*.5);G.g.visible=!sc&&state!=='menu';
   if(G.mag){G.mag.position.y=G.my-magD*.24;G.mag.visible=!(rp>.3&&rp<.4)}
-  if(G.lh){G.lh.position.y=-lhY*.2;G.lh.position.z=lhY*.05}
+  if(G.lh){ /* 왼손: 탄창으로 옮겨 가 잡고, 뽑아 내리고, 새 탄창을 끼운 뒤 돌아옴 */
+    var lr=rp>0&&G.lm?ss(rp,.03,.15)*(1-ss(rp,.6,.76)):0;G.lh.position.set(G.lm?G.lm[0]*lr:0,-lhY*.2+(G.lm?G.lm[1]*lr:0),lhY*.05+(G.lm?G.lm[2]*lr:0))}
   if(G.bolt)G.bolt.position.z=G.bz+Math.max(recoil*.045,boltB*.05); /* 소총 노리쇠 */
   if(G.core)G.core.scale.z=1+recoil*.8+(cyc<1?(1-cyc)*.6:0);
   if(G.war){var wr=P.rel>0?ss(rp,.4,.8):1;G.war.visible=P.am[CUR]>0||P.rel>0&&rp>.4;G.war.position.z=G.wz-(1-wr)*.3}

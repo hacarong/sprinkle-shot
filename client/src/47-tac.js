@@ -19,7 +19,7 @@ var SQ=[],TOK=0,DTK=0,DIR={t:0,cap:1},SUP=0,PEX=0,PEXn=0,PMV=0,PST=0,PAX=0,PAZ=0
       pyro:{pr:[3,7.5],bu:[2,3],rof:.2,acc:.35,dm:5,cl:[1.2,2],mg:99,adv:1,rs:3.5,push:1},
       riot:{pr:[4.5,9],bu:[1,2],rof:.42,acc:.45,dm:8,cl:[.9,1.5],mg:9,adv:1,rs:1.9},
       jugg:{pr:[6,16],bu:[22,30],rof:.07,acc:.34,dm:6,cl:[1.8,2.6],mg:99,adv:1,rs:1.7,aim:.8}};
-function tacReset(){SQ=[];TOK=0;DTK=0;DIR={t:9,cap:1+(Z.d>=5?1:0)+(Z.d>=11?1:0),q:0};CLM={};MARK=0;GCD=4;TSN=0;DET=DETn=0;AL=0;PEX=0;PST=0;PAX=P?P.x:0;PAZ=P?P.z:0}
+function tacReset(){SQ=[];TOK=0;DTK=0;DIR={t:9,cap:1+(Z.d>=5?1:0)+(Z.d>=11?1:0)+(Z.d>=21?1:0),q:0};CLM={};MARK=0;GCD=4;TSN=0;DET=DETn=0;AL=0;PEX=0;PST=0;PAX=P?P.x:0;PAZ=P?P.z:0}
 /* ---------- 분대 ---------- */
 function sqNew(x,z){var s={m:[],st:0,hold:1,px:x,pz:z,ls:0,t:0,fd:null,fn:-1,lead:null,sn:0,mv:null,hx:x,hz:z};SQ.push(s);return s}
 function sqJoin(s,b){b.sq=s;s.m.push(b);b.ai='guard';b.t=1+Math.random()*4;b.hx=b.x;b.hz=b.z;b.det=0;b.kn=0;b.kA=0;b.aim=0;b.aA=0;b.mag=(ROLE[b.tc]||ROLE.rifle).mg;b.rl=0;b.rv=0;
@@ -50,9 +50,11 @@ function tacNoise(r){
     sqAlert(s,1,P.x+(Math.random()-.5)*e,P.z+(Math.random()-.5)*e)}
   if(r>=6)tacCall(P.x,P.z);
 }
-function tokMax(){return 2+(Z.d>=5?1:0)+(Z.kind==='elite'?1:0)}
+/* 깊이에 따른 상한. 24구역 뒤에도 위협이 계속 오르도록 13·19·21·25구역에서 한 단계씩 올림 */
+function tokMax(){return 2+(Z.d>=5?1:0)+(Z.d>=13?1:0)+(Z.d>=25?1:0)+(Z.kind==='elite'?1:0)}
+function dmgK(){return 1+(Z.d<=24?Math.min(.8,(Z.d-1)*.035):Math.min(1.4,.8+(Z.d-24)*.015))}
 function tokTake(b){if(b.tk)return true;if(TOK>=tokMax())return false;TOK++;b.tk=1;return true}
-function pushTake(b){if(b.pk)return true;if(DTK>=1+(Z.d>=6?1:0))return false;DTK++;b.pk=1;return true}
+function pushTake(b){if(b.pk)return true;if(DTK>=1+(Z.d>=6?1:0)+(Z.d>=19?1:0))return false;DTK++;b.pk=1;return true}
 function tokFree(b){if(b.tk){b.tk=0;TOK=Math.max(0,TOK-1)}if(b.pk){b.pk=0;DTK=Math.max(0,DTK-1)}}
 /* ---------- 이동 ---------- */
 function tacTurn(b,rot,dt,rate){var d=rot-b.rot;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;var m=(rate||7)*dt;b.rot+=Math.max(-m,Math.min(m,d))}
@@ -113,7 +115,7 @@ function tacShot(b,R,d,see,aimed){
     return false}
   ch=R.acc*Math.max(.3,1.1-d/(R.pr[1]*1.5+12))*(.42+.58*Math.min(1,PEX))*(P.ch>.5?.82:1)*(PMV>4.6?.72:1)*(MARK>0?1.25:1)*(s&&s.lead?1.12:1)*(b.el?1.15:1)*[.8,1,1.15][CFG.diff];
   if(Math.random()<ch){btr(gx,gy,gz,P.x+(Math.random()-.5)*.3,P.y+1.2-.4*P.ch,P.z+(Math.random()-.5)*.3);SUP=Math.min(1,SUP+.14);hitBy=BT[b.tp].n;
-    return hurtT(Math.round(R.dm*(1+Math.min(.8,(Z.d-1)*.035))),b.x,b.z)}
+    return hurtT(Math.round(R.dm*dmgK()),b.x,b.z)}
   off=1+Math.random()*.8;btr(gx,gy,gz,P.x+(Math.random()-.5)*off*2,P.y+1.2+(Math.random()-.5)*off,P.z+(Math.random()-.5)*off*2);
   sWhiz(sp(b.x,b.z).pan*-.6);SUP=Math.min(1,SUP+.07);return false;
 }
@@ -265,6 +267,8 @@ function mineTick(b,dt,d){
 function tacTick(b,dt,qi){
   var k=b.tc,s=b.sq,dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz)||1,ox=b.x,oz=b.z,see,r,o,b2,sx,sz,sl,eng;
   if(b.sk===undefined)b.sk=0;
+  /* 보스는 순환할 때마다 빨라짐: 2회차(24구역~) 공격 간격 -15%, 3회차(42구역~) -25% */
+  if(k==='b1'||k==='b2'||k==='b3')dt*=Z.d>=42?1.333:Z.d>=24?1.176:1;
   if(k==='b1')r=bastTick(b,dt,d);else if(k==='b2')r=hiveTick(b,dt,d);else if(k==='b3')r=phanTick(b,dt,d);
   else if(k==='mine')return mineTick(b,dt,d);else if(k==='decoy')return decoyTick(b,dt,d);
   else if(!s){b.sq=s=sqNew(b.x,b.z);sqJoin(s,b);sqAlert(s,2,P.x,P.z);r=false} /* 전투 중 합류한 증원 */
@@ -303,7 +307,7 @@ function tacDirector(dt){
     else if(s.st===1){s.t+=dt;if(!s.hold){act++;if(s.t>26){s.hold=1;s.arr=1}}}}
   AL=eng?2:act||DET>.05?1:0;
   /* 증원: 교전이 이어지면 대기 분대를 하나씩 보냄. 분대장이 살아 있으면 더 빨리 */
-  if(eng){DIR.t-=dt*(lead?1.6:1);if(DIR.t<=0){DIR.t=16-Math.min(6,Z.d*.4);if(tacCall(P.x,P.z)){note('증원 접근 중');sBark(P)}}}
+  if(eng){DIR.t-=dt*(lead?1.6:1);if(DIR.t<=0){DIR.t=Math.max(Z.d>=25?8:10,16-Z.d*.4);if(tacCall(P.x,P.z)){note('증원 접근 중');sBark(P)}}}
   /* 마지막 몇 명은 숨어 있지 않고 찾아옴 */
   if(!eng&&n>0&&n<=2&&!Z.clear){DIR.q+=dt;if(DIR.q>18){DIR.q=0;tacCall(P.x,P.z,1);note('잔존 병력이 수색에 나섬')}}else DIR.q=0;
   st('sup','opacity',SUP>.02?Math.min(.85,SUP*.9).toFixed(2):'0');

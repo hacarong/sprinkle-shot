@@ -181,6 +181,19 @@ function pause(){
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
   showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MODN.inf+' · '+MDEF.name+' · 처치 '+kills:MODN.arc+' · '+MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
+/* 열려 있는 대화 상자 안에서만 Tab이 돌게 함. 여러 개가 겹치면 맨 위의 것 기준 */
+function trapBox(){var a=['sheet','pk','inv','ov'],q,e;for(q=0;q<a.length;q++){e=$(a[q]);if(e&&!e.hidden)return e}return null}
+addEventListener('keydown',function(e){
+  if(e.key!=='Tab')return;var box=trapBox();if(!box)return;
+  /* Tab 이동을 직접 처리: 보이지 않거나 꺼진 항목, 선택되지 않은 라디오 단추는 건너뜀 */
+  var f=[].filter.call(box.querySelectorAll('button,[href],input,select,textarea,[tabindex]'),function(x){
+        if(x.disabled||x.tabIndex<0||x.type==='hidden'||!x.offsetWidth&&!x.offsetHeight)return false;
+        if(x.type==='radio'&&!x.checked&&box.querySelector('input[type=radio][name="'+x.name+'"]:checked'))return false;
+        return getComputedStyle(x).visibility!=='hidden'}),
+      n=f.length,i=f.indexOf(document.activeElement),d=e.shiftKey?-1:1,k,t;
+  e.preventDefault();if(!n)return;
+  for(k=1;k<=n;k++){t=f[((i<0?(d>0?-1:0):i)+d*k+n*2)%n];t.focus();if(document.activeElement===t)return}
+},true);
 function resume(){if(state!=='pause')return;closeSheet(1);state='play';$('ov').hidden=true;$('rst').hidden=true;acc=0;try{cv.focus()}catch(e){}relock()}
 /* 강화 선택: 2웨이브마다 3개 중 1개 */
 var PERKS=[
