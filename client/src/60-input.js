@@ -116,11 +116,37 @@ FB.addEventListener('keyup',function(e){if(e.code==='Enter')firing=false});
    키보드로 누른 경우(detail 0)만 click으로 처리합니다. */
 function tap(id,fn){
   var e=$(id);
-  e.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();lastTouch=Date.now();fn()});
+  e.addEventListener('pointerdown',function(ev){ev.preventDefault();ev.stopPropagation();lastTouch=Date.now();
+    /* 나타난 지 0.18초가 안 된 상황 버튼은 보고 누른 것이 아님(사람의 반응 시간보다 짧음). 조준하려던 손가락으로 보고 조준 드래그로 넘김 */
+    if(ev.pointerType!=='mouse'&&state==='play'&&PADV[id+'t']&&performance.now()-PADV[id+'t']<180){
+      if(lookId===null){lookId=ev.pointerId;lx=ev.clientX;ly=ev.clientY;try{cv.setPointerCapture(ev.pointerId)}catch(_){}}return}
+    fn()});
   e.addEventListener('click',function(ev){if(ev.detail===0)fn()});
 }
 tap('rel',function(){reload()});tap('aim',function(){if(state==='play'){adsT=!adsT;setAim()}});tap('wpn',function(){cycle(1)});
 tap('jmp',jump);tap('dsh',dash);tap('grn',throwG);tap('alt',altFire);tap('pz',pause);tap('mel',melee);tap('useb',function(){svUse()});tap('medb',function(){svMed()});tap('bag',function(){invOpen()});tap('crb',function(){if(state==='play'&&SV){P.cr=P.cr?0:1;setCr()}});
+/* 터치 버튼 줄이기: 늘 쓰는 버튼만 고정으로 두고, 나머지는 쓸 수 있을 때만 제자리에 보임.
+   장전: 탄창이 덜 찼고 예비탄이 있을 때 / 폭탄: 수류탄이 있을 때 / 보조: 보조 사격을 바로 쓸 수 있을 때(소총 유탄은 준비 시간 뒤)
+   근접: 적이나 금 간 벽이 팔 닿는 거리에 있을 때 / 구급: 구급상자가 있고 체력이 깎였을 때 / 무기: 바꿀 무기가 있을 때
+   설정에서 "터치 버튼 모두 표시"를 켜면 늘 보임. 사용 버튼은 svScan이 따로 관리 */
+var PADV={},padT=0,melS=0;
+function padSet(id,on){if(PADV[id]!==on){PADV[id]=on;$(id).hidden=!on;if(on)PADV[id+'t']=performance.now()}}
+function padCd(id,on){var k=id+'c';if(PADV[k]!==on){PADV[k]=on;$(id).classList.toggle('cd',on)}}
+function padLab(id,t,al){var k=id+'l';if(PADV[k]!==t){PADV[k]=t;setL(id,t);$(id).setAttribute('aria-label',al)}}
+function padCtx(dt){
+  padT-=dt;if(padT>0)return;padT=.1;
+  if(!document.body.classList.contains('touch'))return;
+  var all=CFG.tba,w=CUR,q,b,near=0,n=0,fx,fz;
+  for(q=0;q<bots.length;q++){b=bots[q];if(b.die>0||Math.abs(b.y-P.y)>=2.6)continue;if(Math.hypot(b.x-P.x,b.z-P.z)<(melS>0?4.2:3.4)*(b.boss?1.6:1)){near=1;break}}
+  if(!near&&SV){fx=-Math.sin(P.yaw);fz=-Math.cos(P.yaw);b=barrelAt(P.x+fx*1.6,P.y+1.2,P.z+fz*1.6)||barrelAt(P.x+fx*2.4,P.y+1.2,P.z+fz*2.4);if(b&&b.kind===4)near=1}
+  melS=near?.6:Math.max(0,melS-.1); /* 거리 경계에서 깜빡이지 않게 조금 더 남겨 둠 */
+  padSet('rel',all||P.rel<=0&&P.am[w]<magOf(w)&&P.rs[w]>0);
+  padSet('grn',all||P.gr>0);padLab('grn',P.gr>0?'폭탄 '+P.gr:'폭탄','수류탄 투척, '+P.gr+'개 남음');
+  padSet('alt',all||(w===0?P.ac<=0:(w===1||w===2)&&P.am[w]>=2));padCd('alt',w===0&&P.ac>0);
+  padSet('mel',all||melS>0);padCd('dsh',P.dc>0);
+  if(SV){padSet('medb',all||INV.med>0&&P.hp<P.mhp);padLab('medb',INV.med>0?'구급 '+INV.med:'구급','구급상자 사용, '+INV.med+'개 남음');for(q=0;q<4;q++)if(INV.sl[q]>=0)n++;padSet('wpn',all||n>1)}
+  else padSet('wpn',true);
+}
 $('invx').addEventListener('click',invClose);
 cv.addEventListener('wheel',function(e){cycle(e.deltaY>0?1:-1)},{passive:true});
 if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');

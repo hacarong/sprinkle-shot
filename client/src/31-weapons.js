@@ -45,7 +45,7 @@ var WP=[
   tWood=tex(function(g){g.fillStyle='#b08a66';g.fillRect(0,0,128,128);for(var q=0;q<40;q++){g.strokeStyle='rgba(70,44,26,'+(.15+Math.random()*.3)+')';g.lineWidth=.5+Math.random();g.beginPath();var y=Math.random()*128;g.moveTo(0,y);g.bezierCurveTo(40,y+Math.random()*8-4,90,y+Math.random()*8-4,128,y+Math.random()*6-3);g.stroke()}grime(g,.1)}),
   tCloth=tex(function(g){var q;g.fillStyle='#ececec';g.fillRect(0,0,128,128);for(q=0;q<128;q+=2){g.fillStyle='rgba(0,0,0,'+(.015+Math.random()*.03)+')';g.fillRect(q,0,1,128);g.fillRect(0,q,128,1)}grime(g,.1)}),
   /* 렌즈: 접안(가운데는 비치고 가장자리는 어두운 유리와 조준선) · 창(반사와 원형 조준선) · 점 · 대물(코팅 유리) */
-  tOcu=tex(function(c){var r=c.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(120,150,170,.08)');r.addColorStop(.72,'rgba(40,60,80,.3)');r.addColorStop(.9,'rgba(8,10,14,.95)');r.addColorStop(1,'rgba(0,0,0,1)');c.fillStyle=r;c.beginPath();c.arc(64,64,64,0,7);c.fill();
+  tOcu=tex(function(c){var r=c.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(120,150,170,.05)');r.addColorStop(.78,'rgba(40,60,80,.14)');r.addColorStop(.93,'rgba(8,10,14,.92)');r.addColorStop(1,'rgba(0,0,0,1)');c.fillStyle=r;c.beginPath();c.arc(64,64,64,0,7);c.fill();
     c.strokeStyle='rgba(8,8,10,.92)';c.lineWidth=1.3;c.beginPath();c.moveTo(64,8);c.lineTo(64,54);c.moveTo(64,74);c.lineTo(64,120);c.moveTo(8,64);c.lineTo(54,64);c.moveTo(74,64);c.lineTo(120,64);c.stroke();
     c.fillStyle='rgba(255,70,50,.95)';c.beginPath();c.arc(64,64,1.5,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=7;c.beginPath();c.arc(64,64,47,3.6,4.5);c.stroke()}),
   tWin=tex(function(c){var r=c.createLinearGradient(0,0,128,128),q;r.addColorStop(0,'rgba(175,205,235,.26)');r.addColorStop(.5,'rgba(120,150,180,.05)');r.addColorStop(1,'rgba(175,205,235,.18)');c.fillStyle=r;c.fillRect(0,0,128,128);
@@ -62,7 +62,7 @@ var WP=[
        c:new T.MeshMatcapMaterial({matcap:mcM,map:tCloth,vertexColors:true}),
        e:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})},
   mOcu=new T.MeshBasicMaterial({map:tOcu,transparent:true,depthWrite:false}),mWin=new T.MeshBasicMaterial({map:tWin,transparent:true,depthWrite:false,side:T.DoubleSide}),
-  mDot=new T.MeshBasicMaterial({map:tDot,transparent:true,depthWrite:false}),mObj=new T.MeshBasicMaterial({map:tObj}),
+  mDot=new T.MeshBasicMaterial({map:tDot,transparent:true,depthWrite:false}),mObj=new T.MeshBasicMaterial({map:tObj}),mMask=new T.MeshBasicMaterial({colorWrite:false}),MSK=[],
   /* 색 */
   K1=0x656771,K2=0x4f515a,G1=0x9a9da8,ST=0xb9bcc6,ST2=0x74767f,FD=0xc4a97f,OL=0x8a9268,WD=0xffffff,BR=0xd2a852,RB=0x303034,AC=0xA68FBD,BLK=0x0b0b0e,CU=0xc08552,
   GLV=0xa39070,GLV2=0x45464d,SLV=0x66735a,SLV2=0x4a5442,TEAL=0x52cdb6,
@@ -97,7 +97,10 @@ var WP=[
   function CY(r1,r2,len,sg){var ge=new T.CylinderGeometry(r1,r2,len,lo(sg||20));ge.rotateX(Math.PI/2);return ge} /* 축이 총열 방향. r1 뒤, r2 앞 */
   function LA(pts,sg){var a=[],i;for(i=0;i<pts.length;i++)a.push(new T.Vector2(pts[i][0],pts[i][1]));var ge=new T.LatheGeometry(a,lo(sg||20));ge.rotateX(-Math.PI/2);return ge} /* [반지름, 앞쪽 거리] */
   function TR(r,t,sg){return new T.TorusGeometry(r,t,LOW?4:6,lo(sg||20))}
-  function lens(par,mat,r,x,y,f,back){if(LOW)return;var m=new T.Mesh(typeof r==='number'?new T.CircleGeometry(r,20):new T.PlaneGeometry(r[0],r[1]),mat);m.position.set(x,y,-f);if(back)m.rotation.y=Math.PI;par.add(m);return m}
+  /* 접안 렌즈에는 '깊이 가림막'을 함께 둠: 색은 그리지 않고 깊이만 써서, 조준할 때 렌즈 원 안쪽으로는 총의 다른 부분이 그려지지 않음.
+     통 안의 조절 뭉치나 앞쪽 테가 시야를 좁히지 않고 렌즈 전체로 너머가 보임. 조준할 때만 켬(80-view) */
+  function lens(par,mat,r,x,y,f,back){if(LOW)return;var ge=typeof r==='number'?new T.CircleGeometry(r,20):new T.PlaneGeometry(r[0],r[1]),m=new T.Mesh(ge,mat),k;m.position.set(x,y,-f);if(back)m.rotation.y=Math.PI;par.add(m);
+    if(mat===mOcu){k=new T.Mesh(ge,mMask);k.position.copy(m.position);k.renderOrder=-10;k.visible=false;k.userData.hand=1;par.add(k);MSK.push(k)}return m}
 
   /* ── 공통 부품 ───────────────────────────────────────── */
   function rail(y,f0,f1,w,col){w=w||.021;A(QB(w,LOW?.008:.004,f1-f0),'m',col||K2,0,y+(LOW?.004:.002),(f0+f1)/2);if(!LOW)for(var f=f0+.005;f<f1-.003;f+=.0101)A(QB(w+.0012,.0046,.0054),'m',col||K2,0,y+.0062,f)}
@@ -125,15 +128,16 @@ var WP=[
   function holo(y,f){A(BX(.03,.014,.052,.003),'m',K2,0,y+.007,f);A(BX(.005,.034,.03,.002),'m',K1,-.0165,y+.031,f+.006);A(BX(.005,.034,.03,.002),'m',K1,.0165,y+.031,f+.006);A(BX(.038,.005,.034,.002),'m',K1,0,y+.05,f+.006);
     A(BX(.024,.008,.022,.002),'m',K2,0,y+.018,f-.024);A(QB(.004,.004,.004),'e',AC,-.0135,y+.018,f-.03);lens(TG,mWin,[.028,.03],0,y+.031,f+.006);return y+.031}
   function rdot(y,f){A(BX(.022,.014,.032,.003),'m',K2,0,y+.007,f);A(LA([[.0165,0],[.0188,.004],[.0188,.052],[.0165,.056]],18),'m',K1,0,y+.031,f-.028);
-    A(CY(.005,.005,.012,8),'m',K2,.021,y+.035,f,0,1.5708);A(CY(.005,.005,.01,8),'m',K2,0,y+.052,f,1.5708);lens(TG,mDot,.0146,0,y+.031,f-.014);return y+.031}
+    A(CY(.005,.005,.01,8),'m',K2,.0245,y+.035,f,0,1.5708);A(CY(.005,.005,.008,8),'m',K2,0,y+.0545,f,1.5708);lens(TG,mDot,.0146,0,y+.031,f-.014);return y+.031}
   function scope(y,f,len,r,o){o=o||{};var rb=o.bell||r*1.5,ro=r*1.3,cy=y+Math.max(rb,ro)+.012,col=o.col||K1;
     A(LA([[ro*.94,0],[ro,.003],[ro,len*.15],[r,len*.19],[r,len*.74],[rb,len*.83],[rb,len-.003],[rb*.94,len]],20),'m',col,0,cy,f);
-    A(BX(r*2.5,r*2.4,.032,.004),'m',K2,0,cy,f+len*.46);A(CY(r*.78,r*.78,.016,12),'m',K2,0,cy+r*1.7,f+len*.46,1.5708);A(CY(r*.78,r*.78,.016,12),'m',K2,r*1.7,cy,f+len*.46,0,1.5708);
+    /* 조절 뭉치는 속이 빈 고리, 손잡이는 통 바깥에만 둠: 통 안을 가로지르는 면이 있으면 조준할 때 앞이 막힘 */
+    A(LA([[r,0],[r*1.34,.003],[r*1.34,.029],[r,.032]],16),'m',K2,0,cy,f+len*.46-.016);A(CY(r*.78,r*.78,.014,12),'m',K2,0,cy+r*1.34+.007,f+len*.46,1.5708);A(CY(r*.78,r*.78,.014,12),'m',K2,r*1.34+.007,cy,f+len*.46,0,1.5708);
     A(TR(ro+.001,.0028,16),'m',RB,0,cy,f+.006);
-    [len*.3,len*.63].forEach(function(t){A(BX(.02,cy-y,.014,.002),'m',K2,0,(cy+y)/2,f+t);A(TR(r+.002,.0036,16),'m',K2,0,cy,f+t)});
+    [len*.3,len*.63].forEach(function(t){A(BX(.02,cy-r-y+.001,.014,.002),'m',K2,0,y+(cy-r-y+.001)/2,f+t);A(TR(r+.002,.0036,16),'m',K2,0,cy,f+t)});
     lens(TG,mOcu,ro*.84,0,cy,f+.005);lens(TG,mObj,rb*.86,0,cy,f+len-.005,1);return cy}
-  function irons(y,fr,ff,h,yf){h=h||.028;yf=yf==null?y:yf;A(BX(.022,.012,.02,.003),'m',K2,0,y+.006,fr);A(BX(.004,h,.006,.001),'m',K2,-.008,y+h/2+.008,fr);A(BX(.004,h,.006,.001),'m',K2,.008,y+h/2+.008,fr);A(TR(.0056,.0022,12),'m',K2,0,y+h+.002,fr);
-    var ht=y+h+.002-yf;A(BX(.022,.012,.02,.003),'m',K2,0,yf+.006,ff);A(BX(.003,ht-.006,.004,.0006),'m',K2,0,yf+.006+(ht-.006)/2,ff);A(BX(.003,ht+.006,.014,.001),'m',K2,-.01,yf+(ht+.006)/2,ff);A(BX(.003,ht+.006,.014,.001),'m',K2,.01,yf+(ht+.006)/2,ff);
+  function irons(y,fr,ff,h,yf){h=h||.028;yf=yf==null?y:yf;A(BX(.022,.012,.02,.003),'m',K2,0,y+.006,fr);A(BX(.003,h-.008,.006,.001),'m',K2,-.0105,y+(h-.008)/2+.008,fr);A(BX(.003,h-.008,.006,.001),'m',K2,.0105,y+(h-.008)/2+.008,fr);A(TR(.0098,.0015,18),'m',K2,0,y+h+.002,fr);
+    var ht=y+h+.002-yf;A(BX(.022,.012,.02,.003),'m',K2,0,yf+.006,ff);A(BX(.003,ht-.006,.004,.0006),'m',K2,0,yf+.006+(ht-.006)/2,ff);A(BX(.002,ht+.004,.012,.0008),'m',K2,-.011,yf+(ht+.004)/2,ff);A(BX(.002,ht+.004,.012,.0008),'m',K2,.011,yf+(ht+.004)/2,ff);
     A(QB(.0022,.003,.002),'e',0x9effa8,0,y+h+.0015,ff-.003);return y+h+.002}
 
   /* ── 손과 팔 ─────────────────────────────────────────
@@ -177,7 +181,7 @@ var WP=[
   function magCurve(col,L,w){A(XP([[-.03,0],[.03,0],[.038,-L*.45,.054,-L],[-.006,-L-.008],[-.02,-L*.5,-.03,0]],w||.025,.003),'s',col||ST2);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.38,.012,-.16);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.7,.026,-.26)}
   function magBox(col,L,d,w){A(XP([[-d/2,0],[d/2,0],[d/2+L*.12,-L],[-d/2+L*.12,-L]],w||.026,.003),'m',col||K2);A(BX((w||.026)+.004,.008,d+.006,.002),'m',K1,0,-L,L*.12)}
   /* lm: 재장전 때 왼손이 탄창 쪽으로 옮겨 갈 거리 */
-  function reg(o){end();if(LOW){LOWG=g;return}o.g=g;o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
+  function reg(o){end();if(LOW){LOWG=g;return}o.g=g;if(MSK.length){o.msk=MSK;MSK=[]}o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
   function ng(){g=beg(new T.Group());return g}
   function LH(){lh=hgrp(g);beg(lh);return lh}
 

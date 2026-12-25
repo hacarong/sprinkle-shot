@@ -39,9 +39,9 @@ function start(){
   }
   var tk=SV?'ss_tut_inf':'ss_tut',seenT=false,tc=document.body.classList.contains('touch');try{seenT=!!localStorage.getItem(tk)}catch(e){}
   tipOn=!seenT;tipK=tk;tipI=-1;tipT=1.2;$('tip').textContent='';
-  TIPS=SV?(tc?['왼쪽 화면으로 이동, 오른쪽 화면으로 조준','적은 분대로 초소를 지킴. 총성을 들으면 가까운 분대부터 확인하러 옴','웅크림 버튼으로 낮은 엄폐물 뒤에 숨기. 발각 전 공격은 기습 피해','적은 엄폐하며 번갈아 사격. 화면 가장자리가 어두워지면 제압당하는 중','사용 버튼으로 줍기와 상호작용, 가방 버튼으로 무기와 모듈 정리','구역의 적을 모두 처치하면 출구 통로 개방']
+  TIPS=SV?(tc?['왼쪽 화면으로 이동, 오른쪽 화면으로 조준','적은 분대로 초소를 지킴. 총성을 들으면 가까운 분대부터 확인하러 옴','웅크림 버튼으로 낮은 엄폐물 뒤에 숨기. 발각 전 공격은 기습 피해','적은 엄폐하며 번갈아 사격. 화면 가장자리가 어두워지면 제압당하는 중','줍거나 열 수 있는 것 앞에서 사용 버튼 표시. 가방 버튼으로 무기와 모듈 정리','장전 · 폭탄 · 근접 · 구급 버튼은 쓸 수 있을 때만 표시','구역의 적을 모두 처치하면 출구 통로 개방']
       :['WASD 이동, 화면을 클릭해 마우스 조준','적은 분대로 초소를 지킴. 총성을 들으면 가까운 분대부터 확인하러 옴','C를 누르는 동안 웅크리기. 낮은 엄폐물에 가려지고 발각 전 공격은 기습 피해','적은 엄폐하며 번갈아 사격. 화면 가장자리가 어두워지면 제압당하는 중','E 줍기와 상호작용, I 가방, H 구급상자','구역의 적을 모두 처치하면 출구 통로 개방'])
-    :tc?['왼쪽 화면을 드래그해 이동','오른쪽 화면을 드래그해 조준','사격 버튼을 누른 채 드래그하면 조준 유지','장전 · 무기 · 조준 버튼은 이동 중에도 동작','점프로 낮은 상자에 오르고, 대시로 위험에서 이탈']
+    :tc?['왼쪽 화면을 드래그해 이동','오른쪽 화면을 드래그해 조준','사격 버튼을 누른 채 드래그하면 조준 유지','장전 · 폭탄 · 보조 · 근접 버튼은 쓸 수 있을 때만 표시','점프로 낮은 상자에 오르고, 대시로 위험에서 이탈']
     :['WASD로 이동, 화면을 클릭해 마우스 조준','좌클릭 사격 · 우클릭 정조준 · R 재장전','Space 점프 · 왼쪽 Shift 대시 · G 수류탄','X 보조 사격 · V 근접 공격 · 1~6 무기 교체','P 또는 Esc로 일시정지와 설정'];
   try{cv.focus()}catch(e){}
   if(!SV&&o.perk)openPick();else relock();
@@ -145,7 +145,7 @@ $('logc').addEventListener('click',function(){lsSet('ss_runs',[]);lsSet('ss_perk
 })();
 /* 설정 */
 /* 조작 버튼 크기: 설정값에 화면 높이에 따른 자동 축소를 곱함. 낮은 화면에서 버튼 묶음이 HUD를 덮지 않게 함 */
-function setBs(){var w=innerWidth,h=innerHeight,a=document.body.classList.contains('touch')?Math.max(.7,Math.min(1,w>h?(h-150)/252:(h-410)/357)):1;document.documentElement.style.setProperty('--bs',CFG.bsz*a)}
+function setBs(){var w=innerWidth,h=innerHeight,a=document.body.classList.contains('touch')?Math.max(.7,Math.min(1,w>h?(h-150)/240:(h-410)/352)):1;document.documentElement.style.setProperty('--bs',CFG.bsz*a)}
 addEventListener('resize',setBs);
 /* 터치 기기는 게임을 시작할 때 전체 화면으로 전환: 주소창만큼 줄어든 높이를 되찾음. 실패해도 그대로 진행 */
 function goFull(){
@@ -163,7 +163,7 @@ function applyCfg(){
   function bind(id,key,num){var e=$(id);if(e.type==='checkbox')e.checked=CFG[key];else e.value=CFG[key];
     e.addEventListener(e.type==='range'?'input':'change',function(){CFG[key]=e.type==='checkbox'?e.checked:num?+e.value:e.value;saveCfg();applyCfg();out()})}
   function out(){$('sensv').textContent=CFG.sens.toFixed(1)+'배';$('volv').textContent=Math.round(CFG.vol*100)+'%';$('bszv').textContent=Math.round(CFG.bsz*100)+'%';$('shkv').textContent=Math.round(CFG.shk*100)+'%';$('flsv').textContent=Math.round(CFG.fls*100)+'%'}
-  bind('sens','sens',1);bind('vol','vol',1);bind('cap','cap',1);bind('diff','diff',1);bind('fpsc','fps');bind('dync','dyn');bind('minic','mini');bind('bsz','bsz',1);bind('autoc','auto');bind('fsc','fs');bind('shk','shk',1);bind('fls','fls',1);bind('hl','hl',1);bind('pname','name');$('pname').addEventListener('change',function(){$('nname').value=CFG.name});out();applyCfg();
+  bind('sens','sens',1);bind('vol','vol',1);bind('cap','cap',1);bind('diff','diff',1);bind('fpsc','fps');bind('dync','dyn');bind('minic','mini');bind('bsz','bsz',1);bind('autoc','auto');bind('fsc','fs');bind('tbac','tba');bind('shk','shk',1);bind('fls','fls',1);bind('hl','hl',1);bind('pname','name');$('pname').addEventListener('change',function(){$('nname').value=CFG.name});out();applyCfg();
 })();
 function setShd(v){SHD=v;sun.castShadow=v;var b=$('shd');b.setAttribute('aria-pressed',v);b.textContent=v?'그림자 켬':'그림자 끔';try{localStorage.setItem('botarena3d_shadow',v?'1':'0')}catch(e){}}
 $('shd').addEventListener('click',function(){setShd(!SHD)});setShd(SHD);
@@ -212,7 +212,7 @@ function frame(t){
     while(acc>=STEP-1e-6&&n<6&&state==='play'){savePrev();slo=bulletT>0?.3:1;if(bulletT>0)bulletT-=STEP;update(STEP*slo);acc-=STEP;n++}
     if(n===6&&acc>STEP)acc=0; /* 10fps 미만에서는 게임 시간을 늦춤 */
     ALPHA=Math.max(0,Math.min(1,acc/STEP));
-    if(state==='play')hud();
+    if(state==='play'){hud();padCtx(dt)}
   }
   netFrame(dt);ambTick(dt);
   if(state!=='pause'&&state!=='pick'&&state!=='inv')fx(dt*(bulletT>0?.3:1));

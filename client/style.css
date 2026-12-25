@@ -150,18 +150,35 @@ body[data-sv="1"].touch .tb.sv{display:flex}
   .touch #use{left:calc(216px + (100vw - 560px)/2);top:calc(50% + 20px);max-width:calc(100vw - 560px)}
   .touch #note{left:216px;right:344px;top:calc(50% + 62px);max-width:calc(100vw - 560px);white-space:normal;border-radius:14px}
 }
+/* 조작 패드. 버튼마다 자리가 고정이라 상황 버튼(.cx)이 나타나고 사라져도 다른 버튼은 움직이지 않음.
+   가로: 아래 두 줄(64px) + 윗줄의 작은 상황 버튼(56px), 높이 236px. 세로: 세 열, 높이 348px. 이 높이로 자동 축소 비율을 계산(90-flow.js setBs) */
 #pad{position:fixed;right:0;bottom:0;width:0;height:0;transform:scale(var(--bs,1));transform-origin:100% 100%}
 #pad .tb{position:absolute;width:64px;height:64px;font-size:13px}
+#pad .tb.cx{width:56px;height:56px}
+#pad #rel{width:64px;height:64px}
+#pad .tb.cx:not([hidden]){animation:tbin .16s ease-out}
+#pad .tb.cd{opacity:.45}
 #pad #fire{right:24px;bottom:32px;width:92px;height:92px}
 #fire .ic{width:30px;height:30px}#fire .tl{font-size:13px}
-#rel{right:132px;bottom:32px}#jmp{right:208px;bottom:32px}#medb{right:284px;bottom:32px}#crb{right:360px;bottom:32px}
-#aim{right:38px;bottom:140px}#wpn{right:132px;bottom:108px}#dsh{right:208px;bottom:108px}
-#grn{right:190px;bottom:184px}#alt{right:266px;bottom:184px}#mel{right:284px;bottom:108px}
-#pad #useb{right:114px;bottom:184px;border-color:var(--inf);border-width:2.5px}
+#aim{right:38px;bottom:140px}
+#jmp{right:132px;bottom:32px}#dsh{right:208px;bottom:32px}
+#rel{right:132px;bottom:108px}#wpn{right:208px;bottom:108px}
+#grn{right:288px;bottom:36px}#alt{right:288px;bottom:112px}
+#mel{right:116px;bottom:180px}
+#pad #mel{border-color:var(--arc);border-width:2.5px}
+#pad #useb{right:180px;bottom:180px;border-color:var(--inf);border-width:2.5px}
+body[data-sv="1"] #crb{right:284px;bottom:32px}
+body[data-sv="1"] #grn{right:288px;bottom:112px}
+body[data-sv="1"] #medb{right:364px;bottom:36px}
+body[data-sv="1"] #alt{right:244px;bottom:180px}
 @media (orientation:portrait){
-  #aim{right:38px;bottom:140px}#wpn{right:38px;bottom:216px}#alt{right:38px;bottom:292px}
-  #rel{right:132px;bottom:32px}#jmp{right:132px;bottom:108px}#dsh{right:132px;bottom:184px}#grn{right:132px;bottom:260px}
-  #mel{right:226px;bottom:32px}#medb{right:226px;bottom:108px}#pad #useb{right:226px;bottom:184px}#crb{right:226px;bottom:260px}
+  /* 첫 열: 사격 · 조준 · 장전 · 보조, 둘째 열: 늘 보이는 버튼, 셋째 열: 상황 버튼.
+     둘째 · 셋째 열은 56px 네 줄(높이 286px)이라 조준점 아래의 상호작용 안내와 겹치지 않음 */
+  #pad .tb{width:56px;height:56px}
+  #pad #fire{width:92px;height:92px}#pad #aim,#pad #rel{width:64px;height:64px}
+  #rel{right:38px;bottom:216px}#alt,body[data-sv="1"] #alt{right:42px;bottom:292px}
+  #jmp{right:128px;bottom:32px}#dsh{right:128px;bottom:98px}#wpn{right:128px;bottom:164px}body[data-sv="1"] #crb{right:128px;bottom:230px}
+  #mel{right:194px;bottom:32px}#grn,body[data-sv="1"] #grn{right:194px;bottom:98px}body[data-sv="1"] #medb{right:194px;bottom:164px}#pad #useb{right:194px;bottom:230px}
 }
 .touch #slots{left:16px;bottom:16px;transform:none}
 .touch #slots .sn{display:none}.touch #slots>span{padding:5px 8px 5px 5px}
@@ -387,6 +404,7 @@ h1{font-size:clamp(52px,9.5vw,112px);font-weight:900;letter-spacing:-.065em;line
 @keyframes fade{from{opacity:0}}
 @keyframes slidein{from{opacity:0;transform:translateX(-22px)}}
 @keyframes pop{from{transform:scale(.7)}}
+@keyframes tbin{from{opacity:0;transform:scale(.6)}}
 @keyframes growy{from{transform:scaleY(.2)}}
 @keyframes deal{from{opacity:0;transform:translateY(28px) rotateX(24deg) scale(.96)}}
 @keyframes cardin{from{opacity:0;transform:translateY(14px) scale(.97)}}
