@@ -53,9 +53,9 @@ function secMake(n,seed,thk,taken){
   if(Rh()<.5)rest.push(rest[Rh()*3|0]);
   def=genSector({types:th.types,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.45,rnd:R});
   def.name='섹터 '+n+' · '+th.n;def.skin=th.skin;def.roof=!!th.roof;def.roofTint=th.tint;def.lamp=th.lamp;def.lampN=th.lampN;
-  q=obPlan(n,def,Rh);SEC={n:n,seed:seed,thk:k,def:def,s:[null],cur:0,hid:{},trv:(n-1)%3,vis:null,ch:[],vt:0,rm:{},ob:q,pw:0};
+  q=obPlan(n,def,Rh);hazPlan(n,def,svRng(seed+3),k);SEC={n:n,seed:seed,thk:k,def:def,s:[null],cur:0,hid:{},trv:(n-1)%3,vis:null,ch:[],vt:0,rm:{},ob:q,pw:0};
   for(q=0;q<def.stages.length;q++)SEC.s.push({st:0});for(q=0;q<def.rooms.length;q++)SEC.rm[def.rooms[q].id]=def.rooms[q];
-  Z.th=th;Z.def=null;Z.sid=0;Z.kind='fight';Z.d=(n-1)*6;Z.clear=1;Z.out=-1;Z.sw=0;Z.t=0;Z.alive=0;Z.pk=0;Z.inT=.6;Z.swU=0;Z.slotG=0;Z.lk=0;Z.re=0;
+  Z.th=th;Z.def=null;Z.sid=0;Z.kind='fight';Z.d=(n-1)*6;Z.clear=1;Z.out=-1;Z.sw=0;Z.t=0;Z.alive=0;Z.pk=0;Z.inT=.6;Z.swU=0;Z.slotG=0;Z.lk=0;Z.re=0;Z.mut='';
   loadMap(def);buildWorld();secChunk();svBuild(def);secStock(taken);secVis();
 }
 function secDepth(st){var s=st?SEC.def.stages[st-1]:null;return (SEC.n-1)*6+(s?s.col+1:3)}
@@ -106,7 +106,7 @@ function secCull(){
 /* 구역 활성화: 적을 배치하고 문을 연다. g는 다가간 문(없으면 구역의 기본 입구), c는 문이 아닌 진입 칸(지름길) */
 function secEnter(id,g,c){
   var s=SEC.def.stages[id-1];SEC.cur=id;SEC.s[id].st=2;
-  Z.d=(SEC.n-1)*6+s.col+1;Z.kind=s.kind;Z.sid=id;Z.clear=0;Z.t=0;Z.alive=0;Z.pk=0;Z.swU=0;Z.slotG=0;Z.lk=0;Z.re=0;
+  Z.d=(SEC.n-1)*6+s.col+1;Z.kind=s.kind;Z.sid=id;Z.clear=0;Z.t=0;Z.alive=0;Z.pk=0;Z.swU=0;Z.slotG=0;Z.lk=0;Z.re=0;Z.mut=s.mut||'';
   Z.def={spawn:s.spawn,center:s.center,start:c||(g?[g.cx,g.cz]:s.start),nmod:s.nmod,st:s};
   zonePopulate();if(g){g.tg=1;sGate(g.x,g.z,1)}
   if(Z.d>(ST.zone||0))ST.zone=Z.d;hudC='';mmB=null;
@@ -167,7 +167,7 @@ function svResume(s){
   w=INV.sl.indexOf(s.cw)>=0?s.cw:INV.sl.filter(function(x){return x>=0})[0];showGun(w);nextW=w;
   /* 섹터 상태 되살리기 */
   cl=s.cl.filter(function(id){return id===(id|0)&&id>=1&&id<SEC.s.length});secMark(cl);
-  if(Array.isArray(s.used))s.used.forEach(function(i){o=svObjs[i];if(o&&SVU[o.k]){o.used=1;if(o.lid)o.lid.rotation.x=-1.9;if(o.cr){o.cr.visible=false;o.rg.visible=false}}});obRestore({d:s.ob===1});
+  if(Array.isArray(s.used))s.used.forEach(function(i){o=svObjs[i];if(o&&(o.k==='trap'||o.k==='evt')){o.used=1;hazRestore(o)}else if(o&&SVU[o.k]){o.used=1;if(o.lid)o.lid.rotation.x=-1.9;if(o.cr){o.cr.visible=false;o.rg.visible=false}}});obRestore({d:s.ob===1});
   for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.k==='hid'&&taken[o.room])svReveal(o,1)}
   s0=cl.indexOf(s.cur)>=0?s.cur:cl.length?cl[cl.length-1]:0;
   if(s0){o=SEC.def.stages[s0-1];secAt(s0,o.center[0],o.center[1])}else{secEnter(1,null);Z.inT=1.4}
@@ -207,6 +207,8 @@ function svBuild(def){
     else if(d.k==='hid'){g.position.set((d.x+1)*CS,0,(d.z+.5)*CS);ob.x=(d.x+1)*CS;hidBuild(d,ob,g)}
     else if(d.k==='vent'){o=new T.Mesh(GEO.vnt||(GEO.vnt=new T.CylinderGeometry(.7,.76,.08,12)),mdk);o.position.y=.04;g.add(o);for(q=-2;q<3;q++)box(1,.03,.08,LM(0x16181c),0,.09,q*.2,g);ob.on=0}
     else if(OBU[d.k])obBuild(d,ob,g,x,z);
+    else if(d.k==='trap')trapBuild(d,ob,g,x,z);
+    else if(d.k==='evt')evtBuild(d,ob,g,x,z);
     else if(d.k==='pod'||d.k==='sentry'||d.k==='cache'||d.k==='mine'){ob.g=null;svObjs.push(ob);return}
     WG.add(g);svObjs.push(ob)});
 }
@@ -223,12 +225,13 @@ function zonePopulate(){
       v=Math.min(v,12)+Math.min(m,8)*1.5-(v<6?20:0)+Math.random()*2;if(v>bs){bs=v;best=c}}return best}
   flow({x:(def.start[0]+.5)*CS,z:(def.start[1]+.5)*CS,y:0},fd);
   if(kind==='fight')n=Math.min(d>=31?20:d>=19?18:16,4+Math.round(d*.8)+(Math.random()*3|0)+(def.nmod-1)*2);
+  if(Z.mut==='swarm'&&kind!=='boss')n=Math.min(22,Math.round(Math.max(n,4+Math.round(d*.4))*1.4));
   else if(kind==='elite')n=4+Math.round(d*.4);
   else if(kind==='boss'){tp=SVB[((d/6|0)-1)%3];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;if(bossB.fly&&ZC)bossB.y=Math.min(bossB.y,4.2);sRoar();n=tp==='bastion'?3:tp==='phantom'?2:0}
   while(n>0){sz=Math.min(n,2+(Math.random()*3|0));c=anchor();if(!c)break;anc.push(c);s=sqNew((c[0]+.5)*CS,(c[1]+.5)*CS);
     near=sp0.filter(function(o){return Math.abs(o[0]-c[0])+Math.abs(o[1]-c[1])<=2&&Math.abs(fd[(o[1]*MW+o[0])*2]-fd[(c[1]*MW+c[0])*2])<=3});
     for(q=0;q<sz;q++){tp=q===0?'rifle':svPickT(d,cnt);if(tp==='lead'&&sz<3)tp='rifle';cnt[tp]=(cnt[tp]||0)+1;
-      el=kind==='elite'?q<Math.ceil(sz*.5):d>=4&&Math.random()<(d>=25?.16:d>=13?.11:.07);k=near[Math.random()*near.length|0]||c;
+      el=kind==='elite'?q<Math.ceil(sz*.5):Z.mut==='elite'?Math.random()<.4:d>=4&&Math.random()<(d>=25?.16:d>=13?.11:.07);k=near[Math.random()*near.length|0]||c;
       if(tp==='k9')for(j=0;j<2;j++)sqJoin(s,put(tp,k,0));else sqJoin(s,put(tp,k,el&&tp!=='scout'))}
     n-=sz}
   if(kind==='elite'&&d>=3&&SQ.length)sqJoin(SQ[0],put('jugg',anc[0],0));
@@ -243,7 +246,7 @@ function zonePopulate(){
     if(o.k==='pod'){b=addBot('pod',[o.cx,o.cz,0],hm);b.x=o.x;b.z=o.z}
     else if(o.k==='sentry'){b=put('sentry',[o.cx,o.cz,0],0);b.x=o.x;b.z=o.z;b.idle=1;b.sp*=.86}
     else if(o.k==='mine'){b=addBot('mine',[o.cx,o.cz,0],1);b.x=o.x;b.z=o.z}});
-  ZSP=0;hudC='';say('구역 '+d+(kind==='fight'?'':' · '+ZKN[kind]));
+  ZSP=0;hudC='';say('구역 '+d+(kind==='fight'?'':' · '+ZKN[kind]));mutPopulate();
   if(kind==='boss')note(BT[bossB.tp].n+' 출현');
 }
 /* 상점 진열: 구역마다 무기 2 · 소모품 */
@@ -409,7 +412,7 @@ function svClearZone(){
   INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg)P.gr=Math.max(P.gr,Math.min(5+PK.grx,P.gr+MV.frg));sClear();say('구역 확보');
   note('구역 확보 · 고철 +'+(5+Z.d)+(Z.kind==='boss'?' · '+TRV[SEC.trv]+' 개방':''));
   if(Z.kind==='elite'){q=svRollW(Math.random()<.5?3:2);svLoot('wp',(c[0]+.5)*CS,0,(c[1]+.5)*CS,{wi:q,kit:Math.random()<.5?kitRand(q,1):null});svLoot('kitA',(c[0]+.5)*CS,0,(c[1]+.5)*CS-1.1);svLoot('key',(c[0]+.5)*CS+1,0,(c[1]+.5)*CS+.6);svLoot('chip',(c[0]+.5)*CS-1,0,(c[1]+.5)*CS+.8)}
-  if(Z.kind==='boss')Z.pk=2.2;hudC='';mmB=null;svSave();
+  mutReward(c);if(Z.kind==='boss')Z.pk=2.2;hudC='';mmB=null;svSave();
 }
 function svTick(dt){
   var q,g,o,l,d,ex,gx,def=SEC.def,al=0,b,r,s;Z.t+=dt;if(zNoiseT>0)zNoiseT-=dt;tacDirector(dt);
@@ -460,9 +463,11 @@ function svTick(dt){
     /* 지름길 끝의 가림: 건너편 구역에 들어갈 수 있을 때만 부서짐 */
     else if(o.run>0)obRun(o,dt);
     else if(o.k==='hid'){if(!o.cut)hidTick(o,dt);else if(!o.used){o.cov.hp=SEC.s[o.st].st>=2||SEC.s[o.st].st===1&&Z.clear?Math.min(o.cov.hp,150):1e9;o.hl.visible=MV.scan>0&&Math.abs(P.x-o.x)<MV.scan&&Math.abs(P.z-o.z)<MV.scan}}}
+    else if(o.k==='trap'){if(SEC.s[o.st].st>=2&&trapTick(o,dt))return}
+    else if(o.k==='evt'&&!o.used){o.cr.rotation.y=tNow*1.6;o.cr.position.y=1.8+Math.sin(tNow*2.2)*.08}
 }
 /* 숨은 방의 가림이 부서지거나 열림 */
-function svBreak(c){if(c.dead)return;c.dead=1;svReveal(c.obj,0)}
+function svBreak(c){if(c.dead)return;if(c.obj&&c.obj.k==='trap'){trapBreak(c.obj);return}c.dead=1;svReveal(c.obj,0)}
 function svReveal(o,quiet){
   if(o.used)return;o.used=1;SEC.hid[o.room]=1;mmB=null;var rm=SEC.rm[o.room];hidOpen(o,quiet);if(rm&&rm.kind==='h_map')SEC.all=1;if(quiet)return;
   note('숨겨진 방 발견'+(rm?' · '+ZKN[rm.kind]:''));ST.bonus+=5;if(SHD)renderer.shadowMap.needsUpdate=true;
@@ -490,7 +495,7 @@ function zoneSwap(){
 /* ---------- 조명 ---------- */
 function arcLight(){scene.fog.color.setHex(BG);scene.background.setHex(BG);scene.fog.near=22;scene.fog.far=104;hemi.intensity=.7;sun.intensity=.82;rim.intensity=.32;torch.intensity=0;dome.visible=clouds.visible=true}
 function svLight(dt){
-  var L=Z.th.L,k=Math.min(1,dt*1.6);svFc.setHex(L[0]);scene.fog.color.lerp(svFc,k);scene.background.copy(scene.fog.color);
+  var L=Z.mut==='dark'&&!Z.clear?ZTH.dark.L:Z.th.L,k=Math.min(1,dt*1.6); /* 변이 '정전': 확보할 때까지 정전 구역의 조명 */svFc.setHex(L[0]);scene.fog.color.lerp(svFc,k);scene.background.copy(scene.fog.color);
   scene.fog.near+=(L[1]-scene.fog.near)*k;scene.fog.far+=(L[2]-scene.fog.far)*k;hemi.intensity+=(L[3]*(SEC&&SEC.pw?1.18:1)-hemi.intensity)*k;sun.intensity+=(L[4]-sun.intensity)*k;
   rim.intensity+=(L[4]*.4-rim.intensity)*k;torch.intensity+=(L[5]-torch.intensity)*k;dome.visible=clouds.visible=!MDEF.roof;
   var cp=Math.cos(P.pitch);torch.position.copy(cam.position);torch.target.position.set(cam.position.x-Math.sin(P.yaw)*cp*8,cam.position.y+Math.sin(P.pitch)*8,cam.position.z-Math.cos(P.yaw)*cp*8);torch.target.updateMatrixWorld();
@@ -507,6 +512,6 @@ function svHud(){
   var q,w,e,t,a;setL('medb','구급 '+INV.med);
   for(q=0;q<NSL;q++){w=INV.sl[q];t='<kbd>'+(q+1)+'</kbd>'+(w<0?'<span class="sn">'+SLS[q]+'</span>':ic('w-'+WIC[w])+'<span class="sn">'+WP[w].n+'</span>'+(WP[w].melee?'':'<b>'+P.am[w]+'</b>'));
     if(_sv['sl'+q]!==t){_sv['sl'+q]=t;$('sl'+q).innerHTML=t}e=w>=0&&w===CUR?'on':w<0?'em':'';if(_sv['sc'+q]!==e){_sv['sc'+q]=e;$('sl'+q).className=e}}
-  t=Z.kind==='boss'&&!Z.clear?ic('boss')+'보스 격파':Z.clear?ic('door')+(Z.sw?'섹터 이동 중':Z.kind==='boss'?TRV[SEC.trv]+' 개방 · 동쪽':'구역 확보 · 다음 문으로'):ic('fight')+'남은 적 '+Z.alive;if(SEC.ob&&!SEC.ob.done)t+='<span class="ob">'+ic('obj')+obShort()+'</span>';if(_sv.wtm!==t){_sv.wtm=t;$('wtm').innerHTML=t}st('wtm','display','flex');
+  t=Z.kind==='boss'&&!Z.clear?ic('boss')+'보스 격파':Z.clear?ic('door')+(Z.sw?'섹터 이동 중':Z.kind==='boss'?TRV[SEC.trv]+' 개방 · 동쪽':'구역 확보 · 다음 문으로'):ic('fight')+'남은 적 '+Z.alive;if(Z.mut&&!Z.clear)t+='<span class="mu">'+MUT[Z.mut][0]+'</span>';if(SEC.ob&&!SEC.ob.done)t+='<span class="ob">'+ic('obj')+obShort()+'</span>';if(_sv.wtm!==t){_sv.wtm=t;$('wtm').innerHTML=t}st('wtm','display','flex');
   a=MARK>0?3:AL;if(_sv.alv!==a){_sv.alv=a;$('ali').innerHTML=ic(ALN[a][0]);$('alt2').textContent=ALN[a][1];$('alr').className='hs al a'+a}
 }

@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #tip:empty{display:none}
 #wtm{position:fixed;left:50%;top:74px;transform:translateX(-50%);align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(27,26,30,.6);color:var(--hi);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;display:none}
 #wtm .ic{width:15px;height:15px}
+#wtm .mu{margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(185,140,245,.25);color:#d9c4ff}
 #wtm .ob{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:10px;border-left:1px solid rgba(238,236,233,.3);color:#f0cc55}
 /* 섹터 지도 단추: 미니맵 오른쪽 위 모서리 */
 #mapb{position:fixed;left:104px;top:132px;width:44px;height:44px;display:none;align-items:center;justify-content:center;border:0;border-radius:8px;background:rgba(27,26,30,.72);color:var(--hi);cursor:pointer}
