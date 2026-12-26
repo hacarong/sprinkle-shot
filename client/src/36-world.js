@@ -34,7 +34,14 @@ tBurlap=tex(function(g){g.fillStyle='#b09c7c';g.fillRect(0,0,128,128);
   for(var q=0;q<64;q++){g.fillStyle=q%2?'rgba(255,255,255,.07)':'rgba(0,0,0,.09)';g.fillRect(0,q*2,128,1);g.fillRect(q*2,0,1,128)}grime(g,0.31);
   g.strokeStyle='rgba(70,56,40,.6)';g.lineWidth=1.2;g.beginPath();g.moveTo(0,64);g.lineTo(128,64);g.stroke()},2,2),
 mCrate=WMT(tCrate,0x141414,8,.04),mCont=WMT(tCont,0x2a2a2a,24,.03),mBarrel=WMT(tBarrel,0x2a2a2a,30,.02),mBag=WMT(tBurlap,0x080808,4,.03),mJersey=WMT(tConc,0x141414,8,.04),
-gBr=new T.CylinderGeometry(.4,.4,1.15,18),gRing=new T.CylinderGeometry(.42,.42,.05,18),gTop=new T.CylinderGeometry(.34,.34,.02,18),gBag=new T.SphereGeometry(.5,12,8);
+gBr=new T.CylinderGeometry(.4,.4,1.15,18),gRing=new T.CylinderGeometry(.42,.42,.05,18),gTop=new T.CylinderGeometry(.34,.34,.02,18),gBag=new T.SphereGeometry(.5,9,5);
+/* 여러 지오메트리를 자리만 옮겨 하나로 합침(위치 · 법선). 한 재질로 그리는 작은 부속을 그리기 호출 한 번으로 줄임 */
+function gCat(parts){
+  var P=[],N=[],q,g,a,n,i,p,o=new T.BufferGeometry();
+  for(q=0;q<parts.length;q++){p=parts[q];g=p[0].index?p[0].toNonIndexed():p[0];a=g.attributes.position.array;n=g.attributes.normal.array;
+    for(i=0;i<a.length;i+=3){P.push(a[i]+p[1],a[i+1]+p[2],a[i+2]+p[3]);N.push(n[i],n[i+1],n[i+2])}}
+  o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));return o;
+}
 function buildWorld(){
   var q,o,k;
   if(WG){scene.remove(WG);for(q=0;q<WOWN.length;q++){o=WOWN[q];if(o.isInstancedMesh){if(o.dispose)o.dispose()}else if(o.geometry)o.geometry.dispose();if(o.userData.dm){if(o.material.map&&o.userData.dm>1)o.material.map.dispose();o.material.dispose()}}}
@@ -92,19 +99,22 @@ function buildWorld(){
   /* 엄폐물 */
   var nb=0,bi=0,qt=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(.64,.34,.5),up=new T.Vector3(0,1,0),jer=sk.crate===1,mC=jer?mCont:mCrate,r,y;
   COV.forEach(function(c){if(c.kind===1&&!jer)nb+=18});
-  var bags=nb?own(sh(new T.InstancedMesh(gBag,mBag,nb),true,true)):null;
+  var bags=nb?own(sh(new T.InstancedMesh(gBag,mBag,nb),true,true)):null,nc=0,nl=0,ci=0,li=0,sc2=new T.Vector3(),q0=new T.Quaternion(),crB=null,crL=null;
+  COV.forEach(function(c){if(c.kind===0){nl++;for(var y2=0;y2<c.h-.1;y2+=1.2)nc++}});
+  var nj=0,ji=0,jrs=null;if(jer){COV.forEach(function(c){if(c.kind===1)nj+=2});if(nj)jrs=own(sh(new T.InstancedMesh(GEO.jrs||(GEO.jrs=new T.BoxGeometry(1,1,1)),mJersey,nj),true,true))}
+  if(nc){crB=own(sh(new T.InstancedMesh(GEO.crB||(GEO.crB=cbox(1,1.2,1)),mC,nc),true,true));crL=own(new T.InstancedMesh(GEO.crL||(GEO.crL=new T.BoxGeometry(1,.05,1)),LM(jer?0x3d4f45:0x5c4e43),nl))}
   COV.forEach(function(c){var w=c.x1-c.x0,d=c.z1-c.z0,mx=(c.x0+c.x1)/2,mz=(c.z0+c.z1)/2;
     if(c.kind===1&&jer){ /* 콘크리트 방벽 */
-      o=sh(box(w,.9,d+.1,mJersey,mx,c.b+.45,mz,WG),true,true);o=sh(box(w>d?w:w*.5,.34,w>d?d*.5:d,mJersey,mx,c.b+1.03,mz,WG),true,true)}
+      jrs.setMatrixAt(ji++,m4.compose(ps.set(mx,c.b+.45,mz),q0,sc2.set(w,.9,d+.1)));jrs.setMatrixAt(ji++,m4.compose(ps.set(mx,c.b+1.03,mz),q0,sc2.set(w>d?w:w*.5,.34,w>d?d*.5:d)))}
     else if(c.kind===1){var lx=w>d;qt.setFromAxisAngle(up,lx?0:Math.PI/2);
       for(r=0;r<4;r++){var cn=r%2?4:5;for(k=0;k<cn;k++){var t=(k-(cn-1)/2)*.54;ps.set(mx+(lx?t:0),c.b+.16+r*.29,mz+(lx?0:t));bags.setMatrixAt(bi++,m4.compose(ps,qt,sc))}}
       for(;bi%18;)bags.setMatrixAt(bi++,m4.makeScale(0,0,0))}
     else if(c.kind===2){var bg=new T.Group();bg.position.set(mx,c.b,mz);o=sh(new T.Mesh(gBr,mBarrel),true,true);o.position.y=.575;o.rotation.y=mx*3+mz;bg.add(o);
-      for(k=0;k<3;k++){r=new T.Mesh(gRing,LM(0x2e2c30));r.position.y=.12+k*.46;bg.add(r)}
-      r=new T.Mesh(gTop,LM(0x2e2c30));r.position.y=1.16;bg.add(r);box(.08,.03,.08,LM(0x2e2c30),.2,1.18,0,bg);
+      bg.add(new T.Mesh(GEO.brT||(GEO.brT=gCat([[gRing,0,.12,0],[gRing,0,.58,0],[gRing,0,1.04,0],[gTop,0,1.16,0],[new T.BoxGeometry(.08,.03,.08),.2,1.18,0]])),LM(0x2e2c30)));
       WG.add(bg);c.g=bg;c.hp=50;c.dead=0;c.fz=0}
-    else if(c.kind===0){for(y=0;y<c.h-.1;y+=1.2){o=sh(box(w,1.2,d,mC,mx,c.b+y+.6,mz,WG),true,true);o.rotation.y=((mx*7+mz*3+y|0)%4)*Math.PI/2}
-      box(w+.05,.05,d+.05,LM(jer?0x3d4f45:0x5c4e43),mx,c.b+c.h+.025,mz,WG)}
+    else if(c.kind===0){ /* 상자 더미: 부서지지 않으므로 인스턴싱(칸 수만큼 그리기 호출이 늘지 않음) */
+      for(y=0;y<c.h-.1;y+=1.2){qt.setFromAxisAngle(up,((mx*7+mz*3+y|0)%4)*Math.PI/2);crB.setMatrixAt(ci++,m4.compose(ps.set(mx,c.b+y+.6,mz),qt,sc2.set(w,1,d)))}
+      crL.setMatrixAt(li++,m4.compose(ps.set(mx,c.b+c.h+.025,mz),q0,sc2.set(w+.05,1,d+.05)))}
   });
   /* 벽등: 기구 · 전구 · 발광점 · 바닥 빛 웅덩이 (인스턴싱) */
   var LP=[],lcol=MDEF.lamp||0xffc488,lmod=MDEF.lampN||8,v1b=new T.Vector3(),qf=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0)),one=new T.Vector3(1,1,1);

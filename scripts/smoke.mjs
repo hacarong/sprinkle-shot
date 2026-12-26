@@ -69,6 +69,7 @@ async function open(browser, { w, h, touch = false, ls = {} }) {
 }
 const sleep = (page, ms) => page.waitForTimeout(ms);
 const GOD = 'P.mhp=1e6;P.hp=1e6;';
+const KILL = "(function(){for(var q=bots.length-1;q>=0;q--){var b=bots[q];if(b.die<=0){b.im=0;b.inv=0;KW='스모크 테스트';dmgBot(b,1e7,b.x,b.y+1,b.z,false,1,true)}}})()";
 
 async function blitz(browser) {
   head('블리츠 (데스크톱, 고품질 · 그림자 켬)');
@@ -142,22 +143,38 @@ async function deep(browser) {
   await until("state==='play'");
   ok(true, '가방 열고 닫기');
 
-  // 다음 구역으로 이동 → 저장
-  await ev(`(function(){${GOD}svWipe();SQ=[];Z.clear=1;Z.out=0;var ex=Z.def.exits[0];P.x=ex.x*CS;P.z=ex.z*CS;zoneSwap()})()`);
-  await until('Z.d===2');
+  // 1구역 확보 → 저장 → 북쪽 길의 문으로 다가가면 2구역이 열림
+  await ev(KILL);
+  await until('Z.clear===1');
   const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ss_save_inf') || 'null'));
-  ok(sv && sv.d === 2 && sv.inv.mods.length === 1, '2구역 진입, 진행 저장');
+  ok(sv && sv.v === 2 && sv.cl.join() === '1' && sv.inv.mods.length === 1, '1구역 확보, 진행 저장');
+  ok((await ev("SEC.s.slice(1).map(function(x){return x.st}).join('')")) === '31010000', '갈림길 두 곳이 열림');
+  await ev("(function(){var g=svGates.filter(function(x){return x.id==='lnk'})[0];P.x=g.x-4;P.z=g.z;P.px=undefined})()");
+  await until('SEC.cur===2&&Z.d===2&&bots.length>0');
+  ok(await ev('MW>100&&svGates.filter(function(x){return x.tg}).length===2'), '월드 교체 없이 2구역 진입');
   await ev(GOD);
-  await sleep(page, 1500);
+  await sleep(page, 1200);
 
   // 깊은 전투 구역과 보스 구역을 잠깐씩
-  for (const [d, kind, name] of [[29, 'fight', '30구역 전투'], [23, 'boss', '24구역 보스'], [29, 'boss', '30구역 보스'], [41, 'boss', '42구역 보스']]) {
-    await ev(`(function(){${GOD}svWipe();SQ=[];Z.d=${d};zoneMake('${kind}');reset();P.rs=svRs();${GOD}zonePopulate();flow();svNoise(80)})()`);
+  for (const [d, name] of [[28, '28구역 전투'], [24, '24구역 보스'], [30, '30구역 보스'], [42, '42구역 보스']]) {
+    await ev(`(function(){${GOD}secJump(${d});${GOD}svNoise(80)})()`);
     const t0 = await ev('ST.t');
     await until(`ST.t>${t0}+2.5`);
-    ok(await ev("state==='play'&&bots.length>0" + (kind === 'boss' ? '&&!!bossB' : '')), name + ' 2.5초 진행');
+    ok(await ev("state==='play'&&bots.length>0&&Z.d===" + d + (d % 6 === 0 ? "&&!!bossB&&Z.kind==='boss'" : '')), name + ' 2.5초 진행');
     await ev(GOD);
   }
+
+  // 보스 격파 → 승강장 → 다음 섹터
+  await ev(`(function(){${GOD}secJump(6)})()`);
+  await ev(KILL);
+  await until('Z.clear===1');
+  await sleep(page, 2600);
+  if ((await ev('state')) === 'pick') { await ev('mdSkip()'); await until("state==='play'"); }
+  await until("svGates.some(function(g){return g.id==='out'&&g.op>.9})");
+  await ev('(function(){var ex=SEC.def.exits[0];P.x=ex.x*CS+7;P.z=(ex.z+1)*CS;P.px=undefined})()');
+  await until('SEC.n===2&&Z.d===7&&bots.length>0', 15000);
+  ok(true, '보스 격파 뒤 승강장에서 2섹터로 이동');
+  await ev(GOD);
 
   // 새로 고침 → 이어하기
   await page.reload();
@@ -165,7 +182,7 @@ async function deep(browser) {
   ok((await page.textContent('#go')).trim() === '이어하기' && !(await page.isHidden('#newr')), '새로 고침 뒤 타이틀에 이어하기 표시');
   await page.click('#go');
   await until("state==='play'");
-  ok(await ev('SV&&Z.d===2&&ST.rs===1&&INV.mods.length===1'), '저장된 2구역부터 재개');
+  ok(await ev('SV&&SEC.n===2&&Z.d===7&&ST.rs===1&&INV.mods.length===1'), '저장된 2섹터의 승강장에서 재개');
   await ev("(function(){ST.cause='스모크 테스트';P.hp=0;over()})()");
   await until("state==='dead'");
   ok((await page.evaluate(() => localStorage.getItem('ss_save_inf'))) === null, '사망 시 저장 삭제');

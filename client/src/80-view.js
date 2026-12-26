@@ -150,7 +150,7 @@ function drawMini(){
   var c=$('mm'),g=c.getContext('2d'),k=MMS*2/Math.max(MW,MH)/CS,ox=(MMS*2-MW*CS*k)/2,oz=(MMS*2-MH*CS*k)/2,q,b,x,z,cs=CS*k,tg=MDEF.tag,o;
   if(!mmB){mmB=document.createElement('canvas');mmB.width=mmB.height=MMS*2;var h=mmB.getContext('2d');
     h.fillStyle='rgba(27,26,30,.8)';h.fillRect(0,0,MMS*2,MMS*2);
-    for(z=0;z<MH;z++)for(x=0;x<MW;x++){var t=MAP[z][x],tv=tg?tg[z*MW+x]:0;if(t==='#'||tv===2&&!(Z&&Z.hid))continue; /* 숨겨진 방은 발견 전까지 가림 */
+    for(z=0;z<MH;z++)for(x=0;x<MW;x++){var t=MAP[z][x],tv=tg?tg[z*MW+x]:0;if(t==='#'||tv===2&&!(SEC&&SV&&SEC.hid[SEC.def.own[z*MW+x]]))continue; /* 숨겨진 방은 발견 전까지 가림 */
       h.fillStyle=tv===1?'#5b6370':t==='.'?'#4a464e':t==='U'?'#7d7686':'#635d6b';h.fillRect(ox+x*cs,oz+z*cs,cs+.5,cs+.5)}
     h.strokeStyle='#C1BDC6';h.lineWidth=2;for(q=0;q<PORT.length;q++)for(b=0;b<2;b++){h.beginPath();h.arc(ox+(PORT[q][b][0]+.5)*cs,oz+(PORT[q][b][1]+.5)*cs,cs*.4,0,6.3);h.stroke()}
     /* 무한 맵: 출구를 다음 구역 색과 머리글자로 표시 */
