@@ -62,6 +62,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #wtm{position:fixed;left:50%;top:74px;transform:translateX(-50%);align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(27,26,30,.6);color:var(--hi);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;display:none}
 #wtm .ic{width:15px;height:15px}
 #wtm .ob{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:10px;border-left:1px solid rgba(238,236,233,.3);color:#f0cc55}
+/* 섹터 지도 단추: 미니맵 오른쪽 위 모서리 */
+#mapb{position:fixed;left:104px;top:132px;width:44px;height:44px;display:none;align-items:center;justify-content:center;border:0;border-radius:8px;background:rgba(27,26,30,.72);color:var(--hi);cursor:pointer}
+#mapb .ic{width:20px;height:20px}
+body[data-sv="1"][data-st="play"] #mapb{display:flex}
 #dir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0}
 #dir i{position:absolute;left:-50px;top:-160px;width:100px;height:30px;border-top:6px solid #e89088;border-radius:50%/100% 100% 0 0}
 #slow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(120,170,230,.06) 35%,rgba(70,120,210,.42))}
@@ -400,9 +404,6 @@ h1{font-size:clamp(52px,9.5vw,112px);font-weight:900;letter-spacing:-.065em;line
 .smh{display:flex;align-items:center;justify-content:space-between;gap:16px}.smh .b{flex:0 0 auto;min-height:44px}
 @media (max-width:640px){.smw{padding:20px 16px}}
 /* 미니맵 모서리의 지도 단추. 미니맵을 꺼도 남음 */
-#mapb{position:fixed;left:104px;top:132px;width:44px;height:44px;display:none;align-items:center;justify-content:center;border:0;border-radius:8px;background:rgba(27,26,30,.72);color:var(--hi);cursor:pointer}
-#mapb .ic{width:20px;height:20px}
-body[data-sv="1"][data-st="play"] #mapb{display:flex}
 #invt{display:flex;align-items:center;gap:10px}#invt .ic{width:28px;height:28px;color:var(--inf)}
 .ivi{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:var(--panel2);color:var(--hi)}.ivi .ic{width:24px;height:24px;stroke-width:1.8}.ivi:empty{background:none;border:1.5px dashed var(--line)}
 .invw .sub{margin:8px 0 0}
