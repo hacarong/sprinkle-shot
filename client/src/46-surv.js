@@ -223,7 +223,7 @@ function zonePopulate(){
   flow({x:(def.start[0]+.5)*CS,z:(def.start[1]+.5)*CS,y:0},fd);
   if(kind==='fight')n=Math.min(d>=31?20:d>=19?18:16,4+Math.round(d*.8)+(Math.random()*3|0)+(def.nmod-1)*2);
   else if(kind==='elite')n=4+Math.round(d*.4);
-  else if(kind==='boss'){tp=SVB[((d/6|0)-1)%3];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;sRoar();n=tp==='bastion'?3:tp==='phantom'?2:0}
+  else if(kind==='boss'){tp=SVB[((d/6|0)-1)%3];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;if(bossB.fly&&ZC)bossB.y=Math.min(bossB.y,4.2);sRoar();n=tp==='bastion'?3:tp==='phantom'?2:0}
   while(n>0){sz=Math.min(n,2+(Math.random()*3|0));c=anchor();if(!c)break;anc.push(c);s=sqNew((c[0]+.5)*CS,(c[1]+.5)*CS);
     near=sp0.filter(function(o){return Math.abs(o[0]-c[0])+Math.abs(o[1]-c[1])<=2&&Math.abs(fd[(o[1]*MW+o[0])*2]-fd[(c[1]*MW+c[0])*2])<=3});
     for(q=0;q<sz;q++){tp=q===0?'rifle':svPickT(d,cnt);if(tp==='lead'&&sz<3)tp='rifle';cnt[tp]=(cnt[tp]||0)+1;
@@ -422,7 +422,7 @@ function svTick(dt){
   /* 구역 확보 */
   for(q=0;q<bots.length;q++){b=bots[q];if(b.die<=0&&!BT[b.tp].stat&&b.tp!=='pylon')al++;
     if(b.tp==='pod'&&b.die<=0&&(Math.hypot(P.x-b.x,P.z-b.z)<6||zNoiseT>0&&Math.hypot(P.x-b.x,P.z-b.z)<zNoise*.45)&&!Z.clear){ /* 부화: 다가가거나 가까이서 큰 소리를 내면 열림. 부화체 넷이 몰려나옴 */
-      for(g=0;g<4;g++){o=addBot('hatch',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.07*(Z.d-1));o.x=b.x+Math.cos(g*1.571)*.7;o.z=b.z+Math.sin(g*1.571)*.7;o.im=.4;o.idle=0;o.sp*=.9+g*.06}
+      for(g=0;g<4;g++){o=addBot('hatch',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.07*(Z.d-1));o.x=b.x+Math.cos(g*1.571)*.7;o.z=b.z+Math.sin(g*1.571)*.7;o.im=.4;o.idle=0;o.sp*=.9+g*.06;spawnFix(o,b.x,b.z)}
       sHatch(b.x,b.z);ringFx(b.x,0,b.z,0xc89ae8,4,.4);b.hp=0;KW='부화';killBot(b,b.x,b.y+.5,b.z);note('부화낭 개방 · 부화체 출현')}}
   if(al!==Z.alive){Z.alive=al;hudC=''}
   if(!Z.clear&&al===0&&Z.t>1.2)svClearZone();

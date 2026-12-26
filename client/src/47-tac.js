@@ -147,7 +147,7 @@ function manTick(b,dt,d,see){
   var s=b.sq,R=ROLE[b.tc],ai=b.ai,cv=b.cv,q,o,rot=Math.atan2(P.x-b.x,P.z-b.z),trot=Math.atan2(s.px-b.x,s.pz-b.z),run=R.rs*(b.el?1.08:1),tx,tz,up=nodeOf(b)&1,sx,sy,sz,l;
   if(b.thr>0)b.thr-=dt;b.cd2-=dt;
   if(b.dep>0){ /* 공병: 포탑 설치(웅크린 채 무방비) */
-    b.dep-=dt;b.kn=1;b.aim=0;if(b.dep<=0){o=addBot('sentry',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.06*(Z.d-1));o.x=b.x+Math.sin(b.rot)*1.1;o.z=b.z+Math.cos(b.rot)*1.1;o.idle=0;o.cd=1;TSN++;note('적 공병 · 포탑 설치');clack(0,900,.2,2)}
+    b.dep-=dt;b.kn=1;b.aim=0;if(b.dep<=0){o=addBot('sentry',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1+.06*(Z.d-1));o.x=b.x+Math.sin(b.rot)*1.1;o.z=b.z+Math.cos(b.rot)*1.1;spawnFix(o,b.x,b.z);o.idle=0;o.cd=1;TSN++;note('적 공병 · 포탑 설치');clack(0,900,.2,2)}
     return false}
   if(ai==='guard'){guardIdle(b,dt);return false}
   if(ai==='react'){b.t-=dt;b.aim=1;tacTurn(b,trot,dt,5);if(b.t<=0)b.ai=up?'hold':s.st===2||s.hold?'seek':'hunt';return false}
@@ -360,7 +360,7 @@ function hiveTick(b,dt,d){
   if(!n){if(!b.dn){b.dn=9;b.bm=0;note('방어막 해제 · 모함 추락');sBreak(b.x,b.z)}b.dn-=dt;ty=2;
     if(Math.random()<dt*10)puff(b.x+(Math.random()-.5)*3,b.y+1.5,b.z+(Math.random()-.5)*3,1,1,.5,.6,.7,.8,0,2,0);
     if(b.dn<=0){b.dn=0;hiveRelay(b);note('방어막 재가동');sCharge(b,.8)}}
-  else ty=7.5;
+  else ty=ZC?4.2:7.5; /* 지붕이 있는 섹터에서는 천장(6m) 아래에 뜸 */
   b.y+=Math.max(-4*dt,Math.min(2.5*dt,ty-b.y));b.rot=rot;
   b.vt-=dt;if(b.vt<=0){b.vt=.15;b.vs=los(b.x,b.y+.4,b.z,P.x,P.y+EYE-.12,P.z)}see=b.vs;
   if(!n)return false;
@@ -375,7 +375,7 @@ function hiveTick(b,dt,d){
     if(b.bm<=0)b.t=p3?1.4:2.2}
   else if(b.t<=0){b.k++;
     if(b.k%3===1){b.bm=3.4;b.bw=1;b.bx=P.x+(Math.random()-.5)*7;b.bz=P.z+(Math.random()-.5)*7;sCharge(b,1);note('광선 조준 · 계속 이동')}
-    else if(b.k%3===2){if(c<4)for(q=-1;q<2;q+=2){o=addBot('flyer',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1);o.x=b.x+q*1.8;o.z=b.z;o.y=b.y-.6}
+    else if(b.k%3===2){if(c<4)for(q=-1;q<2;q+=2){o=addBot('flyer',[Math.floor(b.x/CS),Math.floor(b.z/CS),0],1);o.x=b.x+q*1.8;o.z=b.z;o.y=b.y-.6;spawnFix(o,b.x,b.z)}
       nz(.3,.2,'bandpass',900,2400,{q:1.5});b.t=3.5}
     else{lob(b);lob(b);lob(b);b.t=3}}
   if(see&&b.cd<=0&&b.bm<=0){b.bn--;b.cd=b.bn>0?.13:1.6;if(b.bn<=0)b.bn=5;if(botShot(b,Math.max(.1,.3-d*.005),6,d))return true}

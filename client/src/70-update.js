@@ -221,6 +221,8 @@ function update(dt){
     if(b.burn>0&&b.die<=0){b.burn-=rdt;KW='화염방사기';if(Math.random()<rdt*8)puff(b.x,b.y+(b.fly?.4:b.sc),b.z,1,1.2,1,.55,.15,.4,0,1.5,0);if(dmgBot(b,11*PK.dmg*rdt,b.x,b.y+b.sc,b.z,false,0,2))continue}
     if(b.die>0){b.die-=rdt;grav(b,rdt,b.r);if(b.die<=0){killMesh(b);bots.splice(q,1)}continue}
     var tp=b.tp;if(tp==='pylon'||tp==='pod')continue;
+    /* 벽 · 천장 속에 낀 개체 구제: 두 번 연속(0.6초)으로 끼어 있으면 가장 가까운 빈 자리로 */
+    if(!b.boss&&!BT[tp].stat){b.wk=(b.wk||0)-rdt;if(b.wk<=0){b.wk=.3;if(spotOk(b,b.x,b.y,b.z))b.wn=0;else if((b.wn=(b.wn||0)+1)>=2){spawnFix(b);b.wn=0;ST.fix=(ST.fix||0)+1}}}
     if(b.frz>0){b.frz-=rdt;if(!b.fly)grav(b,rdt,b.r);continue}
     if(b.tc){if(tacTick(b,dt,q))return;continue} /* 무한 맵 병력 · 보스: 전술 AI */
     if(b.idle&&!svWake(b)){if(!b.fly)grav(b,rdt,b.r);continue} /* 무한 맵: 깨어나기 전에는 대기 */
@@ -243,7 +245,7 @@ function update(dt){
         else{b.cd=.85+Math.random()*.5;if(botShot(b,Math.max(.15,.52-d*.012),Math.min(8,4+wave*.3),d))return}}}
       if(mo){ /* 모선: 말벌 드론 출격 · 폭탄 투하 */
         b.rc-=dt;if(b.rc<=0){b.rc=6;var nf=0,k2;for(k2=0;k2<bots.length;k2++)if(bots[k2].tp==='flyer'&&bots[k2].die<=0)nf++;
-          if(nf<6)for(k2=-1;k2<2;k2+=2){var nb=addBot('flyer',[Math.floor(b.x/CS),Math.floor(b.z/CS),0]);nb.x=b.x+k2*1.6;nb.z=b.z;nb.y=b.y-.4}
+          if(nf<6)for(k2=-1;k2<2;k2+=2){var nb=addBot('flyer',[Math.floor(b.x/CS),Math.floor(b.z/CS),0]);nb.x=b.x+k2*1.6;nb.z=b.z;nb.y=b.y-.4;spawnFix(nb,b.x,b.z)}
           tone('square',500,1100,.2,.1*sp(b.x,b.z).att*2,{pan:sp(b.x,b.z).pan})}
         b.sl-=dt;if(b.sl<=0&&d<28){b.sl=4.2;lob(b);lob(b);lob(b)}
       }

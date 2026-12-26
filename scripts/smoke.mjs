@@ -155,6 +155,13 @@ async function deep(browser) {
   await ev(GOD);
   await sleep(page, 1200);
 
+  // 섹터 목표: 발전기 두 기를 돌리면 보스 구역 격벽의 잠금이 풀림
+  ok(await ev("SEC.ob.k==='gen'&&SEC.ob.need===2&&obLock(8)"), '1섹터 목표는 발전기 2기, 목표 전에는 보스 격벽 잠김');
+  await ev("svObjs.filter(function(o){return o.k==='gen'}).forEach(function(o){obStart(o);o.run=.3})");
+  await until('SEC.ob.done===1');
+  ok(await ev('!obLock(8)&&SEC.pw===1'), '발전기 가동 뒤 보스 격벽 잠금 해제');
+  await ev(GOD);
+
   // 깊은 전투 구역과 보스 구역을 잠깐씩
   for (const [d, name] of [[28, '28구역 전투'], [24, '24구역 보스'], [30, '30구역 보스'], [42, '42구역 보스']]) {
     await ev(`(function(){${GOD}secJump(${d});${GOD}svNoise(80)})()`);
@@ -163,6 +170,15 @@ async function deep(browser) {
     ok(await ev("state==='play'&&bots.length>0&&Z.d===" + d + (d % 6 === 0 ? "&&!!bossB&&Z.kind==='boss'" : '')), name + ' 2.5초 진행');
     await ev(GOD);
   }
+
+  // 하이브가 부른 드론이 벽이나 천장 속에 끼지 않음 (지붕 있는 섹터에서 매번 재현되던 문제)
+  await ev(`(function(){${GOD}svWipe();secMake(2,5151,'mach');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+2.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
+  ok(await ev("!!bossB&&bossB.tp==='hive'&&!!ZC&&bossB.y<5"), '지붕 있는 섹터의 하이브는 천장 아래에 뜸');
+  await ev('bossB.k=1;bossB.t=0;bossB.bm=0');
+  await until("bots.some(function(b){return b.tp==='flyer'&&b.die<=0})");
+  await sleep(page, 900);
+  ok(await ev("bots.every(function(b){return b.die>0||b.boss||BT[b.tp].stat||b.tp==='pylon'||spotOk(b,b.x,b.y,b.z)})"), '하이브가 부른 드론이 벽 속에 끼지 않음');
+  await ev(GOD);
 
   // 보스 격파 → 승강장 → 다음 섹터
   await ev(`(function(){${GOD}secJump(6)})()`);

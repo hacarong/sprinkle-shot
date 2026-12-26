@@ -43,6 +43,23 @@ function addBot(tp,c,hpMul,el){
   if(tp!=='mite'&&!ZSP)pillar(b.x,c[2],b.z,cf.boss?0xc9a9ee:tp==='pylon'?0xc9a9ee:0xff8a78);
   b.nid=++NID;bots.push(b);return b;
 }
+/* 자리 검증: 벽 · 천장 · 엄폐물 속이 아닌지. 지상 개체는 이동 판정(ok)과 같은 기준, 비행 개체는 비행 이동과 같은 기준 */
+function spotOk(b,x,y,z){
+  if(b.fly)return x>1&&z>1&&x<MW*CS-1&&z<MH*CS-1&&!solid(x,y,z)&&!solid(x,y+.75,z);
+  return mt(Math.floor(x/CS),Math.floor(z/CS))!=='#'&&ok({y:y},x,z,b.r||.4);
+}
+/* 소환 · 부화 · 증원으로 나온 개체가 벽 속이면 부른 쪽(ax,az)으로 당기고, 그래도 안 되면 주변의 빈 자리, 마지막에는 가장 가까운 배치 칸으로 옮김 */
+function spawnFix(b,ax,az){
+  var x=b.x,z=b.z,y=b.y,t,a,d,px,pz,q,c,l,bd=1e9,best=null;
+  function hy(px,pz){var cy=ZC?ZC[Math.floor(pz/CS)*MW+Math.floor(px/CS)]:0;return b.fly&&cy?Math.min(y,cy-1.2):y} /* 실내에서는 천장 아래로 */
+  function put(px,pz){var h=hy(px,pz),f;if(!spotOk(b,px,h,pz))return false;b.x=px;b.z=pz;b.y=h;if(!b.fly){f=floorAt(px,pz,h);if(f<50)b.y=f}b.px=undefined;return true}
+  if(put(x,z))return true;
+  if(ax!==undefined)for(t=.75;t>=0;t-=.25)if(put(ax+(x-ax)*t,az+(z-az)*t))return true;
+  for(d=.5;d<=7.5;d+=.5)for(a=0;a<12;a++)if(put(x+Math.cos(a*.5236)*d,z+Math.sin(a*.5236)*d))return true;
+  l=SV&&Z&&Z.def?Z.def.spawn:SPAWN;for(q=0;q<l.length;q++){c=l[q];d=Math.hypot((c[0]+.5)*CS-x,(c[1]+.5)*CS-z);if(d<bd){bd=d;best=c}}
+  if(best){b.x=(best[0]+.5)*CS;b.z=(best[1]+.5)*CS;b.y=b.fly?hy(b.x,b.z):best[2];b.px=undefined}
+  return false;
+}
 function spawnWave(){
   /* 웨이브 변형: 4웨이브부터 30% 확률(보스 웨이브 제외) */
   scene.fog.near=22;scene.fog.far=104;st('wtm','display','none');WM=null;wmDone=0;
