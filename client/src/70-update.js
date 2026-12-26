@@ -128,7 +128,7 @@ function update(dt){
   var fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),
       f=(K.fwd?1:0)-(K.back?1:0)-jy,s=(K.right?1:0)-(K.left?1:0)+jx,l=Math.hypot(f,s);
   if(l>1){f/=l;s/=l}
-  P.ch+=Math.max(-dt*6,Math.min(dt*6,(SV&&(P.cr||K.crouch)&&P.vy===0?1:0)-P.ch));EYE=1.6-.62*P.ch; /* 웅크리기(무한 맵): 눈높이와 속도가 내려가고 낮은 엄폐물에 완전히 가려짐 */
+  P.ch+=Math.max(-dt*6,Math.min(dt*6,(SV&&(P.cr||K.crouch||P.low)&&P.vy===0?1:0)-P.ch));P.low=0;EYE=1.6-.62*P.ch; /* 웅크리기(무한 맵): 눈높이와 속도가 내려가고 낮은 엄폐물에 완전히 가려짐 */
   var spd=7.4*PK.spd*(1-.45*adsA)*(SV?(WP[CUR].hv?.72:.84):1)*(1-.48*P.ch)*dt; /* 무한 맵은 느린 걸음, 경기관총은 더 느림 */
   var psx=P.x,psz=P.z;
   if(l>.05){move(P,(fx*f+rx*s)*spd,(fz*f+rz*s)*spd,.3);bobT+=dt*11*Math.min(1,l)}

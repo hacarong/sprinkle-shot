@@ -148,9 +148,9 @@ var hudC='',mmT=0,mmB=null,MMS=132;
 /* 미니맵: 북쪽 고정. 플레이어 삼각형 · 적 원 · 보스 사각형 · 아이템 마름모 */
 /* 딥 섹터: 가 본 곳만 지도에 나타남. 구역은 들어서야, 곁방은 붙어 있는 구역에 들어서야, 숨은 방은 찾아야 보임 */
 function secSeen(id){
-  var r;if(!id)return false;if(id<=8)return SEC.s[id].st>=2;if(id===250)return true;if(id===251)return SEC.s[8].st>=2;
-  if(id>=201&&id<=208){r=SEC.def.links[id-201];return SEC.s[r.a].st>=2}
-  r=SEC.rm[id];return !!r&&(r.hid?!!SEC.hid[id]:SEC.s[r.st].st>=2);
+  var r;if(!id)return false;if(id>=100&&id<200||id===99){r=SEC.rm[id];return !!r&&(r.hid?!!SEC.hid[id]:SEC.all||SEC.s[r.st].st>=2)}
+  if(SEC.all||id===250)return true;if(id<=8)return SEC.s[id].st>=2;if(id===251)return SEC.s[8].st>=2;
+  if(id>=201&&id<=208){r=SEC.def.links[id-201];return SEC.s[r.a].st>=2}return false;
 }
 function secCell(h,x,z,cs,ox,oz,sn){
   var t=MAP[z][x],id,tv;if(t==='#')return;id=SEC.def.own[z*MW+x];if(sn[id]===undefined)sn[id]=secSeen(id)?1:0;if(!sn[id])return;tv=MDEF.tag[z*MW+x];
@@ -164,6 +164,8 @@ function secGates(g,k,ox,oz,cs){
   /* 섹터 목표: 가 본 구역의 장치와 떨어진 키카드 */
   for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(!OBU[gt.k]||SEC.s[gt.st].st<2)continue;obMark(g,ox+gt.x*k,oz+gt.z*k,cs,gt.used?'#7fe0a0':gt.run>0?'#f0cc55':'#ff8a78')}
   for(q=0;q<LOOT.length;q++)if(LOOT[q].k==='card')obMark(g,ox+LOOT[q].x*k,oz+LOOT[q].z*k,cs,'#ffd24a');
+  /* 관측실을 찾았으면 아직 열지 않은 숨은 입구에 물음표 */
+  if(SEC.all){g.fillStyle='#8fb8ff';g.font='bold '+Math.round(Math.max(11,cs*2.2))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(gt.k==='hid'&&!gt.used)g.fillText('?',ox+gt.x*k,oz+gt.z*k)}}
 }
 function obMark(g,x,z,cs,col){var r=Math.max(5,cs*.9);g.fillStyle='#131216';g.beginPath();g.moveTo(x,z-r-2);g.lineTo(x+r+2,z);g.lineTo(x,z+r+2);g.lineTo(x-r-2,z);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(x,z-r);g.lineTo(x+r,z);g.lineTo(x,z+r);g.lineTo(x-r,z);g.fill()}
 function drawMini(){
@@ -179,7 +181,7 @@ function drawMini(){
   else{g.clearRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,0,0)}
 
   g.fillStyle='#d3bba3';for(q=0;q<items.length;q++){x=ox+items[q].x*k;z=oz+items[q].z*k;g.beginPath();g.moveTo(x,z-5);g.lineTo(x+5,z);g.lineTo(x,z+5);g.lineTo(x-5,z);g.fill()}
-  if(SV){for(q=0;q<LOOT.length;q++){o=LOOT[q];x=ox+o.x*k;z=oz+o.z*k;b=o.k==='wp'||o.k==='chip'?6:3.5;g.fillStyle=o.k==='wp'?'#F0CC55':o.k==='chip'?'#8FB8FF':'#d3bba3';g.beginPath();g.moveTo(x,z-b);g.lineTo(x+b,z);g.lineTo(x,z+b);g.lineTo(x-b,z);g.fill()}
+  if(SV){for(q=0;q<LOOT.length;q++){o=LOOT[q];if(sv&&!secSeen(MDEF.own[Math.floor(o.z/CS)*MW+Math.floor(o.x/CS)]))continue;x=ox+o.x*k;z=oz+o.z*k;b=o.k==='wp'||o.k==='chip'?6:3.5;g.fillStyle=o.k==='wp'?'#F0CC55':o.k==='chip'?'#8FB8FF':'#d3bba3';g.beginPath();g.moveTo(x,z-b);g.lineTo(x+b,z);g.lineTo(x,z+b);g.lineTo(x-b,z);g.fill()}
     g.strokeStyle='#EEECE9';g.lineWidth=2;for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.used||o.k!=='box'&&o.k!=='lock'&&o.k!=='stall'&&o.k!=='perk')continue;g.strokeRect(ox+o.x*k-5,oz+o.z*k-5,10,10)}}
   for(q=0;q<bots.length;q++){b=bots[q];if(b.die>0||SV&&!b.boss&&(b.idle||b.sq&&!(b.rv>0)&&!(MV.scan&&Math.hypot(b.x-P.x,b.z-P.z)<MV.scan)||b.tp==='mine'||b.tp==='decoy'))continue;x=ox+b.x*k;z=oz+b.z*k;
     if(b.boss){g.fillStyle='#EEECE9';g.fillRect(x-8,z-8,16,16);g.fillStyle='#d9776c';g.fillRect(x-6,z-6,12,12)}
