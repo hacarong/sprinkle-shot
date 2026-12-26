@@ -6,7 +6,7 @@ function showOv(k){
   if(!RM){o.classList.remove('in');void o.offsetWidth;o.classList.add('in')} /* 등장 동작 다시 재생 */
 }
 function setI(id,n){var u=$(id).querySelector('use');if(u)u.setAttribute('href','#i-'+n)}
-function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_inf')||0}catch(e){}return v}
+function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_sec')||0}catch(e){}return v}
 function menuText(){
   var bi=bestInf();$('bestA').textContent=best?'최고 처치 '+best:'기록 없음';$('bestI').textContent=bi?'최고 구역 '+bi:'기록 없음';$('cur2').textContent=META.cur;
   var s=goSave();
@@ -78,7 +78,7 @@ function over(){
   $('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;closeSheet(1);
   if(SV&&ST.own)svForget(); /* 판이 끝나면 저장도 끝 */
   var bi=bestInf(),sc=SV?Z.d:kills,nb=sc>(SV?bi:best);
-  if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_inf',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
+  if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_sec',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
   var earn=bank(),top='없음',tv=0,k2;for(k2 in ST.kw)if(ST.kw[k2]>tv){tv=ST.kw[k2];top=k2}
   var rows=(SV?[['도달 구역',Z.d,'zone'],['처치',kills,'kill'],['최고 구역',bi,'rank']]:[['처치',kills,'kill'],['웨이브',wave,'wave'],['최고 기록',best,'rank']]).concat([['생존 시간',fmtT(ST.t),'time'],['명중률',ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'-','aim'],['헤드샷',ST.heads,'head'],
     [SV?'증강 모듈':'강화',ST.perks.length,'chip'],['최다 처치',top+(tv?' '+tv:''),'fight'],['사망 원인',ST.cause,'cause'],['획득 스프링클','+'+earn,'coin']],SV&&ST.rs?[['이어하기',ST.rs+'회','restart']]:[]),rs=$('res'),nums=[];
@@ -89,7 +89,7 @@ function over(){
   bossVis(0);$('tip').textContent='';st('wtm','display','none');
   showOv('dead');$('ttl').textContent='전투 종료';$('subt').textContent=nb?'최고 기록 갱신':SV?MDEF.name+'에서 쓰러짐':'다음 도전 대기';
   /* 순위 등록: 혼자 한 판만. 아케이드는 웨이브 1에서 시작한 판 */
-  if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'infinite':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});
+  if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'sector':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});
   netList();$('msg').textContent='';$('note').textContent='';
   hud();$('go').focus();
 }
@@ -106,7 +106,7 @@ function closeSheet(quiet){
 }
 function openSheet(b){
   var id=b.getAttribute('data-p'),p=$(id);closeSheet(1);shB=b;b.setAttribute('aria-expanded','true');p.hidden=false;$('shtt').textContent=p.getAttribute('data-n');$('shi').innerHTML=ic(p.getAttribute('data-i'));$('sheet').hidden=false;$('sheet').scrollTop=0;sUi('open');
-  if(id==='rankP'){$('rkm').value=MODE==='inf'?'infinite':MDEF.id;drawRank()}if(id==='shop')drawShop();if(id==='logP')drawLog();$('sht').focus();
+  if(id==='rankP'){$('rkm').value=MODE==='inf'?'sector':MDEF.id;drawRank()}if(id==='shop')drawShop();if(id==='logP')drawLog();$('sht').focus();
 }
 (function(){
   Array.prototype.forEach.call(document.querySelectorAll('.t'),function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-expanded')==='true')closeSheet();else openSheet(b)})});
@@ -135,7 +135,7 @@ function drawShop(){
 }
 /* 순위: 서버에서 고른 전장(또는 무한 맵)의 상위 20개 */
 function drawRank(){
-  var t=$('rkt'),m=$('rks'),id=$('rkm').value,inf=id==='infinite',nm=$('rkm').options[$('rkm').selectedIndex].textContent,
+  var t=$('rkt'),m=$('rks'),id=$('rkm').value,inf=id==='sector',nm=$('rkm').options[$('rkm').selectedIndex].textContent,
       how=inf?'설정에서 이름을 정하면 '+MODN.inf+' 기록이 등록됩니다.':'설정에서 이름을 정하면 웨이브 1에서 시작한 판이 등록됩니다.';
   t.textContent='';m.textContent=nm+' 순위 불러오는 중';
   if(!window.fetch){m.textContent='순위 서버에 연결할 수 없습니다.';return}
@@ -146,7 +146,7 @@ function drawRank(){
     j.scores.forEach(function(s,n){var tr=t.insertRow();[n+1,s.name,s.wave,s.kills].forEach(function(v){tr.insertCell().textContent=v})});
   }).catch(function(){m.textContent='순위 서버에 연결할 수 없습니다.'});
 }
-(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='infinite';o.textContent=MODN.inf;s.appendChild(o);s.addEventListener('change',drawRank)})();
+(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='sector';o.textContent=MODN.inf;s.appendChild(o);s.addEventListener('change',drawRank)})();
 /* 기록: 최근 30판과 요약 */
 function drawLog(){
   var t=$('logt');if(!t)return;var runs=lsGet('ss_runs',[]),pc=lsGet('ss_perk',{}),q;t.textContent='';
