@@ -20,7 +20,7 @@ var MV=null,MCAT={stl:['은밀','#8FB8FF'],srv:['생존','#52CDB6'],sup:['보급
   ['dmg','강화 탄두','gun',function(l){return '모든 무기 피해 +'+[8,16,24][l-1]+'%'},function(l){PK.dmg=1+[.08,.16,.24][l-1]},'<path d="M9 21V10c0-3 1.5-6 3-7 1.5 1 3 4 3 7v11zM9 16h6M12 3v4"/>'],
   ['wkp','약점 분석','gun',function(l){return '머리 명중 피해 +'+[20,40,60][l-1]+'%'},function(l){MV.hs=1+[.2,.4,.6][l-1]},'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.5"/>'],
   ['stb','안정 조준','gun',function(l){return '정조준 탄퍼짐과 제압 영향 -'+[20,35,50][l-1]+'%'},function(l){MV.ads=[.8,.65,.5][l-1]},'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M7 12h10"/><path d="M3 21h18"/>'],
-  ['frg','폭발물 숙련','gun',function(l){return '수류탄 소지 한도 +'+l+' · 구역 확보 시 수류탄 +1'},function(l){PK.grx=l;MV.frg=1},'<circle cx="11" cy="14" r="6"/><path d="M15 9l3-3M18 3v3h3"/>'],
+  ['frg','폭발물 숙련','gun',function(l){return '수류탄 소지 한도 +'+l+' · 구역 확보 시 수류탄 +'+[1,1,2][l-1]},function(l){PK.grx=l;MV.frg=[1,1,2][l-1]},'<circle cx="11" cy="14" r="6"/><path d="M15 9l3-3M18 3v3h3"/>'],
   ['mob','기동 보조','mov',function(l){return '이동 속도 +'+[5,10,15][l-1]+'% · 대시 대기 -'+[15,28,40][l-1]+'%'},function(l){PK.spd=1+[.05,.1,.15][l-1];PK.dash=[.85,.72,.6][l-1]},'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>']],
     MODX={},mdOpt=[],mdNew=null,mdStep=0,mdRe=0;
 MODS.forEach(function(m){MODX[m[0]]=m});
@@ -28,6 +28,8 @@ function newMV(){return {noise:1,det:1,amb:1,scan:0,med:50,plate:40,cr:1,sw:0,am
 MV=newMV();
 function modApply(){var q,m;PK=newPK();MV=newMV();if(INV&&INV.mods)for(q=0;q<INV.mods.length;q++){m=INV.mods[q];MODX[m.id][4](m.lv)}hudC=''}
 function modOwn(id){for(var q=0;q<INV.mods.length;q++)if(INV.mods[q].id===id)return INV.mods[q];return null}
+/* 최대 강화: 칸이 가득 찼고 모두 3단계. 이때 새 모듈은 3단계를 1단계로 바꾸는 손해뿐이라, 받지 않을 때의 보상을 보급품으로 올림 */
+function mdMax(){return INV.mods.length>=INV.mslot&&INV.mods.every(function(m){return m.lv>=3})}
 function modStars(l){return '★★★'.slice(0,l)+'☆☆☆'.slice(0,3-l)}
 /* 후보 3개: 이미 가진 모듈(등급 상승)이 조금 더 자주 나옴 */
 function mdRoll(){
@@ -50,7 +52,7 @@ function mdDraw(){
     mdOpt.forEach(function(m,n){o=modOwn(m[0]);box.appendChild(mdCard(n,m,o?o.lv+1:1,o?'등급 상승 '+o.lv+' → '+(o.lv+1):full?'교체 필요':'신규 장착'))})}
   else{$('pkt').textContent='교체할 모듈 선택';$('pks').textContent=mdNew[1]+' 장착 · 선택한 모듈은 분해되어 고철로 환급';
     INV.mods.forEach(function(e,n){m=MODX[e.id];box.appendChild(mdCard(n,m,e.lv,'분해 · 고철 +'+e.lv*10))})}
-  o=$('pkr');o.disabled=!mdStep&&!mdRe;o.textContent=mdStep?'뒤로':mdRe?'다시 뽑기 (1회)':'다시 뽑기 사용함';$('pkx').hidden=false;$('pkx').textContent='받지 않기 · 고철 +15';
+  o=$('pkr');o.disabled=!mdStep&&!mdRe;o.textContent=mdStep?'뒤로':mdRe?'다시 뽑기 (1회)':'다시 뽑기 사용함';$('pkx').hidden=false;$('pkx').textContent=mdMax()?'보급으로 받기 · 구급상자 1 · 방탄판 1 · 고철 +30':'받지 않기 · 고철 +15';
   $('pkh').textContent='숫자 키 또는 방향키로 이동 후 Enter';
   if(box.firstChild)box.firstChild.focus();
 }
@@ -72,6 +74,6 @@ function mdChoose(n){
     else{mdNew=m;mdStep=1;pkAt=performance.now()-300;mdDraw();sUi('open')}}
   else{e=INV.mods[n];if(!e)return;INV.scrap+=e.lv*10;INV.mods[n]={id:mdNew[0],lv:1};ST.perks.push(mdNew[1]);mdDone(MODX[e.id][1]+' → '+mdNew[1]+' 교체')}
 }
-function mdSkip(){if(state!=='pick'||!SV)return;INV.scrap+=15;mdDone('모듈 대신 고철 +15')}
+function mdSkip(){if(state!=='pick'||!SV)return;if(mdMax()){INV.med++;INV.plate++;INV.scrap+=30;mdDone('모듈 대신 구급상자 · 방탄판 · 고철 +30')}else{INV.scrap+=15;mdDone('모듈 대신 고철 +15')}}
 function mdBack(){if(mdStep){mdStep=0;mdNew=null;mdDraw();sUi('close')}else if(mdRe){mdRe=0;mdRoll();mdDraw();sPick('am')}}
 function modScrap(n){var e=INV.mods[n];if(!e)return;INV.scrap+=e.lv*10;INV.mods.splice(n,1);modApply();sLoot('scrap');note(MODX[e.id][1]+' 분해 · 고철 +'+e.lv*10)}

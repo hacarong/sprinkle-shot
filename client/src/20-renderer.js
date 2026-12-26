@@ -1,8 +1,30 @@
 /* ================= 렌더러 ================= */
 var renderer;
-try{renderer=new T.WebGLRenderer({canvas:cv,antialias:(window.devicePixelRatio||1)<2,powerPreference:'high-performance'})}
+function mkRenderer(){
+  var r=new T.WebGLRenderer({canvas:cv,antialias:(window.devicePixelRatio||1)<2,powerPreference:'high-performance'});
+  r.autoClear=false;r.shadowMap.enabled=true;r.shadowMap.autoUpdate=false; /* 그림자 갱신은 frame()에서 최대 60Hz */
+  r.shadowMap.type=T.PCFSoftShadowMap;return r;
+}
+try{renderer=mkRenderer()}
 catch(e){$('subt').textContent='WebGL 미지원 환경';$('go').disabled=true;return}
-renderer.autoClear=false;
+/* ---------- 화면 연결(WebGL 컨텍스트) 끊김 대비 ----------
+   모바일에서 탭을 오래 내려 두거나 그래픽 드라이버가 재시작되면 컨텍스트가 사라지고 화면이 검게 남음.
+   끊기면 판을 멈추고 알림을 띄움. 돌아오면 렌더러를 새로 만듦: three.js r128의 자체 복원은 그림자 패스가 예전 버퍼를 계속 쥐고 있어
+   그림자가 깨지므로 쓰지 않음. 장면의 형상 · 재질 · 텍스처는 새 렌더러가 다음 프레임에 다시 올림.
+   6초 안에 돌아오지 않으면 새로 고침 단추를 보임 */
+var GLL=0,gllT=0;
+function gllShow(msg,btn){$('gllt').textContent=msg;$('gllr').hidden=!btn;$('gll').hidden=false;if(btn)try{$('gllr').focus()}catch(e){}}
+function gllFail(){GLL=2;var sv=null;try{sv=localStorage.getItem('ss_save_inf')}catch(e){}gllShow('화면을 복구하지 못함'+(sv?' · 딥 섹터는 저장된 구역부터 이어하기 가능':''),1)}
+cv.addEventListener('webglcontextlost',function(e){
+  e.preventDefault();GLL=1;if(state==='play')pause();
+  gllShow('화면 연결 끊김 · 복구 중',0);clearTimeout(gllT);gllT=setTimeout(function(){if(GLL)gllFail()},6000);
+},false);
+cv.addEventListener('webglcontextrestored',function(){
+  clearTimeout(gllT);
+  try{var old=renderer;renderer=mkRenderer();try{old.dispose()}catch(e){}resize();renderer.shadowMap.needsUpdate=true}
+  catch(e){gllFail();return}
+  GLL=0;gllShow('화면 복구 완료',0);gllT=setTimeout(function(){$('gll').hidden=true},2600);
+},false);
 var scene=new T.Scene(),BG=0x8a6f72;scene.background=new T.Color(BG);scene.fog=new T.Fog(BG,22,104);
 var cam=new T.PerspectiveCamera(70,1,.08,140);cam.rotation.order='YXZ';
 var gScene=new T.Scene(),gCam=new T.PerspectiveCamera(58,1,.01,10),BF=70;
@@ -62,8 +84,7 @@ try{var hv=localStorage.getItem('botarena3d_hq');if(hv!==null)HQ=hv==='1'}catch(
 try{var sv=localStorage.getItem('botarena3d_shadow');if(sv!==null)SHD=sv==='1'}catch(e){}
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=36;sun.shadow.camera.bottom=-36;
 sun.shadow.camera.near=2;sun.shadow.camera.far=95;sun.shadow.bias=-.0012;sun.shadow.normalBias=.06;
-renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false; /* 그림자 갱신은 frame()에서 최대 60Hz */
-renderer.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=SHD;
+sun.castShadow=SHD;
 scene.add(sun);scene.add(sun.target);
 var rim=new T.DirectionalLight(0x9db4ff,.32);rim.position.set(-12,14,-24);scene.add(rim); /* 반대편 보조광 */
 var mLight=new T.PointLight(0xffd9a0,0,16);scene.add(mLight);

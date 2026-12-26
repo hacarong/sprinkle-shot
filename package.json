@@ -1,6 +1,6 @@
 {
   "name": "sprinkle-shot",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "description": "봇과 대전하는 1인칭 웹 FPS. 블리츠(아케이드 웨이브)와 딥 섹터(무한 맵) 두 모드, 순위와 협동 멀티 서버.",
   "type": "module",
@@ -11,10 +11,14 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "lint": "node scripts/check.js && node scripts/dupcheck.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

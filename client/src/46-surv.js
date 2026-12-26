@@ -40,6 +40,41 @@ function svStart(){
   for(q=0;q<WP.length;q++)P.am[q]=0;P.am[0]=WP[0].mag;P.am[9]=WP[9].mag;P.rs=svRs();P.gr=2;P.yaw=-Math.PI/2;modApply();
   Z.inT=1.4;zonePopulate();flow();svLight(9);
 }
+/* ---------- 이어하기: 구역 단위 저장 ----------
+   새 구역에 들어설 때(2구역부터) 그 순간의 상태를 저장. 이어하면 저장된 구역의 처음부터 다시 시작하며 구역 배치와 적 배치는 새로 만듦.
+   저장은 그 판이 끝날 때(사망) 지움. 새 판을 시작해도 2구역에 들어서기 전까지는 이전 저장을 남겨 둠: 잘못 누른 새 판으로 긴 진행을 잃지 않게 함.
+   bk는 이미 적립한 스프링클: 중단(메인 화면)으로 한 번 정산한 판을 이어서 끝내도 두 번 주지 않음 */
+var SVK='ss_save_inf',ZKS=['fight','elite','boss','shop','supply','perk'];
+function svSaved(){var s=lsGet(SVK,null);return s&&s.v===1&&s.d>=2&&s.d<1e4&&s.inv&&Array.isArray(s.inv.sl)&&s.inv.bag&&Array.isArray(s.am)&&s.st?s:null}
+function svForget(){try{localStorage.removeItem(SVK)}catch(e){}}
+function svSlotOk(sl,w){var c=WP[w].cat;return c===1?sl===2:c===2?sl===3:sl<2} /* 칸 종류: 주무기 2 · 보조 · 특수 */
+function svSave(){
+  if(!SV||NET.on||Z.d<2)return;var k,th='';for(k in ZTH)if(ZTH[k]===Z.th)th=k;ST.own=1;
+  lsSet(SVK,{v:1,at:Date.now(),d:Z.d,kind:Z.kind,th:th,rest:Z.rest,hp:Math.round(P.hp),sh:Math.round(P.sh),gr:P.gr,am:P.am.slice(),cur:swT>0?nextW:CUR,
+    inv:{sl:INV.sl.slice(),bag:INV.bag,med:INV.med,plate:INV.plate,key:INV.key,scrap:INV.scrap,mods:INV.mods,mslot:INV.mslot},
+    kills:kills,st:{shots:ST.shots,hits:ST.hits,heads:ST.heads,kw:ST.kw,t:Math.round(ST.t),boss:ST.boss,bonus:ST.bonus,perks:ST.perks},
+    seen:Object.keys(seen),rs:ST.rs||0,bk:ST.bk||0});
+}
+function svResume(s){
+  var q,w,n=function(v,lo,hi){v=+v;return v>=lo?Math.min(hi,v):lo}; /* 숫자가 아니거나 범위를 벗어난 값은 범위 안으로 */
+  SV=true;Z={d:(s.d|0)-1,kind:'',th:null,rest:n(s.rest-1,0,9)};
+  INV={sl:[-1,-1,-1,-1],bag:{},med:n(s.inv.med,0,99)|0,plate:n(s.inv.plate,0,99)|0,key:n(s.inv.key,0,99)|0,scrap:n(s.inv.scrap,0,1e6)|0,mods:[],mslot:n(s.inv.mslot,3,6)|0};
+  for(q=0;q<4;q++){w=s.inv.sl[q];if(w===(w|0)&&w>=0&&w<WP.length&&svSlotOk(q,w))INV.sl[q]=w}
+  if(INV.sl[0]<0&&INV.sl[1]<0&&INV.sl[2]<0&&INV.sl[3]<0)INV.sl[2]=9;
+  for(q in AMQ)INV.bag[q]=n(s.inv.bag[q],0,AMX[q])|0;
+  (s.inv.mods||[]).forEach(function(m){if(m&&MODX[m.id]&&!modOwn(m.id)&&INV.mods.length<INV.mslot)INV.mods.push({id:m.id,lv:n(m.lv,1,3)|0})});
+  zoneMake(ZKS.indexOf(s.kind)>=0?s.kind:'fight',s.th);reset();
+  for(q=0;q<WP.length;q++)P.am[q]=INV.sl.indexOf(q)>=0?n(s.am[q],0,999)|0:0;
+  P.rs=svRs();P.gr=n(s.gr,0,9)|0;P.hp=+s.hp>=1?Math.min(P.mhp,+s.hp):P.mhp;P.sh=n(s.sh,0,120);P.yaw=-Math.PI/2;modApply();
+  kills=n(s.kills,0,1e6)|0;ST.shots=n(s.st.shots,0,1e9)|0;ST.hits=n(s.st.hits,0,ST.shots)|0;ST.heads=n(s.st.heads,0,ST.hits)|0;ST.t=n(s.st.t,3,1e7);ST.boss=n(s.st.boss,0,999)|0;ST.bonus=n(s.st.bonus,0,1e6)|0;
+  if(s.st.kw&&typeof s.st.kw==='object')for(q in s.st.kw)ST.kw[q]=n(s.st.kw[q],0,1e6)|0;
+  if(Array.isArray(s.st.perks))ST.perks=s.st.perks.filter(function(x){return typeof x==='string'}).slice(0,200);
+  if(Array.isArray(s.seen))s.seen.forEach(function(k){if(BT[k])seen[k]=1});
+  ST.zone=Z.d;ST.rs=(n(s.rs,0,999)|0)+1;ST.bk=n(s.bk,0,1e7)|0;ST.own=1;
+  w=INV.sl.indexOf(s.cur)>=0?s.cur:INV.sl.filter(function(x){return x>=0})[0];showGun(w);nextW=w;
+  Z.inT=1.4;zonePopulate();flow();svLight(9);
+  s.rs=ST.rs;lsSet(SVK,s);
+}
 function svTheme(d){var l=['depot','mach'],k;if(d>=2){l.push('hatch');l.push('yard')}if(d>=4)l.push('dark');do{k=l[Math.random()*l.length|0]}while(l.length>1&&Z.th===ZTH[k]);return d===1?ZTH.depot:ZTH[k]}
 /* 다음 구역 후보: 주 출구는 전투, 곁 출구는 쉬어 가는 곳이나 정예. 6구역마다 보스 */
 function svExits(d,kind){
@@ -49,8 +84,8 @@ function svExits(d,kind){
   if(Z.rest>=2)return ['fight',r[Math.random()*3|0]];
   return Math.random()<.6?['fight',Math.random()<.25&&d>=3?'elite':r[Math.random()*3|0]]:['fight'];
 }
-function zoneMake(kind){
-  var d=Z.d+1,rest=kind==='shop'||kind==='supply'||kind==='perk',th=kind==='boss'?ZTH.arena:rest?ZTH.safe:svTheme(d),def;
+function zoneMake(kind,thk){ /* thk: 이어하기에서 저장된 구역 테마를 그대로 씀 */
+  var d=Z.d+1,rest=kind==='shop'||kind==='supply'||kind==='perk',th=kind==='boss'?ZTH.arena:rest?ZTH.safe:thk&&ZTH[thk]&&thk!=='arena'&&thk!=='safe'?ZTH[thk]:svTheme(d),def;
   Z.rest=rest?0:(Z.rest||0)+1;
   def=genZone({depth:d,kind:kind,exits:svExits(d,kind),types:th.types,plain:rest,size:rest?[kind==='shop'?13:11,7]:null,roof:!!th.roof,
     hidden:!rest&&kind!=='boss'&&Math.random()<.4,dens:th.dens,feat:kind==='boss'?{}:th.feat});
@@ -275,7 +310,7 @@ function svClearZone(){
   var q,b,l=bots.slice(),c=Z.def.center;Z.clear=1;
   for(q=0;q<l.length;q++){b=l[q];if(b.die<=0&&(b.tp==='mine'||b.tp==='decoy')){b.die=.05;b.m.sh.visible=false}else if(b.die<=0&&(BT[b.tp].stat||b.tp==='pylon')){b.im=0;b.inv=0;KW='구역 확보';dmgBot(b,1e6,b.x,b.y+1,b.z,false,1,true)}}
   for(q=0;q<svGates.length;q++)if(svGates[q].n>=0){svGates[q].tg=1;sGate(svGates[q].x,svGates[q].z,1)}
-  INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg&&P.gr<5+PK.grx)P.gr++;sClear();say('구역 확보');note('통로 개방 · 고철 +'+(5+Z.d));
+  INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg)P.gr=Math.max(P.gr,Math.min(5+PK.grx,P.gr+MV.frg));sClear();say('구역 확보');note('통로 개방 · 고철 +'+(5+Z.d));
   if(Z.kind==='elite'){svLoot('wp',(c[0]+.5)*CS,0,(c[1]+.5)*CS,{wi:svRollW(Math.random()<.5?3:2)});svLoot('key',(c[0]+.5)*CS+1,0,(c[1]+.5)*CS+.6);svLoot('chip',(c[0]+.5)*CS-1,0,(c[1]+.5)*CS+.8)}
   if(Z.kind==='boss')Z.pk=2.2;hudC='';
 }
@@ -336,6 +371,7 @@ function zoneSwap(){
   P.x+=dx;P.z+=dz;P.y=0;P.vy=0;P.px=undefined;for(q=0;q<drones.length;q++){drones[q].x+=dx;drones[q].z+=dz;drones[q].px=undefined}
   zonePopulate();flow();flowT=.3;_sv.use=null;gunWarmAll();
   if(Z.d>(ST.zone||0))ST.zone=Z.d;
+  svSave();
 }
 /* ---------- 조명 ---------- */
 function arcLight(){scene.fog.color.setHex(BG);scene.background.setHex(BG);scene.fog.near=22;scene.fog.far=104;hemi.intensity=.7;sun.intensity=.82;rim.intensity=.32;torch.intensity=0;dome.visible=clouds.visible=true}

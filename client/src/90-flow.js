@@ -2,14 +2,23 @@
 /* 겹침 화면: 타이틀 · 일시정지 · 결과 */
 function showOv(k){
   var o=$('ov');o.className=k==='title'?'title':'';o.hidden=false;$('res').hidden=k!=='dead';$('rst').hidden=k!=='pause';$('home').hidden=k==='title';
-  setL('go',k==='pause'?'계속':k==='dead'?'다시 시작':'게임 시작');setI('go',k==='dead'?'restart':'play');if(k==='title'){$('ttl').textContent='봇 아레나';menuText()}
+  setL('go',k==='pause'?'계속':k==='dead'?'다시 시작':'게임 시작');setI('go',k==='dead'?'restart':'play');$('newr').hidden=true;$('go').removeAttribute('aria-label');if(k==='title'){$('ttl').textContent='봇 아레나';menuText()}
   if(!RM){o.classList.remove('in');void o.offsetWidth;o.classList.add('in')} /* 등장 동작 다시 재생 */
 }
 function setI(id,n){var u=$(id).querySelector('use');if(u)u.setAttribute('href','#i-'+n)}
 function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_inf')||0}catch(e){}return v}
 function menuText(){
   var bi=bestInf();$('bestA').textContent=best?'최고 처치 '+best:'기록 없음';$('bestI').textContent=bi?'최고 구역 '+bi:'기록 없음';$('cur2').textContent=META.cur;
-  if(state==='menu')$('subt').textContent=NET.on?'협동 멀티, 방 '+NET.room:MODE==='arc'?MODN.arc+' · '+MDEF.desc:MODN.inf+' · 엄폐와 분대 전술의 구역 생존전';
+  var s=goSave();
+  if(state==='menu')$('subt').textContent=NET.on?'협동 멀티, 방 '+NET.room:MODE==='arc'?MODN.arc+' · '+MDEF.desc:s?MODN.inf+' · 구역 '+s.d+'부터 이어하기 가능 · 처치 '+(s.kills|0):MODN.inf+' · 엄폐와 분대 전술의 구역 생존전';
+}
+/* 타이틀의 시작 단추: 딥 섹터에 저장된 진행이 있으면 이어하기가 기본, 새 판 시작은 따로 둠 */
+function goSave(){
+  var s=state==='menu'&&MODE==='inf'&&!NET.on?svSaved():null,g=$('go');$('newr').hidden=!s;
+  /* 단추 글자는 짧게 두고(좁은 화면에서 줄바꿈 방지) 구역 번호는 부제와 접근성 이름으로 알림 */
+  if(s){setL('go','이어하기');g.setAttribute('aria-label','구역 '+s.d+'부터 이어하기')}
+  else{g.removeAttribute('aria-label');if(state==='menu'&&!(NET.on&&!NET.host))setL('go','게임 시작')}
+  return s;
 }
 function setMode(m){
   MODE=m==='inf'?'inf':'arc';try{localStorage.setItem('ss_mode',MODE)}catch(e){}document.body.setAttribute('data-mode',MODE);$('optA').hidden=MODE!=='arc';
@@ -18,17 +27,23 @@ function setMode(m){
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
 function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
-function start(){
+function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어하기 */
+  if(GLL)return; /* 화면 연결이 끊긴 동안은 시작하지 않음 */
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
   NET.guest=false;
   initAudio();
   if(AC&&AC.state==='suspended'){try{AC.resume()}catch(e){}}
   bank();cap=null;closeSheet(1);
-  if(MODE==='inf'&&!NET.on)svStart();else{arcWorld();reset()}
+  var sv=res===true&&MODE==='inf'&&!NET.on?svSaved():null,svBad=0;
+  if(MODE==='inf'&&!NET.on){
+    if(sv)try{svResume(sv)}catch(e){svBad=1;svForget();sv=null} /* 손상된 저장은 버리고 새 판으로 */
+    if(!sv)svStart();
+  }else{arcWorld();reset()}
   NET.rev=NET.on?1+Object.keys(NET.names).length:0; /* 멀티: 공용 재투입 횟수 */
   document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';setI('wvi',SV?'zone':'wave');$('alr').hidden=!SV;_sv.alv=-1;P.cr=0;setCr();
   state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;firing=false;K={};acc=0;sUi('start');
   gunWarmAll();
+  if(svBad)note('저장된 진행을 불러오지 못해 새 판으로 시작');else if(sv)note('구역 '+Z.d+'부터 이어하기 · '+ST.rs+'회째');
   var sw0=SV?1:+$('sw').value||1,o=META.own,q; /* 상위 웨이브 시작 시 보급 */
   ST.sw=sw0;
   if(!SV){
@@ -49,7 +64,9 @@ function start(){
 /* 런 종료 정산: 스프링클 적립과 기록 저장 */
 function bank(){
   if(!ST||ST.banked||ST.t===undefined||ST.t<3)return 0;
-  ST.banked=true;var earn=kills+wave*5+ST.boss*30+ST.bonus;META.cur+=earn;saveMeta();
+  ST.banked=true;var earn=Math.max(0,kills+wave*5+ST.boss*30+ST.bonus-(ST.bk||0)),sv; /* 이어하기 전에 이미 적립한 몫은 뺌 */
+  META.cur+=earn;saveMeta();
+  if(SV&&ST.own&&state!=='dead'&&(sv=svSaved())){sv.bk=(ST.bk||0)+earn;lsSet(SVK,sv)}
   var runs=lsGet('ss_runs',[]);runs.unshift({m:SV?MODN.inf:MDEF.name,w:wave,k:kills,t:Math.round(ST.t),a:ST.shots?Math.round(ST.hits/ST.shots*100):0,c:ST.cause||'중단',p:ST.perks.length});
   lsSet('ss_runs',runs.slice(0,30));drawShop();drawLog();return earn;
 }
@@ -59,11 +76,12 @@ function over(){
   state='dead';firing=false;rmb=false;adsT=false;adsA=0;setAim();K={};joyId=lookId=null;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
   $('pk').hidden=true;$('inv').hidden=true;closeSheet(1);
+  if(SV&&ST.own)svForget(); /* 판이 끝나면 저장도 끝 */
   var bi=bestInf(),sc=SV?Z.d:kills,nb=sc>(SV?bi:best);
   if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_inf',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
   var earn=bank(),top='없음',tv=0,k2;for(k2 in ST.kw)if(ST.kw[k2]>tv){tv=ST.kw[k2];top=k2}
   var rows=(SV?[['도달 구역',Z.d,'zone'],['처치',kills,'kill'],['최고 구역',bi,'rank']]:[['처치',kills,'kill'],['웨이브',wave,'wave'],['최고 기록',best,'rank']]).concat([['생존 시간',fmtT(ST.t),'time'],['명중률',ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'-','aim'],['헤드샷',ST.heads,'head'],
-    [SV?'증강 모듈':'강화',ST.perks.length,'chip'],['최다 처치',top+(tv?' '+tv:''),'fight'],['사망 원인',ST.cause,'cause'],['획득 스프링클','+'+earn,'coin']]),rs=$('res'),nums=[];
+    [SV?'증강 모듈':'강화',ST.perks.length,'chip'],['최다 처치',top+(tv?' '+tv:''),'fight'],['사망 원인',ST.cause,'cause'],['획득 스프링클','+'+earn,'coin']],SV&&ST.rs?[['이어하기',ST.rs+'회','restart']]:[]),rs=$('res'),nums=[];
   rs.textContent='';rows.forEach(function(r,n){var d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.innerHTML=ic(r[2]);t.appendChild(document.createTextNode(r[0]));v.textContent=r[1];d.style.setProperty('--i',n);d.appendChild(t);d.appendChild(v);rs.appendChild(d);
     if(typeof r[1]==='number'&&r[1]>1)nums.push([v,r[1]])});
   /* 숫자는 0에서 올라가며 표시 */
@@ -75,8 +93,10 @@ function over(){
   netList();$('msg').textContent='';$('note').textContent='';
   hud();$('go').focus();
 }
-$('go').addEventListener('click',function(){goFull();if(state==='pause')resume();else start()});
+$('go').addEventListener('click',function(){goFull();if(state==='pause')resume();else start(state==='menu')});
+$('newr').addEventListener('click',function(){goFull();start()});
 $('rst').addEventListener('click',start);
+$('gllr').addEventListener('click',function(){location.reload()});
 /* 메뉴 패널: 오른쪽 시트에 하나씩 표시. Esc나 닫기 버튼으로 닫고, 열었던 버튼으로 초점 복귀 */
 var shB=null;
 function closeSheet(quiet){
@@ -96,7 +116,7 @@ function openSheet(b){
   $('home').addEventListener('click',toMenu);
   /* UI 음: 마우스로 올렸을 때와 눌렀을 때 */
   document.addEventListener('pointerover',function(e){var t=e.target.closest&&e.target.closest('button,.mode');if(t&&e.pointerType==='mouse'&&!t.classList.contains('tb')&&state!=='play')sUi('hover')});
-  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.mode');if(t&&!t.classList.contains('tb')&&t.id!=='go'&&t.id!=='rst')sUi('click')});
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button,.mode');if(t&&!t.classList.contains('tb')&&t.id!=='go'&&t.id!=='rst'&&t.id!=='newr')sUi('click')});
 })();
 /* 해금 */
 var SHOP=[['flame','화염방사기','5번 무기 · 근거리 지속 화염과 화상',200,'w-energy'],['rail','레일건','6번 무기 · 모든 적을 관통',350,'w-energy'],['perk','시작 강화','시작할 때 강화 1개 선택',150,'chip'],
@@ -217,6 +237,7 @@ function frame(t){
   netFrame(dt);ambTick(dt);
   if(state!=='pause'&&state!=='pick'&&state!=='inv')fx(dt*(bulletT>0?.3:1));
   sync();
+  if(GLL)return; /* 화면 연결이 끊긴 동안은 그리지 않음 */
   if(SHD&&t-lastSh>=15.5){renderer.shadowMap.needsUpdate=true;lastSh=t}
   if(HQ&&PP)renderPost();
   else{renderer.setRenderTarget(null);renderer.clear();renderer.render(scene,cam);renderer.clearDepth();renderer.render(gScene,gCam)}
