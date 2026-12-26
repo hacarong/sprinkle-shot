@@ -26,7 +26,7 @@ function setMode(m){
 }
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
-function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
+function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어하기 */
   if(GLL)return; /* 화면 연결이 끊긴 동안은 시작하지 않음 */
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
@@ -41,7 +41,7 @@ function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어�
   }else{arcWorld();reset()}
   NET.rev=NET.on?1+Object.keys(NET.names).length:0; /* 멀티: 공용 재투입 횟수 */
   document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';setI('wvi',SV?'zone':'wave');$('alr').hidden=!SV;_sv.alv=-1;P.cr=0;setCr();
-  state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;firing=false;K={};acc=0;sUi('start');
+  state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;firing=false;K={};acc=0;sUi('start');
   gunWarmAll();
   if(svBad)note('저장된 진행을 불러오지 못해 새 판으로 시작');else if(sv)note('구역 '+Z.d+'부터 이어하기 · '+ST.rs+'회째');
   var sw0=SV?1:+$('sw').value||1,o=META.own,q; /* 상위 웨이브 시작 시 보급 */
@@ -75,7 +75,7 @@ function over(){
   if(NET.on&&NET.host)netSend({k:'o',c:ST.cause});
   state='dead';firing=false;rmb=false;adsT=false;adsA=0;setAim();K={};joyId=lookId=null;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  $('pk').hidden=true;$('inv').hidden=true;closeSheet(1);
+  $('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;closeSheet(1);
   if(SV&&ST.own)svForget(); /* 판이 끝나면 저장도 끝 */
   var bi=bestInf(),sc=SV?Z.d:kills,nb=sc>(SV?bi:best);
   if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_inf',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
@@ -235,7 +235,7 @@ function frame(t){
     if(state==='play'){hud();padCtx(dt)}
   }
   netFrame(dt);ambTick(dt);
-  if(state!=='pause'&&state!=='pick'&&state!=='inv')fx(dt*(bulletT>0?.3:1));
+  if(state!=='pause'&&state!=='pick'&&state!=='inv'&&state!=='map')fx(dt*(bulletT>0?.3:1));
   sync();
   if(GLL)return; /* 화면 연결이 끊긴 동안은 그리지 않음 */
   if(SHD&&t-lastSh>=15.5){renderer.shadowMap.needsUpdate=true;lastSh=t}

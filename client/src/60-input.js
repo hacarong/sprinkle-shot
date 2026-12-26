@@ -1,7 +1,7 @@
 /* ================= 입력 ================= */
 var K={},firing=false,joyId=null,jx0=0,jy0=0,jx=0,jy=0,lookId=null,lx=0,ly=0,fireId=null,touchAim=false;
-var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',med:'KeyH',plate:'KeyB',crouch:'KeyC',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
-    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (딥 섹터)',inv:'가방 (딥 섹터)',med:'구급상자 (딥 섹터)',plate:'방탄판 (딥 섹터)',crouch:'웅크리기 (딥 섹터, 누르는 동안)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
+var DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',fire:'KeyJ',rel:'KeyR',aim:'KeyF',next:'KeyQ',w1:'Digit1',w2:'Digit2',w3:'Digit3',w4:'Digit4',w5:'Digit5',w6:'Digit6',alt:'KeyX',melee:'KeyV',jump:'Space',dash:'ShiftLeft',gren:'KeyG',use:'KeyE',inv:'KeyI',map:'KeyM',med:'KeyH',plate:'KeyB',crouch:'KeyC',pause:'KeyP',lL:'ArrowLeft',lR:'ArrowRight',lU:'ArrowUp',lD:'ArrowDown'},
+    ANAME={fwd:'전진',back:'후진',left:'좌 이동',right:'우 이동',fire:'사격',rel:'재장전',aim:'정조준',next:'다음 무기',w1:'1번 무기',w2:'2번 무기',w3:'3번 무기',w4:'4번 무기',w5:'5번 무기',w6:'6번 무기',alt:'보조 사격',melee:'근접 공격',jump:'점프',dash:'대시',gren:'수류탄',use:'상호작용 (딥 섹터)',inv:'가방 (딥 섹터)',map:'섹터 지도 (딥 섹터)',med:'구급상자 (딥 섹터)',plate:'방탄판 (딥 섹터)',crouch:'웅크리기 (딥 섹터, 누르는 동안)',pause:'일시정지',lL:'조준 좌',lR:'조준 우',lU:'조준 상',lD:'조준 하'},
     BIND={},ACT={},cap=null;
 function mapB(){ACT={};for(var a in BIND)if(BIND[a])ACT[BIND[a]]=a}
 function loadB(){var o={},a;try{o=JSON.parse(localStorage.getItem('botarena3d_keys'))||{}}catch(e){}
@@ -46,13 +46,14 @@ addEventListener('keydown',function(e){
     else if(/^Arrow/.test(e.code)){var cs=$('pkl').children,ci=Array.prototype.indexOf.call(cs,document.activeElement),d=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1;
       e.preventDefault();cs[(Math.max(0,ci)+d+cs.length)%cs.length].focus()}
     return}
+  if(state==='map'){if(e.code==='Escape'||ACT[e.code]==='map'){e.preventDefault();mapClose()}return}
   if(state==='inv'){var ia=ACT[e.code];if(e.code==='Escape'||ia==='inv'){e.preventDefault();invClose()}else if(ia==='med'){svMed();invDraw()}else if(ia==='plate'){svPlate();invDraw()}return}
   if(e.code==='Escape'&&state==='play'){pause();return}
   var a=ACT[e.code];if(state!=='play'||!a)return;
   K[a]=1;e.preventDefault();if(e.repeat)return;
   if(a==='alt')altFire();else if(a==='melee')melee();else if(a==='jump')jump();else if(a==='dash')dash();else if(a==='gren')throwG();else if(a==='pause')pause();
   else if(a==='rel')reload();else if(a==='aim'){adsT=!adsT;setAim()}else if(a==='next')cycle(1);
-  else if(a==='use')svUse();else if(a==='inv')invOpen();else if(a==='med')svMed();else if(a==='plate')svPlate();
+  else if(a==='use')svUse();else if(a==='inv')invOpen();else if(a==='map')mapOpen();else if(a==='med')svMed();else if(a==='plate')svPlate();
   else if(/^w\d$/.test(a))switchTo(+a.charAt(1)-1);
 });
 addEventListener('keyup',function(e){var a=ACT[e.code];if(a)K[a]=0});
@@ -147,7 +148,7 @@ function padCtx(dt){
   if(SV){padSet('medb',all||INV.med>0&&P.hp<P.mhp);padLab('medb',INV.med>0?'구급 '+INV.med:'구급','구급상자 사용, '+INV.med+'개 남음');for(q=0;q<4;q++)if(INV.sl[q]>=0)n++;padSet('wpn',all||n>1)}
   else padSet('wpn',true);
 }
-$('invx').addEventListener('click',invClose);
+$('invx').addEventListener('click',invClose);$('smx').addEventListener('click',mapClose);$('mapb').addEventListener('click',function(){lastTouch=Date.now();mapOpen()});
 cv.addEventListener('wheel',function(e){cycle(e.deltaY>0?1:-1)},{passive:true});
 if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 
@@ -208,7 +209,7 @@ function pause(){
   showOv('pause');$('ttl').textContent='일시정지';$('subt').textContent=SV?MODN.inf+' · '+MDEF.name+' · 처치 '+kills:MODN.arc+' · '+MDEF.name+' · 웨이브 '+Math.max(1,wave)+' · 처치 '+kills;$('go').focus();
 }
 /* 열려 있는 대화 상자 안에서만 Tab이 돌게 함. 여러 개가 겹치면 맨 위의 것 기준 */
-function trapBox(){var a=['sheet','pk','inv','ov'],q,e;if(GLL===2)return $('gll'); /* 화면 복구 실패: 새로 고침 단추만 남김 */
+function trapBox(){var a=['sheet','pk','inv','smap','ov'],q,e;if(GLL===2)return $('gll'); /* 화면 복구 실패: 새로 고침 단추만 남김 */
   for(q=0;q<a.length;q++){e=$(a[q]);if(e&&!e.hidden)return e}return null}
 addEventListener('keydown',function(e){
   if(e.key!=='Tab')return;var box=trapBox();if(!box)return;

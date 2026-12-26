@@ -198,7 +198,7 @@ body[data-sv="1"] #alt{right:244px;bottom:180px}
   #slots,.touch #slots{left:10px;right:10px;top:192px;bottom:auto;transform:none;flex-wrap:nowrap}
   #slots>span{flex:1 1 0;justify-content:center;gap:5px;padding:4px;font-size:12px}
   #slots .on{transform:none}
-  #mm{left:10px;top:236px}#pz{right:10px;top:236px}#bag{right:62px;top:236px}
+  #mm{left:10px;top:236px}#mapb{left:98px;top:236px}#pz{right:10px;top:236px}#bag{right:62px;top:236px}
   #wtm{left:10px;top:376px;transform:none}
   /* 안내 문구와 보스 막대는 미니맵 오른쪽, 가방 버튼 아래 */
   #msg,body.bs #msg{left:152px;right:10px;top:290px;font-size:17px}
@@ -217,7 +217,7 @@ body[data-sv="1"] #alt{right:244px;bottom:180px}
   .mid #wvl,.mid #alt2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .r{grid-column:2;grid-row:1/span 2}
   #slots,.touch #slots{top:160px}
-  #mm{top:202px}#pz{top:202px}#bag{top:202px}
+  #mm{top:202px}#mapb{top:202px}#pz{top:202px}#bag{top:202px}
   #wtm{top:340px}
   #msg,body.bs #msg{top:256px}body.bs #msg{top:290px}
   #boss,.touch #boss{top:252px}
@@ -353,8 +353,8 @@ h1{font-size:clamp(52px,9.5vw,112px);font-weight:900;letter-spacing:-.065em;line
 }
 
 /* ---------- 강화 선택 · 가방 ---------- */
-#pk,#inv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(19,18,22,.9);overflow:auto}
-#pk[hidden],#inv[hidden]{display:none}
+#pk,#inv,#smap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(19,18,22,.9);overflow:auto}
+#pk[hidden],#inv[hidden],#smap[hidden]{display:none}
 .pkw{width:100%;max-width:880px;margin:auto}
 .pkw h2,.pkw .sub{text-align:center}
 .pkw .sub{margin:8px 0 32px}
@@ -378,13 +378,30 @@ h1{font-size:clamp(52px,9.5vw,112px);font-weight:900;letter-spacing:-.065em;line
 .pkf{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px;margin-top:32px}
 .pkf .kh{margin:0}
 @media (max-width:640px){
-  #pk,#inv{align-items:flex-start}
+  #pk,#inv,#smap{align-items:flex-start}
   #pkl{grid-template-columns:1fr}
   .pkb{display:grid;grid-template-columns:64px 1fr;column-gap:16px;row-gap:4px;min-height:0;padding:16px 56px 16px 16px;text-align:left;align-items:start;border-top-width:1.5px;border-left:4px solid var(--pc)}
   .pkic{width:64px;height:64px;margin:0;grid-row:1/span 4}.pki{width:34px;height:34px}
   .pkc,.pkb b,.pkd,.pko{grid-column:2}.pkb b{margin:0;font-size:17px}.pko{border:0;padding:0}
 }
 .invw{width:100%;max-width:660px;margin:auto;padding:32px;background:var(--panel);border-radius:20px;animation:cardin .2s cubic-bezier(.2,.8,.2,1)}
+/* 섹터 지도 */
+.smw{width:100%;max-width:1040px;margin:auto;padding:28px 32px;background:var(--panel);border-radius:20px;animation:cardin .2s cubic-bezier(.2,.8,.2,1)}
+.smw h2{display:flex;align-items:center;gap:10px}.smw h2 .ic{width:28px;height:28px;color:var(--inf)}.smw .sub{margin:8px 0 16px}
+.smw h3{margin:20px 0 8px;font-size:14px;color:var(--mut)}
+#smc{display:block;width:100%;height:auto;border-radius:10px;background:#1b1a1e;image-rendering:auto}
+.smk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.smk span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px;background:currentColor}
+.smk .k1,#sml .s3{color:#7fe0a0}.smk .k2,#sml .s2{color:#F0806C}.smk .k3,#sml .s1{color:#f0cc55}.smk .k4,#sml .s0{color:#a8a4ae}
+#sml{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 28px;font-size:14px}
+#sml li{display:flex;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+#sml b{flex:0 0 auto;min-width:64px;color:var(--hi)}#sml span{flex:1 1 auto;color:var(--mut)}#sml i{flex:0 0 auto;font-style:normal;font-weight:700}
+.smh{display:flex;align-items:center;justify-content:space-between;gap:16px}.smh .b{flex:0 0 auto;min-height:44px}
+@media (max-width:640px){.smw{padding:20px 16px}}
+/* 미니맵 모서리의 지도 단추. 미니맵을 꺼도 남음 */
+#mapb{position:fixed;left:104px;top:132px;width:44px;height:44px;display:none;align-items:center;justify-content:center;border:0;border-radius:8px;background:rgba(27,26,30,.72);color:var(--hi);cursor:pointer}
+#mapb .ic{width:20px;height:20px}
+body[data-sv="1"][data-st="play"] #mapb{display:flex}
 #invt{display:flex;align-items:center;gap:10px}#invt .ic{width:28px;height:28px;color:var(--inf)}
 .ivi{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:var(--panel2);color:var(--hi)}.ivi .ic{width:24px;height:24px;stroke-width:1.8}.ivi:empty{background:none;border:1.5px dashed var(--line)}
 .invw .sub{margin:8px 0 0}
