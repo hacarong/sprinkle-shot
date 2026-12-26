@@ -61,6 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 #tip:empty{display:none}
 #wtm{position:fixed;left:50%;top:74px;transform:translateX(-50%);align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(27,26,30,.6);color:var(--hi);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;display:none}
 #wtm .ic{width:15px;height:15px}
+#wtm .ob{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:10px;border-left:1px solid rgba(238,236,233,.3);color:#f0cc55}
 #dir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;opacity:0}
 #dir i{position:absolute;left:-50px;top:-160px;width:100px;height:30px;border-top:6px solid #e89088;border-radius:50%/100% 100% 0 0}
 #slow{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(120,170,230,.06) 35%,rgba(70,120,210,.42))}

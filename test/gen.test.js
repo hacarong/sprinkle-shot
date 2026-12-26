@@ -121,3 +121,19 @@ test('크기: 섹터 격자가 한도 안이고 생성이 빠르다', () => {
   assert.ok(ms < 40, `섹터 하나에 ${ms.toFixed(1)}ms`);
   assert.ok(open / 100 > 900 && open / 100 < 2600, `열린 칸 평균 ${(open / 100).toFixed(0)}`);
 });
+
+test('장치 자리: 보스 구역을 뺀 모든 구역에 두 곳 이상, 상자나 기믹과 겹치지 않는다', () => {
+  for (let s = 1; s <= 200; s++) {
+    const d = make(s);
+    for (const st of d.stages) {
+      if (st.kind === 'boss') { assert.equal(st.slots.length, 0); continue; }
+      assert.ok(st.slots.length >= 2, `시드 ${s} 구역 ${st.id}: 자리 ${st.slots.length}곳`);
+      for (const [x, z] of st.slots) {
+        assert.equal(d.grid[z][x], '.', `시드 ${s}: 자리 (${x},${z})가 바닥이 아님`);
+        assert.ok(x >= st.x0 && x <= st.x1 && z >= st.z0 && z <= st.z1, `시드 ${s}: 자리가 구역 밖`);
+        assert.ok(!d.objs.some((o) => o.x === x && o.z === z), `시드 ${s}: 자리에 기믹`);
+        assert.ok(!d.crates.some((c) => c[0] === x && c[1] === z) && !d.barrels.some((c) => c[0] === x && c[1] === z), `시드 ${s}: 자리에 상자`);
+      }
+    }
+  }
+});

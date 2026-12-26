@@ -123,6 +123,16 @@ function genSector(o){
       /* 가운데: 모듈 중심에서 가장 가까운 바닥 칸(회랑형은 중심이 벽) */
       cells.forEach(function(c){var d=Math.abs(c[0]-bx)+Math.abs(c[1]-bz2);if(d<bd){bd=d;s.center=[c[0],c[1]]}});
       s.spawn=sp;s.start=[gxs,gzs];sp.forEach(function(p){spawn.push(p)});
+      /* 장치 자리: 사방이 트이고 문과 가운데에서 떨어진 칸. 목표물 · 함정 · 이벤트 소품용으로 비워 둠 */
+      s.slots=[];
+      if(s.kind!=='boss')for(var lv=0;lv<3&&s.slots.length<2;lv++){ /* 좁은 모듈에서는 조건을 낮춰 두 자리 이상 확보 */
+        var cand=cells.filter(function(c){var dx,dz,n4=0;if(Math.abs(c[0]-s.center[0])+Math.abs(c[1]-s.center[1])<2)return false;
+          for(j=0;j<s.ins.length;j++)if(Math.abs(c[0]-s.ins[j].x-1)+Math.abs(c[1]-s.ins[j].z)<(lv?5:7))return false;
+          for(j=0;j<s.outs.length;j++)if(Math.abs(c[0]-s.outs[j].x)+Math.abs(c[1]-s.outs[j].z)<4)return false;
+          for(dz=-1;dz<2;dz++)for(dx=-1;dx<2;dx++)if(G[c[1]+dz]&&G[c[1]+dz][c[0]+dx]==='.'){if(!dx||!dz)n4++}else if(!lv)return false;
+          return lv===0||n4>=(lv===1?5:4)});
+        while(s.slots.length<4&&cand.length){c2=cand.splice(Math.floor(R()*cand.length),1)[0];
+          if(s.slots.some(function(o){return Math.abs(o[0]-c2[0])+Math.abs(o[1]-c2[1])<4}))continue;s.slots.push([c2[0],c2[1]]);cells.splice(cells.indexOf(c2),1)}}
       function take(){return cells.length?cells.splice(Math.floor(R()*cells.length),1)[0]:null}
       for(q=0;q<cells.length;q++){c2=cells[q];rv=R();if(c2[0]===s.center[0]&&c2[1]===s.center[1])continue;
         if(rv<(dn.crate||0)){crates.push([c2[0],c2[1],R()<.5?1:-1,R()<.5?1:-1,R()<.3?2.4:1.2]);if(R()<.3)crates.push([c2[0],c2[1],R()<.5?1:-1,R()<.5?1:-1,1.2])}
@@ -147,10 +157,10 @@ function genSector(o){
     x0--;z0--;x1++;z1++;var w2=x1-x0+1,h2=z1-z0+1,grid=[],tg=new Uint8Array(w2*h2),ow=new Uint8Array(w2*h2),ceil=o.roof?new Float32Array(w2*h2):null;
     for(z=0;z<h2;z++){grid.push(G[z+z0].slice(x0,x1+1).join(''));for(x=0;x<w2;x++){tg[z*w2+x]=tag[(z+z0)*W+x+x0];ow[z*w2+x]=own[(z+z0)*W+x+x0];if(ceil)ceil[z*w2+x]=tg[z*w2+x]===1?3.4:6}}
     function sh2(a){a[0]-=x0;a[1]-=z0;return a}function sho(p){p.x-=x0;p.z-=z0;return p}
-    crates.forEach(sh2);barrels.forEach(sh2);bars.forEach(sh2);spawn.forEach(sh2);gates.forEach(sho);exits.forEach(sho);objs.forEach(sho);
+    crates.forEach(sh2);barrels.forEach(sh2);bars.forEach(sh2);spawn.forEach(sh2);stages.forEach(function(s){s.slots.forEach(sh2)});gates.forEach(sho);exits.forEach(sho);objs.forEach(sho);
     rooms.forEach(function(r){r.x0-=x0;r.x1-=x0;r.z0-=z0;r.z1-=z0;r.cx-=x0;r.cz-=z0;r.far-=z0;sho(r.door)});
     var out=stages.map(function(s){var bx0=1e9,bz0=1e9,bx1=0,bz1=0;s.mods.forEach(function(m){bx0=Math.min(bx0,m.ox);bz0=Math.min(bz0,m.oz);bx1=Math.max(bx1,m.ox+m.w-1);bz1=Math.max(bz1,m.oz+m.h-1)});
-      return {id:s.id,col:s.col,lane:s.lane,kind:s.kind,nmod:s.nm,pre:s.pre,nxt:s.nxt,x0:bx0-x0,z0:bz0-z0,x1:bx1-x0,z1:bz1-z0,spawn:s.spawn,center:[s.center[0]-x0,s.center[1]-z0],start:[s.start[0]-x0,s.start[1]-z0],
+      return {id:s.id,col:s.col,lane:s.lane,kind:s.kind,nmod:s.nm,pre:s.pre,nxt:s.nxt,x0:bx0-x0,z0:bz0-z0,x1:bx1-x0,z1:bz1-z0,spawn:s.spawn,center:[s.center[0]-x0,s.center[1]-z0],start:[s.start[0]-x0,s.start[1]-z0],slots:s.slots,
         ins:s.ins.map(function(d){return {x:d.x-x0,z:d.z-z0}}),outs:s.outs.map(function(d){return {x:d.x-x0,z:d.z-z0}})}});
     return {gen:1,id:'infinite',kind:'sector',grid:grid,tag:tg,own:ow,ceil:ceil,crates:crates,barrels:barrels,bars:bars,spawn:spawn,
       pads:[],ports:[],marks:[],start:[2-x0,ez-z0],entry:{x:1-x0,z:ez-z0},len:L+1,gates:gates,exits:exits,objs:objs,stages:out,rooms:rooms,links:links,
