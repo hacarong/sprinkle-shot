@@ -227,7 +227,7 @@ function zonePopulate(){
   if(kind==='fight')n=Math.min(d>=31?20:d>=19?18:16,4+Math.round(d*.8)+(Math.random()*3|0)+(def.nmod-1)*2);
   if(Z.mut==='swarm'&&kind!=='boss')n=Math.min(22,Math.round(Math.max(n,4+Math.round(d*.4))*1.4));
   else if(kind==='elite')n=4+Math.round(d*.4);
-  else if(kind==='boss'){tp=SVB[((d/6|0)-1)%3];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;if(bossB.fly&&ZC)bossB.y=Math.min(bossB.y,4.2);sRoar();n=tp==='bastion'?3:tp==='phantom'?2:0}
+  else if(kind==='boss'){tp=SVB[((d/6|0)-1)%SVB.length];bossB=addBot(tp,[def.center[0],def.center[1],0],.6+d*.04);bossB.rot=-Math.PI/2;if(bossB.fly&&ZC)bossB.y=Math.min(bossB.y,4.2);sRoar();n=tp==='bastion'?3:tp==='phantom'||tp==='warden'||tp==='siren'?2:0}
   while(n>0){sz=Math.min(n,2+(Math.random()*3|0));c=anchor();if(!c)break;anc.push(c);s=sqNew((c[0]+.5)*CS,(c[1]+.5)*CS);
     near=sp0.filter(function(o){return Math.abs(o[0]-c[0])+Math.abs(o[1]-c[1])<=2&&Math.abs(fd[(o[1]*MW+o[0])*2]-fd[(c[1]*MW+c[0])*2])<=3});
     for(q=0;q<sz;q++){tp=q===0?'rifle':svPickT(d,cnt);if(tp==='lead'&&sz<3)tp='rifle';cnt[tp]=(cnt[tp]||0)+1;
@@ -463,9 +463,9 @@ function svTick(dt){
       else if(ph>4.2&&Math.random()<dt*8)puff(o.x,.15,o.z,1,.5,.7,.7,.72,.5,0,1.2,0)}
     /* 지름길 끝의 가림: 건너편 구역에 들어갈 수 있을 때만 부서짐 */
     else if(o.run>0)obRun(o,dt);
-    else if(o.k==='hid'){if(!o.cut)hidTick(o,dt);else if(!o.used){o.cov.hp=SEC.s[o.st].st>=2||SEC.s[o.st].st===1&&Z.clear?Math.min(o.cov.hp,150):1e9;o.hl.visible=MV.scan>0&&Math.abs(P.x-o.x)<MV.scan&&Math.abs(P.z-o.z)<MV.scan}}}
     else if(o.k==='trap'){if(SEC.s[o.st].st>=2&&trapTick(o,dt))return}
     else if(o.k==='evt'&&!o.used){o.cr.rotation.y=tNow*1.6;o.cr.position.y=1.8+Math.sin(tNow*2.2)*.08}
+    else if(o.k==='hid'){if(!o.cut)hidTick(o,dt);else if(!o.used){o.cov.hp=SEC.s[o.st].st>=2||SEC.s[o.st].st===1&&Z.clear?Math.min(o.cov.hp,150):1e9;o.hl.visible=MV.scan>0&&Math.abs(P.x-o.x)<MV.scan&&Math.abs(P.z-o.z)<MV.scan}}}
 }
 /* 숨은 방의 가림이 부서지거나 열림 */
 function svBreak(c){if(c.dead)return;if(c.obj&&c.obj.k==='trap'){trapBreak(c.obj);return}c.dead=1;svReveal(c.obj,0)}

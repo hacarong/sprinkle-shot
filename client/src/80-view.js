@@ -31,7 +31,7 @@ function sync(){
     if(m.clk){var vis=b.die>0||b.hit>0||b.fl>0||b.frz>0||b.vz>0||b.wd>0||Math.hypot(P.x-b.x,P.z-b.z)<(b.tc==='ghost'?4:6.5)?.95:b.tc==='b3'&&b.st===1?.4:b.tc==='decoy'?.45:b.tc&&b.kn?.03:.06;m.mat.opacity+=(vis-m.mat.opacity)*Math.min(1,fdt*9)}
     if(b.die>0){var p=Math.min(1,(1.3-b.die)/.35); /* 쓰러지는 방향 세 가지: 뒤 · 앞 · 옆 */
       if(b.dv===1)m.g.rotation.x=p*p*1.45;else if(b.dv===2){m.g.rotation.z=p*p*1.45*(b.sd||1);m.g.rotation.x=-p*.2}else m.g.rotation.x=-p*p*1.5;
-      if(b.die<.4)m.g.position.y=b.y-(.4-b.die)*1.2*b.sc;m.fl.visible=false;if(m.lz)m.lz.visible=false}
+      if(b.die<.4)m.g.position.y=b.y-(.4-b.die)*1.2*b.sc;m.fl.visible=false;if(m.lz)m.lz.visible=false;if(m.wv)m.wv[0].visible=m.wv[1].visible=m.wv[2].visible=false}
     else if(m.cus){var w3,lg,ph3;
       if(m.cus===1){var pu=1+Math.sin(tNow*3+q)*.05;m.u.scale.set(pu,2-pu,pu)}
       else if(m.cus===4){ /* 추적견: 대각선 다리가 짝을 이뤄 달림 */
@@ -46,6 +46,7 @@ function sync(){
         for(w3=0;w3<4;w3++){lg=m.legs[w3];ph3=b.ph*.5+(w3===0||w3===3?0:Math.PI);lg[0].rotation.x=Math.sin(ph3)*.3;lg[1].rotation.x=Math.max(0,Math.cos(ph3))*.4-Math.sin(ph3)*.2}
         m.rad.color.setHex(b.vent>0?((tNow*8|0)%2?0xffc070:0xff7a3a):0x7a3a2a);m.fl.visible=b.fl>0;
         if(b.ch>0){var ta=b.tr,tsx=Math.sin(ta),tsz=Math.cos(ta);beam(m.lz,b.x+tsx*3.4,b.y+3.75,b.z+tsz*3.4,b.x+tsx*42,b.y+1.1,b.z+tsz*42,2+b.ch*6)}else m.lz.visible=false}
+      else if(m.cus===9||m.cus===10)boss2View(b,m);
       else if(m.cus===7){ /* 하이브: 방어막 · 회전 날개 · 지면을 훑는 광선 */
         m.u.position.y=1.5+Math.sin(tNow*1.3)*.12;m.g.rotation.z=Math.sin(tNow*.7)*.03+(b.dn>0?.13:0);m.g.rotation.x=b.dn>0?.09:0;for(w3=0;w3<3;w3++)m.rot[w3].rotation.y=b.dn>0?w3:tNow*30+w3;
         m.shd.visible=!!b.inv;m.gm.opacity=.13+Math.sin(tNow*3)*.04;m.fl.visible=b.fl>0;
@@ -169,8 +170,8 @@ function secGates(g,k,ox,oz,cs){
   if(SEC.all){g.fillStyle='#8fb8ff';g.font='bold '+Math.round(Math.max(11,cs*2.2))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(gt.k==='hid'&&!gt.used)g.fillText('?',ox+gt.x*k,oz+gt.z*k)}}
 }
 function obMark(g,x,z,cs,col){var r=Math.max(5,cs*.9);g.fillStyle='#131216';g.beginPath();g.moveTo(x,z-r-2);g.lineTo(x+r+2,z);g.lineTo(x,z+r+2);g.lineTo(x-r-2,z);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(x,z-r);g.lineTo(x+r,z);g.lineTo(x,z+r);g.lineTo(x-r,z);g.fill()}
-function drawMini(){
 var jamT=0;
+function drawMini(){
   var c=$('mm'),g=c.getContext('2d'),sv=SV&&SEC&&MDEF.own,k=sv?6/CS:MMS*2/Math.max(MW,MH)/CS,ox=(MMS*2-MW*CS*k)/2,oz=(MMS*2-MH*CS*k)/2,q,b,x,z,cs=CS*k,tg=MDEF.tag,o,sn={};
   if(!mmB&&sv){ /* 섹터 전체를 칸당 6px로 그려 두고 플레이어 주변 44칸만 잘라 보여 줌 */
     mmB=document.createElement('canvas');mmB.width=MW*6;mmB.height=MH*6;var h2=mmB.getContext('2d');for(z=0;z<MH;z++)for(x=0;x<MW;x++)secCell(h2,x,z,6,0,0,sn)}
@@ -179,8 +180,8 @@ var jamT=0;
     for(z=0;z<MH;z++)for(x=0;x<MW;x++){var t=MAP[z][x],tv=tg?tg[z*MW+x]:0;if(t==='#')continue;
       h.fillStyle=tv===1?'#5b6370':t==='.'?'#4a464e':t==='U'?'#7d7686':'#635d6b';h.fillRect(ox+x*cs,oz+z*cs,cs+.5,cs+.5)}
     h.strokeStyle='#C1BDC6';h.lineWidth=2;for(q=0;q<PORT.length;q++)for(b=0;b<2;b++){h.beginPath();h.arc(ox+(PORT[q][b][0]+.5)*cs,oz+(PORT[q][b][1]+.5)*cs,cs*.4,0,6.3);h.stroke()}}
-  if(sv){ox=MMS-P.x*k;oz=MMS-P.z*k;g.clearRect(0,0,MMS*2,MMS*2);g.fillStyle='rgba(27,26,30,.8)';g.fillRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,Math.round(ox),Math.round(oz));secGates(g,k,ox,oz,cs)}
   if(sv&&Z.mut==='jam'&&!Z.clear){jamT=(jamT||0)+1;if(jamT%6===1)mutJam(g,MMS*2);return} /* 변이 '통신 교란' */
+  if(sv){ox=MMS-P.x*k;oz=MMS-P.z*k;g.clearRect(0,0,MMS*2,MMS*2);g.fillStyle='rgba(27,26,30,.8)';g.fillRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,Math.round(ox),Math.round(oz));secGates(g,k,ox,oz,cs)}
   else{g.clearRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,0,0)}
 
   g.fillStyle='#d3bba3';for(q=0;q<items.length;q++){x=ox+items[q].x*k;z=oz+items[q].z*k;g.beginPath();g.moveTo(x,z-5);g.lineTo(x+5,z);g.lineTo(x,z+5);g.lineTo(x-5,z);g.fill()}
@@ -215,8 +216,8 @@ function mapDraw(){
     if(r<2){g.fillStyle='rgba(238,236,233,.05)';g.fillRect((s.x0+.5)*cs,(s.z0+.5)*cs,(s.x1-s.x0)*cs,(s.z1-s.z0)*cs)}
     x=(s.x0+s.x1+1)/2*cs;z=(s.z0+s.z1+1)/2*cs;g.fillStyle=ZKC[s.kind];g.font='bold '+Math.round(Math.max(11,cs*3.2))+'px sans-serif';g.fillText(String(base+s.col+1),x,z-cs*1.6);
     g.fillStyle='#EEECE9';g.font='bold '+Math.round(Math.max(9,cs*2))+'px sans-serif';g.fillText(ZKN[s.kind],x,z+cs*1.8);
-    t=ob&&!ob.done&&ob.st.indexOf(s.id)>=0?OBN[ob.k]:s.kind==='boss'&&ob&&!ob.done?'목표 필요':'';if(t&&cs>=4){g.fillStyle='#f0cc55';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText(t,x,z+cs*4.2)}
     if(s.mut&&cs>=4){g.fillStyle='#B98CF5';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText('변이 · '+MUT[s.mut][0],x,z-cs*4.4)}
+    t=ob&&!ob.done&&ob.st.indexOf(s.id)>=0?OBN[ob.k]:s.kind==='boss'&&ob&&!ob.done?'목표 필요':'';if(t&&cs>=4){g.fillStyle='#f0cc55';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText(t,x,z+cs*4.2)}
     li.push('<li><b>구역 '+(base+s.col+1)+'</b><span>'+ZKN[s.kind]+(s.lane?' · '+LNN[s.lane]:'')+(s.mut?' · 변이: '+MUT[s.mut][0]+'(보상 '+MUT[s.mut][1]+')':'')+(t?' · 목표: '+t:'')+'</span><i class="s'+r+'">'+SMN[r]+(s.id===Z.sid?' · 현재':'')+'</i></li>')}
   SEC.def.rooms.forEach(function(rm){if(!secSeen(rm.id))return;s=st[rm.st-1];
     if(rm.kind!=='h_cut'){g.fillStyle=ZKC[rm.kind];g.font='bold '+Math.round(Math.max(9,cs*1.9))+'px sans-serif';g.fillText(ZKN[rm.kind],(rm.x0+rm.x1+1)/2*cs,(rm.z0+rm.z1+1)/2*cs)}
@@ -264,6 +265,6 @@ function hud(){
   if(SV)st('alf','width',(AL===2?100:Math.round(DET*100))+'%');
   if(CFG.mini&&tNow-mmT>.1){mmT=tNow;drawMini()}
   var bo=!!(bossB&&bossB.die<=0);if($('boss').hidden===bo)bossVis(bo);
-  if(bo){var bw=Math.max(0,bossB.hp/bossB.mhp*100).toFixed(1)+'%';st('bbi','width',bw);st('bbl','width',bw);var bt=BT[bossB.tp].n+(bossB.inv?' · 방어막':bossB.vent>0?' · 과열':'')+' · '+Math.max(0,Math.ceil(bossB.hp));if(_sv.bn!==bt){_sv.bn=bt;$('bn').textContent=bt;$('boss').className=bossB.inv?'inv':bossB.vent>0?'vent':''}}
+  if(bo){var bw=Math.max(0,bossB.hp/bossB.mhp*100).toFixed(1)+'%';st('bbi','width',bw);st('bbl','width',bw);var bt=BT[bossB.tp].n+(bossB.inv?' · 방어막':bossB.vent>0?' · 과열':bossB.stg>0?' · 빈틈':bossB.bur>.9?' · 잠행':bossB.scr>0?' · 비명 충전':'')+' · '+Math.max(0,Math.ceil(bossB.hp));if(_sv.bn!==bt){_sv.bn=bt;$('bn').textContent=bt;$('boss').className=bossB.inv?'inv':bossB.vent>0?'vent':''}}
 }
 

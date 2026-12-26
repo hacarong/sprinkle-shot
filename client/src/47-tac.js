@@ -126,6 +126,9 @@ function tacArmor(b,amt,src){
   if(k==='jugg'&&!src){if(dot>.3){amt*=.45;if(tNow-invN>2.5){invN=tNow;note('중장갑 · 등 뒤 탄통 공략')}}else if(dot<-.35)amt*=1.9}
   else if(k==='b1'){if(b.vent>0)amt*=1.6;else if(src)amt*=.5;else if(dot>.2){amt*=.22;if(tNow-invN>2.5){invN=tNow;note('정면 장갑 · 후면 방열판이나 과열 때 공략')}}else amt*=dot<-.4?1.5:.6}
   else if(k==='b3'&&b.vz<=0&&b.st!==1)amt*=.5;
+  else if(k==='b4'){if(b.stg>0)amt*=1.6;else if(src)amt*=.6;else if(dot>.2){amt*=.18;if(tNow-invN>2.5){invN=tNow;note('방패 정면 · 돌진을 피한 뒤나 측후면 공략')}}else amt*=dot<-.3?1.4:.85}
+  else if(k==='b5'){if(!src)amt*=dot<-.35?1.6:dot>.45?.5:1}
+  else if(k==='b6'){if(b.stg>0)amt*=1.6;else if(b.scr>0)amt*=1.25}
   return amt;
 }
 function tacDeath(b){
@@ -268,8 +271,9 @@ function tacTick(b,dt,qi){
   var k=b.tc,s=b.sq,dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz)||1,ox=b.x,oz=b.z,see,r,o,b2,sx,sz,sl,eng;
   if(b.sk===undefined)b.sk=0;
   /* 보스는 순환할 때마다 빨라짐: 2회차(24구역~) 공격 간격 -15%, 3회차(42구역~) -25% */
-  if(k==='b1'||k==='b2'||k==='b3')dt*=Z.d>=42?1.333:Z.d>=24?1.176:1;
+  if(b.boss)dt*=Z.d>=78?1.333:Z.d>=42?1.176:1; /* 보스 6종이 한 바퀴 돌면(42구역~) 공격 간격 -15%, 두 바퀴(78구역~) -25% */
   if(k==='b1')r=bastTick(b,dt,d);else if(k==='b2')r=hiveTick(b,dt,d);else if(k==='b3')r=phanTick(b,dt,d);
+  else if(k==='b4')r=wardTick(b,dt,d);else if(k==='b5')r=moleTick(b,dt,d);else if(k==='b6')r=sirenTick(b,dt,d);
   else if(k==='mine')return mineTick(b,dt,d);else if(k==='decoy')return decoyTick(b,dt,d);
   else if(!s){b.sq=s=sqNew(b.x,b.z);sqJoin(s,b);sqAlert(s,2,P.x,P.z);r=false} /* 전투 중 합류한 증원 */
   else{
@@ -318,7 +322,7 @@ function bastTick(b,dt,d){
   var rot=Math.atan2(P.x-b.x,P.z-b.z),p2=b.hp<b.mhp*.5,see,a,o,x,z,tr,sx,sz,gx,gy,gz,bt,df;
   if(b.st2===undefined){b.st2=0;b.tr=b.rot=rot;b.t=2.5;b.n=0;b.vent=0;b.stp=0;b.sl=3}
   b.vt-=dt;if(b.vt<=0){b.vt=.12;b.vs=los(b.x,b.y+4,b.z,P.x,P.y+EYE-.12,P.z)}see=b.vs;b.cd-=dt;b.sl-=dt;
-  if(p2&&!b.p2){b.p2=1;note('바스티온 2단계 · 증원 호출');sRoar();for(a=0;a<3;a++){o=Z.def.spawn[Math.random()*Z.def.spawn.length|0];addBot(a?'rifle':'smg',[o[0],o[1],0],1+.08*(Z.d-1))}}
+  if(p2&&!b.p2){b.p2=1;bossPhase(b,'바스티온 2단계 · 증원 호출');for(a=0;a<3;a++){o=Z.def.spawn[Math.random()*Z.def.spawn.length|0];addBot(a?'rifle':'smg',[o[0],o[1],0],1+.08*(Z.d-1))}}
   if(b.vent>0){b.vent-=dt;if(Math.random()<dt*16)puff(b.x-Math.sin(b.rot)*2.2+(Math.random()-.5),b.y+2.9,b.z-Math.cos(b.rot)*2.2+(Math.random()-.5),1,1.2,.82,.82,.86,.9,0,2.6,0);
     if(b.vent<=0){b.t=1.2;note('방열 종료 · 장갑 복구')}return false}
   if(b.stp>0){b.stp-=dt;if(b.stp<=0){ringFx(b.x,b.y,b.z,0xffd9a0,15,.5);if(!RM)shake=Math.max(shake,1);nz(.4,.5,'lowpass',400,60,{rev:.6});nz(.5,.4,'lowpass',160,40,{br:1});
@@ -392,7 +396,7 @@ function phanTick(b,dt,d){
   var rot=Math.atan2(P.x-b.x,P.z-b.z),p2=b.hp<b.mhp*.45,q,c,o,see,gx,gy,gz,bl,bt,ty;
   if(b.st===undefined||b.pv===undefined){b.pv=1;b.st=0;b.t=1.5;b.n=0;b.vz=0;b.kA=0;b.aA=0}
   b.vt-=dt;if(b.vt<=0){b.vt=.1;b.vs=los(b.x,b.y+1.7*b.sc,b.z,P.x,P.y+EYE-.12,P.z)}see=b.vs;if(b.vz>0)b.vz-=dt;
-  if(p2&&!b.p2){b.p2=1;note('팬텀 2단계 · 암습 돌진 주의');sRoar()}
+  if(p2&&!b.p2){b.p2=1;bossPhase(b,'팬텀 2단계 · 암습 돌진 주의')}
   if(b.dash>0){b.dash-=dt;move(b,b.dx*22*dt,b.dz*22*dt,b.r);b.vz=.3;puff(b.x,b.y+.8,b.z,2,2,.5,.45,.6,.4);
     if(!b.dh&&d<2.5&&Math.abs(P.y-b.y)<2){b.dh=1;if(!RM)shake=Math.max(shake,.8);hitBy='팬텀 암습';if(hurtT(30,b.x,b.z))return true}
     if(b.dash<=0){b.vz=2.3;b.st=0;b.t=2.3}return false}
