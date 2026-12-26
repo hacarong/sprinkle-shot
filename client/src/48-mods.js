@@ -67,6 +67,7 @@ function mdDone(txt){
   modApply();$('pk').hidden=true;$('pkx').hidden=true;state='play';acc=0;hudC='';if(txt)note(txt);sPick('sd');try{cv.focus()}catch(e){}relock();
 }
 function mdChoose(n){
+  if(KS){kitChoose(n);return}
   if(state!=='pick'||performance.now()-pkAt<450)return;var m,o,e;
   if(!mdStep){m=mdOpt[n];if(!m)return;o=modOwn(m[0]);
     if(o){o.lv++;ST.perks.push(m[1]);mdDone(m[1]+' '+o.lv+'단계')}
@@ -74,6 +75,6 @@ function mdChoose(n){
     else{mdNew=m;mdStep=1;pkAt=performance.now()-300;mdDraw();sUi('open')}}
   else{e=INV.mods[n];if(!e)return;INV.scrap+=e.lv*10;INV.mods[n]={id:mdNew[0],lv:1};ST.perks.push(mdNew[1]);mdDone(MODX[e.id][1]+' → '+mdNew[1]+' 교체')}
 }
-function mdSkip(){if(state!=='pick'||!SV)return;if(mdMax()){INV.med++;INV.plate++;INV.scrap+=30;mdDone('모듈 대신 구급상자 · 방탄판 · 고철 +30')}else{INV.scrap+=15;mdDone('모듈 대신 고철 +15')}}
-function mdBack(){if(mdStep){mdStep=0;mdNew=null;mdDraw();sUi('close')}else if(mdRe){mdRe=0;mdRoll();mdDraw();sPick('am')}}
+function mdSkip(){if(KS){kitSkip();return}if(state!=='pick'||!SV)return;if(mdMax()){INV.med++;INV.plate++;INV.scrap+=30;mdDone('모듈 대신 구급상자 · 방탄판 · 고철 +30')}else{INV.scrap+=15;mdDone('모듈 대신 고철 +15')}}
+function mdBack(){if(KS){kitNext();return}if(mdStep){mdStep=0;mdNew=null;mdDraw();sUi('close')}else if(mdRe){mdRe=0;mdRoll();mdDraw();sPick('am')}}
 function modScrap(n){var e=INV.mods[n];if(!e)return;INV.scrap+=e.lv*10;INV.mods.splice(n,1);modApply();sLoot('scrap');note(MODX[e.id][1]+' 분해 · 고철 +'+e.lv*10)}

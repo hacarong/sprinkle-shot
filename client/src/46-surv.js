@@ -32,7 +32,7 @@ var SV=false,Z=null,INV=null,LOOT=[],USE=null,ZSP=0,svObjs=[],svGates=[],svTx=[]
 function svRs(){var o={};WP.forEach(function(w,i){Object.defineProperty(o,i,{get:function(){return INV.bag[w.at]},set:function(v){INV.bag[w.at]=Math.max(0,v)},enumerable:true})});return o}
 function svStart(){
   var q;SV=true;Z={d:0,kind:'',th:null};SEC=null;
-  INV={sl:[0,-1,9,-1],bag:{p:36,r:48,s:0,h:0,b:0,x:0,e:0},med:1,plate:0,key:0,scrap:0,mods:[],mslot:3};
+  INV={sl:[0,-1,9,-1,-1],bag:{p:48,r:48,s:0,h:0,b:0,x:0,e:0,m:0},med:1,plate:0,key:0,scrap:0,mods:[],mslot:3};kitReset();
   secMake(1,(Math.random()*4294967296)>>>0,null);reset();
   for(q=0;q<WP.length;q++)P.am[q]=0;P.am[0]=WP[0].mag;P.am[9]=WP[9].mag;P.rs=svRs();P.gr=2;P.yaw=-Math.PI/2;modApply();
   secEnter(1,null);Z.inT=1.4;flow();svLight(9);
@@ -70,12 +70,12 @@ function secStock(taken){
 function secCache(o){
   var d=Z.d,x=o.x,z=o.z,t=o.t2,q;
   if(t==='h_sup'){svLoot('ammo',x,0,z);svLoot('ammo',x+.9,0,z+.5);svLoot('med',x-.9,0,z+.4);svLoot('plate',x+.2,0,z-.9)}
-  else if(t==='h_vault'){svLoot('scrap',x,0,z,{n:40+d*5});svLoot('scrap',x+.8,0,z+.6,{n:20+d*2});svLoot('key',x-.8,0,z+.5)}
+  else if(t==='h_vault'){svLoot('kitB',x+.2,0,z-1);svLoot('scrap',x,0,z,{n:40+d*5});svLoot('scrap',x+.8,0,z+.6,{n:20+d*2});svLoot('key',x-.8,0,z+.5)}
   else if(t==='h_lab'){svLoot('chip',x,0,z);svLoot('scrap',x+.9,0,z+.5,{n:16+d*2})}
   else if(t==='h_med'){svLoot('med',x,0,z);svLoot('med',x+.9,0,z+.5);svLoot('plate',x-.9,0,z+.4);svLoot('plate',x+.2,0,z-.9)}
   else if(t==='h_map'){svLoot('scrap',x,0,z,{n:20+d*2});svLoot('ammo',x+.9,0,z+.5)}
   else if(t==='h_amb'){svLoot('wp',x,0,z,{wi:svRollW(3)});svLoot('chip',x+1,0,z+.6);svLoot('med',x-.9,0,z+.6);svLoot('scrap',x,0,z-1,{n:30+d*3})}
-  else{svLoot('wp',x,0,z,{wi:svRollW(Math.min(3,2+(d>5?1:0)))});svLoot('ammo',x+1,0,z+.6);svLoot('scrap',x-.9,0,z+.8,{n:24+d*3});if(Math.random()<.4)svLoot('key',x+.4,0,z-1)}
+  else{q=svRollW(Math.min(3,2+(d>5?1:0)));svLoot('wp',x,0,z,{wi:q,kit:kitRand(q,1)});svLoot('kitA',x-.2,0,z-1.1);svLoot('ammo',x+1,0,z+.6);svLoot('scrap',x-.9,0,z+.8,{n:24+d*3});if(Math.random()<.4)svLoot('key',x+.4,0,z-1)}
 }
 /* 벽처럼 수가 많은 인스턴싱 메시는 한 덩어리라 일부만 가릴 수 없음. 108m 격자로 쪼개 두고 먼 덩어리는 그리지 않음.
    덩어리가 늘면 그리기 호출도 늘므로 인스턴스가 많은 것(160개 이상)만 쪼갬 */
@@ -142,16 +142,17 @@ function svSave(){
   for(q=0;q<svObjs.length;q++)if(svObjs[q].used)used.push(q);ST.own=1;
   lsSet(SVK,{v:2,at:Date.now(),sec:SEC.n,seed:SEC.seed,th:SEC.thk,cl:cl,cur:SEC.s[SEC.cur]&&SEC.s[SEC.cur].st===3?SEC.cur:0,used:used,hid:Object.keys(SEC.hid),ob:SEC.ob.done?1:0,d:Math.max(1,Z.d),
     hp:Math.round(P.hp),sh:Math.round(P.sh),gr:P.gr,am:P.am.slice(),cw:swT>0?nextW:CUR,
-    inv:{sl:INV.sl.slice(),bag:INV.bag,med:INV.med,plate:INV.plate,key:INV.key,scrap:INV.scrap,mods:INV.mods,mslot:INV.mslot},
+    inv:{sl:INV.sl.slice(),kit:kitSave(),bag:INV.bag,med:INV.med,plate:INV.plate,key:INV.key,scrap:INV.scrap,mods:INV.mods,mslot:INV.mslot},
     kills:kills,st:{shots:ST.shots,hits:ST.hits,heads:ST.heads,kw:ST.kw,t:Math.round(ST.t),boss:ST.boss,bonus:ST.bonus,perks:ST.perks,zone:ST.zone||0},
     seen:Object.keys(seen),rs:ST.rs||0,bk:ST.bk||0});
 }
 function svResume(s){
   var q,w,o,taken={},cl,s0,n=function(v,lo,hi){v=+v;return v>=lo?Math.min(hi,v):lo}; /* 숫자가 아니거나 범위를 벗어난 값은 범위 안으로 */
   SV=true;Z={d:0,kind:'',th:null};SEC=null;
-  INV={sl:[-1,-1,-1,-1],bag:{},med:n(s.inv.med,0,99)|0,plate:n(s.inv.plate,0,99)|0,key:n(s.inv.key,0,99)|0,scrap:n(s.inv.scrap,0,1e6)|0,mods:[],mslot:n(s.inv.mslot,3,6)|0};
-  for(q=0;q<4;q++){w=s.inv.sl[q];if(w===(w|0)&&w>=0&&w<WP.length&&svSlotOk(q,w))INV.sl[q]=w}
-  if(INV.sl[0]<0&&INV.sl[1]<0&&INV.sl[2]<0&&INV.sl[3]<0)INV.sl[2]=9;
+  INV={sl:[-1,-1,-1,-1,-1],bag:{},med:n(s.inv.med,0,99)|0,plate:n(s.inv.plate,0,99)|0,key:n(s.inv.key,0,99)|0,scrap:n(s.inv.scrap,0,1e6)|0,mods:[],mslot:n(s.inv.mslot,3,6)|0};
+  w=s.inv.sl;if(Array.isArray(w)&&w.length===4)s.inv.sl=[w[0],w[1],w[2],-1,w[3]]; /* 0.9.0의 저장: 보조 칸이 하나 */
+  kitReset();for(q=0;q<NSL;q++){w=s.inv.sl[q];if(w===(w|0)&&w>=0&&w<WP.length&&svSlotOk(q,w)&&INV.sl.indexOf(w)<0)INV.sl[q]=w}
+  if(INV.sl.every(function(x){return x<0}))INV.sl[2]=9;kitLoad(s.inv.kit);
   for(q in AMQ)INV.bag[q]=n(s.inv.bag[q],0,AMX[q])|0;
   (s.inv.mods||[]).forEach(function(m){if(m&&MODX[m.id]&&!modOwn(m.id)&&INV.mods.length<INV.mslot)INV.mods.push({id:m.id,lv:n(m.lv,1,3)|0})});
   if(Array.isArray(s.hid))s.hid.forEach(function(k){taken[k]=1});
@@ -248,11 +249,11 @@ function zonePopulate(){
 /* 상점 진열: 구역마다 무기 2 · 소모품 */
 function svStock(o){
   var n=0,q,pool,it;for(q=0;q<svObjs.length;q++)if(svObjs[q].k==='stall'&&svObjs[q]!==o&&svObjs[q].it)n++;
-  pool=[['wp'],['ammo'],['med'],['chip'],['wp'],['plate'],['gren'],['key']];it=o.smug?(Math.random()<.5?'wp':'chip'):pool[n%pool.length][0];o.it={k:it};
-  if(o.smug){if(it==='wp'){o.it.wi=svRollW(3);o.it.p=78;o.it.n=WP[o.it.wi].n}else{o.it.p=42;o.it.n='모듈 칩'}svScreen(o);return} /* 밀수 상인: 최상급 무기 · 모듈 칩을 40% 싸게 */
+  pool=[['wp'],['ammo'],['kitA'],['med'],['chip'],['wp'],['plate'],['gren'],['key']];it=o.smug?['wp','chip','kitB'][Math.random()*3|0]:pool[n%pool.length][0];o.it={k:it};
+  if(o.smug){if(it==='wp'){o.it.wi=svRollW(3);o.it.p=78;o.it.n=WP[o.it.wi].n}else if(it==='chip'){o.it.p=42;o.it.n='모듈 칩'}else{o.it.p=66;o.it.n=KITN.kitB}svScreen(o);return} /* 밀수 상인: 최상급 무기 · 모듈 칩을 40% 싸게 */
   if(it==='wp'){o.it.wi=svRollW(0);o.it.p=[45,80,130][WP[o.it.wi].tier-1];o.it.n=WP[o.it.wi].n}
   else if(it==='ammo'){o.it.at=svNeed();o.it.p=18;o.it.n=AMN[o.it.at]+' ×'+AMQ[o.it.at]*2}
-  else{o.it.p={med:28,plate:22,gren:16,key:35,chip:70}[it];o.it.n={med:'구급상자',plate:'방탄판',gren:'수류탄 ×2',key:'열쇠',chip:'모듈 칩'}[it]}
+  else{o.it.p={med:28,plate:22,gren:16,key:35,chip:70,kitA:55}[it];o.it.n={med:'구급상자',plate:'방탄판',gren:'수류탄 ×2',key:'열쇠',chip:'모듈 칩',kitA:KITN.kitA}[it]}
   svScreen(o);
 }
 function svScreen(o){
@@ -274,13 +275,14 @@ function svRollW(tier){ /* tier 0: 구역 깊이에 따른 등급 */
 }
 function lmat(col,em){var k=col+'_'+(em||0);return LMAT[k]||(LMAT[k]=em?new T.MeshBasicMaterial({color:col}):PM(col,{sh:50}))}
 function svLoot(k,x,y,z,o){
-  o=o||{};var g=new T.Group(),q,m,col=0xd3bba3,l={k:k,x:x,y:y,z:z,g:g,wi:o.wi,am:o.am,at:o.at,n:o.n,t:0};
-  if(k==='wp'){if(WP[o.wi].snd)gunWarm([WP[o.wi].snd]);m=gunProp(o.wi);m.scale.setScalar(1.5);m.rotation.z=.5;g.add(m);if(l.am===undefined)l.am=WP[o.wi].mag;col=[0xf0cc55,0x6fa8f0,0xb98cf5][WP[o.wi].cat]}
+  o=o||{};var g=new T.Group(),q,m,col=0xd3bba3,l={k:k,x:x,y:y,z:z,g:g,wi:o.wi,am:o.am,at:o.at,n:o.n,kit:o.kit||null,t:0};
+  if(k==='wp'){if(WP[o.wi].snd)gunWarm([WP[o.wi].snd]);m=kitProp(o.wi,l.kit);m.scale.setScalar(1.5);m.rotation.z=.5;g.add(m);if(l.am===undefined)l.am=WP[o.wi].mag;col=[0xf0cc55,0x6fa8f0,0xb98cf5][WP[o.wi].cat]}
   else if(k==='ammo'){l.at=l.at||svNeed();col=AMC[l.at];box(.4,.24,.26,lmat(0x4a5246),0,0,0,g);box(.42,.06,.28,lmat(col),0,.07,0,g);box(.1,.05,.03,lmat(0x2b2930),0,.02,.14,g)}
   else if(k==='med'){col=0x8fe0a0;box(.4,.28,.2,lmat(0xe6ebe6),0,0,0,g);box(.2,.07,.02,lmat(0x4fb870,1),0,0,.105,g);box(.07,.2,.02,lmat(0x4fb870,1),0,0,.105,g);box(.14,.04,.06,lmat(0x2b2930),0,.16,0,g)}
   else if(k==='plate'){col=0x7fa0e0;m=new T.Mesh(GEO.plt||(GEO.plt=new T.CylinderGeometry(.26,.26,.06,6)),lmat(0x6f88b8));m.rotation.x=Math.PI/2;g.add(m);box(.2,.2,.02,lmat(0x9fb4d6),0,0,.04,g)}
   else if(k==='chip'){col=0x8fb8ff;m=new T.Mesh(GEO.chp||(GEO.chp=new T.CylinderGeometry(.2,.2,.05,6)),lmat(0x3a4a66));m.rotation.x=Math.PI/2;g.add(m);box(.16,.16,.03,lmat(0x8fb8ff,1),0,0,.03,g);box(.3,.03,.02,lmat(0xdfe8ff,1),0,0,.045,g);box(.03,.3,.02,lmat(0xdfe8ff,1),0,0,.045,g)}
   else if(k==='key'){col=0xf2d37a;box(.3,.2,.02,lmat(0xf2d37a,1),0,0,0,g);box(.1,.06,.03,lmat(0x2b2930),-.06,.04,0,g)}
+  else if(k==='kitA'||k==='kitB'){col=k==='kitA'?0x7fd6c2:0xf0a04a;box(.44,.2,.3,lmat(0x3a3f47),0,0,0,g);box(.46,.05,.32,lmat(col,1),0,.05,0,g);box(.12,.06,.04,lmat(0x2b2930),0,.02,.16,g);box(.2,.04,.04,lmat(0x8a8f98),0,.14,0,g)}
   else if(k==='card'){col=0xffd24a;box(.36,.24,.02,lmat(0x2f6fd0,1),0,0,0,g);box(.36,.05,.03,lmat(0xffd24a,1),0,.06,0,g);box(.1,.08,.03,lmat(0xdfe8ff,1),-.09,-.04,0,g)}
   else if(k==='gren'){col=0xd9776c;m=new T.Mesh(GEO.grn||(GEO.grn=new T.SphereGeometry(.14,10,8)),lmat(0x5a5a36));m.scale.y=1.25;g.add(m);box(.28,.05,.28,lmat(0xff8a78,1),0,0,0,g);box(.06,.08,.06,lmat(0x5a5a36),0,.19,0,g)}
   else{col=0xc9c2b4;l.n=l.n||5;for(q=0;q<3;q++){m=box(.16,.1,.16,lmat(0x8a8f98),Math.cos(q*2.1)*.13,q*.04-.04,Math.sin(q*2.1)*.13,g);m.rotation.set(q,q*2,q*.7)}m=new T.Mesh(GEO.nut||(GEO.nut=new T.TorusGeometry(.09,.035,6,6)),lmat(0xb0a48c));m.rotation.x=1.2;m.position.y=.1;g.add(m)}
@@ -292,9 +294,9 @@ function svRemove(l){var n=LOOT.indexOf(l);if(n>=0)LOOT.splice(n,1);WG.remove(l.
 function svDrop(b){
   var r=Math.random(),y=floorSafe(b),d=Z.d,a;
   if(b.cmd&&SEC.ob&&!SEC.ob.done){SEC.ob.card=1;svLoot('card',b.x-.9,y,b.z-.5);note('지휘관 처치 · 보안 키카드 드롭');hudC=''}
-  if(b.boss){svLoot('wp',b.x+1.4,y,b.z,{wi:svRollW(3)});svLoot('med',b.x-1.2,y,b.z+.8);svLoot('plate',b.x,y,b.z-1.4);svLoot('scrap',b.x-.8,y,b.z-1,{n:40+d*4});svLoot('key',b.x+.6,y,b.z+1.3);return}
+  if(b.boss){a=svRollW(3);svLoot('wp',b.x+1.4,y,b.z,{wi:a,kit:kitRand(a,2)});svLoot('kitB',b.x-1.6,y,b.z-.6);svLoot('med',b.x-1.2,y,b.z+.8);svLoot('plate',b.x,y,b.z-1.4);svLoot('scrap',b.x-.8,y,b.z-1,{n:40+d*4});svLoot('key',b.x+.6,y,b.z+1.3);return}
   if(BT[b.tp].stat){if(b.tp==='sentry')svLoot('scrap',b.x,y,b.z,{n:8+(Math.random()*6|0)});return}
-  if(b.el){svLoot('scrap',b.x,y,b.z,{n:12+(Math.random()*8|0)});if(Math.random()<.45){a=Math.random()<.5;svLoot(a?'key':'wp',b.x+.9,y,b.z+.4,a?null:{wi:svRollW(0)})}return}
+  if(b.el){svLoot('scrap',b.x,y,b.z,{n:12+(Math.random()*8|0)});if(Math.random()<.1)svLoot('kitA',b.x-.8,y,b.z+.6);if(Math.random()<.45){a=Math.random()<.5;svLoot(a?'key':'wp',b.x+.9,y,b.z+.4,a?null:{wi:svRollW(0)})}return}
   if(b.tp==='mite'||b.tp==='hatch'){if(r<.12)svLoot('scrap',b.x,y,b.z,{n:2});return}
   if(r<.4)svLoot('scrap',b.x,y,b.z,{n:3+(Math.random()*6|0)});else if(r<.66)svLoot('ammo',b.x,y,b.z);else if(r<.72)svLoot('med',b.x,y,b.z);else if(r<.76)svLoot('plate',b.x,y,b.z);else if(r<.8)svLoot('gren',b.x,y,b.z);
 }
@@ -307,17 +309,17 @@ function svTake(l){
   var wi=l.wi,W=WP[wi],s,old,ok=null;
   if(INV.sl.indexOf(wi)>=0&&W.melee){note(W.n+' 이미 보유');sUi('deny');return}
   if(INV.sl.indexOf(wi)>=0){INV.bag[W.at]=Math.min(AMX[W.at],INV.bag[W.at]+Math.max(l.am,AMQ[W.at]>>1));note(W.n+' 분해 · '+AMN[W.at]+' 회수');sLoot('ammo');svRemove(l);hudC='';return}
-  s=svSlotFor(wi);old=INV.sl[s];INV.sl[s]=wi;P.am[wi]=l.am;
+  s=svSlotFor(wi);old=INV.sl[s];if(old>=0)ok=kitTake(old);INV.sl[s]=wi;P.am[wi]=l.am;kitGive(wi,l.kit);
   if(INV.bag[W.at]<AMQ[W.at])INV.bag[W.at]=Math.min(AMX[W.at],INV.bag[W.at]+AMQ[W.at]); /* 처음 쓰는 탄종은 조금 딸려 옴 */
   svRemove(l);sLoot('wp');note(W.n+' 습득 · '+SLN[s]);if(W.snd)gunWarm([W.snd]);
-  if(old>=0){svLoot('wp',l.x,l.y,l.z,{wi:old,am:P.am[old]});P.am[old]=0;if(old===CUR)swapW(wi)}else if(INV.sl.indexOf(CUR)<0)swapW(wi);
+  if(old>=0){svLoot('wp',l.x,l.y,l.z,{wi:old,am:P.am[old],kit:ok});P.am[old]=0;if(old===CUR)swapW(wi)}else if(INV.sl.indexOf(CUR)<0)swapW(wi);
   hudC='';
 }
 function svDropW(s){
   var w=INV.sl[s],n=0,q;if(w<0)return false;for(q=0;q<NSL;q++)if(INV.sl[q]>=0)n++;
   if(n<2){note('마지막 무기는 버릴 수 없음');sUi('deny');return false}
-  svLoot('wp',P.x-Math.sin(P.yaw)*1.3,P.y,P.z-Math.cos(P.yaw)*1.3,{wi:w,am:P.am[w]});P.am[w]=0;INV.sl[s]=-1;
-  if(w===CUR){for(q=0;q<4;q++)if(INV.sl[q]>=0){showGun(INV.sl[q]);nextW=CUR;P.rel=0;P.rsh=0;break}}
+  svLoot('wp',P.x-Math.sin(P.yaw)*1.3,P.y,P.z-Math.cos(P.yaw)*1.3,{wi:w,am:P.am[w],kit:kitTake(w)});P.am[w]=0;INV.sl[s]=-1;
+  if(w===CUR){for(q=0;q<NSL;q++)if(INV.sl[q]>=0){showGun(INV.sl[q]);nextW=CUR;P.rel=0;P.rsh=0;break}}
   sLoot('plate');hudC='';return true;
 }
 function svMed(){if(!SV||state!=='play'&&state!=='inv')return;if(INV.med<=0){note('구급상자 없음');return}if(P.hp>=P.mhp){note('체력 가득');return}INV.med--;P.hp=Math.min(P.mhp,P.hp+MV.med);sLoot('med');note('구급상자 사용 · 체력 +'+MV.med);hudC=''}
@@ -338,7 +340,7 @@ function invDraw(keep){
     n.className='ivn';b.textContent=name;i.textContent=sub;n.appendChild(b);n.appendChild(i);r.appendChild(kk);r.appendChild(iv);r.appendChild(n);
     btns.forEach(function(bt){var e=document.createElement('button');e.type='button';e.className='b o';e.textContent=bt[0];e.setAttribute('aria-label',name+' '+bt[0]);if(bt[2]){e.disabled=true}
       e.addEventListener('click',function(){bt[1]();invDraw(bt[0])});r.appendChild(e)});par.appendChild(r)}
-  for(q=0;q<4;q++)(function(s){var wi=INV.sl[s],W=wi>=0?WP[wi]:null;
+  for(q=0;q<NSL;q++)(function(s){var wi=INV.sl[s],W=wi>=0?WP[wi]:null,kt=wi>=0?kitText(wi):'';
     if(!W)row(w,s+1,'비어 있음',SLN[s],[],'');
     else row(w,s+1,W.n+(wi===CUR?' · 장착 중':''),SLN[s]+(W.melee?' · 근접 무기':' · 탄창 '+P.am[wi]+' / '+AMN[W.at]+' '+INV.bag[W.at])+(kt?' · 부품: '+kt:''),[['장착',function(){if(wi!==CUR){showGun(wi);nextW=wi;P.rel=0;P.rsh=0;sSwitch()}},wi===CUR],['버리기',function(){svDropW(s)}]],ic('w-'+WIC[wi]))})(q);
   $('invmh').textContent='증강 모듈 '+INV.mods.length+' / '+INV.mslot;var mb=$('invm');mb.textContent='';
@@ -354,28 +356,30 @@ function invDraw(keep){
 function svScan(){
   var fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),best=null,bd=2.7,q,o,d,dx,dz,t='',s,W;
   function chk(x,z,r){dx=x-P.x;dz=z-P.z;d=Math.hypot(dx,dz);return d<r&&d<bd&&(d<1.1||(dx*fx+dz*fz)/d>.25)}
-  for(q=0;q<LOOT.length;q++){o=LOOT[q];if((o.k==='wp'||o.k==='chip')&&Math.abs(o.y-P.y)<1.8&&chk(o.x,o.z,2.4)){bd=d;best={t:o.k,o:o}}}
+  for(q=0;q<LOOT.length;q++){o=LOOT[q];if((o.k==='wp'||o.k==='chip'||o.k==='kitA'||o.k==='kitB')&&Math.abs(o.y-P.y)<1.8&&chk(o.x,o.z,2.4)){bd=d;best={t:o.k,o:o}}}
   for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.used||o.run>0||!(SVU[o.k]||o.k==='hid'&&(o.e==='crate'||o.e==='sdoor')))continue;if(chk(o.x,o.z,o.k==='hid'?3.4:2.7)){bd=d;best={t:o.k,o:o}}}
   if(best){o=best.o;
-    if(best.t==='wp'){W=WP[o.wi];if(INV.sl.indexOf(o.wi)>=0)t=W.n+' 분해 · 탄약 회수';else{s=INV.sl[svSlotFor(o.wi)];t=W.n+' 줍기 · '+CATN[W.cat]+(s>=0?' · 내려놓는 무기: '+WP[s].n:'')}}
+    if(best.t==='wp'){W=WP[o.wi];if(INV.sl.indexOf(o.wi)>=0)t=W.n+' 분해 · 탄약 회수';else{s=INV.sl[svSlotFor(o.wi)];t=W.n+' 줍기 · '+CATN[W.cat]+(o.kit?' · 부품 '+kitCount(o.kit)+'개':'')+(s>=0?' · 내려놓는 무기: '+WP[s].n:'')}}
     else if(best.t==='chip')t='모듈 칩 분석 · 증강 모듈 선택';
+    else if(best.t==='kitA'||best.t==='kitB')t=KITN[best.t]+' 사용 · 무기 개조';
     else if(best.t==='box')t='보급 상자 열기';else if(best.t==='lock')t=INV.key>0?'잠긴 상자 열기 · 열쇠 1개 사용':'잠긴 상자 · 열쇠 필요';
     else if(best.t==='stall')t=o.it.n+' 구매 · 고철 '+o.it.p+(INV.scrap<o.it.p?' · 부족':'');else if(OBU[best.t])t=obText(o);else if(best.t==='hid')t=hidText(o);else t='증강 선택';best.txt=t}
-  USE=best;t=best?best.txt:'';if(_sv.use!==t){_sv.use=t;$('usek').textContent=keyName(BIND.use);$('uset').textContent=t;if(best)$('usei').innerHTML=ic({wp:'w-'+WIC[best.o.wi||0],chip:'chip',box:'supply',lock:'key',stall:'shop',perk:'chip',gen:'pw',term:'term'}[best.t]||'use');$('use').hidden=!t;if(t&&$('useb').hidden)PADV.usebt=performance.now();$('useb').hidden=!t;$('useb').setAttribute('aria-label',t||'상호작용')}
+  USE=best;t=best?best.txt:'';if(_sv.use!==t){_sv.use=t;$('usek').textContent=keyName(BIND.use);$('uset').textContent=t;if(best)$('usei').innerHTML=ic({wp:'w-'+WIC[best.o.wi||0],chip:'chip',box:'supply',lock:'key',stall:'shop',perk:'chip',gen:'pw',term:'term',kitA:'kit',kitB:'kit'}[best.t]||'use');$('use').hidden=!t;if(t&&$('useb').hidden)PADV.usebt=performance.now();$('useb').hidden=!t;$('useb').setAttribute('aria-label',t||'상호작용')}
 }
 function svUse(){
   if(!SV||state!=='play'||!USE)return;var o=USE.o,t=USE.t,it,q,a;
   if(t==='wp'){svTake(o)}
   else if(t==='chip'){svRemove(o);sLoot('key');USE=null;useT=0;modOpen();return}
+  else if(t==='kitA'||t==='kitB'){USE=null;useT=0;kitOpen(o);return}
   else if(t==='box'||t==='lock'){
     if(t==='lock'){if(INV.key<=0){note('열쇠 필요');sUi('deny');return}INV.key--}
     o.used=1;o.lid.rotation.x=-1.9;clack(0,700,.2,2);clack(.12,1500,.14,3);puff(o.x,.7,o.z,8,2,.8,.78,.7,.5);
-    if(t==='lock'){svLoot('wp',o.x+1.1,0,o.z,{wi:svRollW(Math.random()<.5?3:2)});svLoot('plate',o.x-1,0,o.z+.5);svLoot('med',o.x,0,o.z+1.1)}
+    if(t==='lock'){svLoot('wp',o.x+1.1,0,o.z,{wi:svRollW(Math.random()<.5?3:2)});if(Math.random()<.45)svLoot('kitA',o.x-.2,0,o.z-1.1);svLoot('plate',o.x-1,0,o.z+.5);svLoot('med',o.x,0,o.z+1.1)}
     else{svLoot('ammo',o.x+1,0,o.z+.3);a=Math.random();svLoot(a<.3?'med':a<.55?'gren':a<.75?'plate':'ammo',o.x-.9,0,o.z+.6,a>=.75?{at:'prshbxe'.charAt(Math.random()*7|0)}:null);
       svLoot('scrap',o.x,0,o.z+1.1,{n:6+(Math.random()*8|0)});if(Math.random()<.22)svLoot('wp',o.x+.2,0,o.z-1.1,{wi:svRollW(0)})}
   }else if(t==='stall'){it=o.it;if(INV.scrap<it.p){note('고철 부족');sUi('deny');return}
     INV.scrap-=it.p;o.used=1;sUi('buy');
-    if(it.k==='wp')svLoot('wp',o.x,0,o.z+.9,{wi:it.wi});else if(it.k==='chip')svLoot('chip',o.x,0,o.z+.9);else if(it.k==='ammo')INV.bag[it.at]=Math.min(AMX[it.at],INV.bag[it.at]+AMQ[it.at]*2);
+    if(it.k==='wp')svLoot('wp',o.x,0,o.z+.9,{wi:it.wi});else if(it.k==='chip'||it.k==='kitA'||it.k==='kitB')svLoot(it.k,o.x,0,o.z+.9);else if(it.k==='ammo')INV.bag[it.at]=Math.min(AMX[it.at],INV.bag[it.at]+AMQ[it.at]*2);
     else if(it.k==='med')INV.med++;else if(it.k==='plate')INV.plate++;else if(it.k==='gren')P.gr=Math.min(5+PK.grx,P.gr+2);else INV.key++;
     note(it.n+' 구매');svScreen(o)}
   else if(OBU[t])obStart(o);
@@ -404,7 +408,7 @@ function svClearZone(){
   for(q=0;q<svGates.length;q++){g=svGates[q];if(g.sealed||g.tg)continue;if(g.id==='out'?Z.kind==='boss':g.st===Z.sid&&Z.lk){g.tg=1;sGate(g.x,g.z,1)}}
   INV.scrap+=5+Z.d;ST.bonus+=4+Z.d;if(PK.shw)P.sh=Math.min(120,P.sh+PK.shw);if(MV.frg)P.gr=Math.max(P.gr,Math.min(5+PK.grx,P.gr+MV.frg));sClear();say('구역 확보');
   note('구역 확보 · 고철 +'+(5+Z.d)+(Z.kind==='boss'?' · '+TRV[SEC.trv]+' 개방':''));
-  if(Z.kind==='elite'){svLoot('wp',(c[0]+.5)*CS,0,(c[1]+.5)*CS,{wi:svRollW(Math.random()<.5?3:2)});svLoot('key',(c[0]+.5)*CS+1,0,(c[1]+.5)*CS+.6);svLoot('chip',(c[0]+.5)*CS-1,0,(c[1]+.5)*CS+.8)}
+  if(Z.kind==='elite'){q=svRollW(Math.random()<.5?3:2);svLoot('wp',(c[0]+.5)*CS,0,(c[1]+.5)*CS,{wi:q,kit:Math.random()<.5?kitRand(q,1):null});svLoot('kitA',(c[0]+.5)*CS,0,(c[1]+.5)*CS-1.1);svLoot('key',(c[0]+.5)*CS+1,0,(c[1]+.5)*CS+.6);svLoot('chip',(c[0]+.5)*CS-1,0,(c[1]+.5)*CS+.8)}
   if(Z.kind==='boss')Z.pk=2.2;hudC='';mmB=null;svSave();
 }
 function svTick(dt){
@@ -436,7 +440,7 @@ function svTick(dt){
   else if(Z.sw===1){if(Z.og.op<=0){Z.sw=2;Z.swT=.3;nz(.9,.12,'highpass',3000,6000,{a:.2,rev:.4});tone('sine',60,44,.8,.2,{a:.2})}}
   else if(Z.sw===2){Z.swT-=dt;if(Z.swT<=0){zoneSwap();return}}
   /* 습득: 무기를 뺀 전리품은 지나가면 줍는다 */
-  for(q=LOOT.length-1;q>=0;q--){l=LOOT[q];l.t+=dt;if(l.k==='wp'||l.k==='chip'||l.t<.35)continue;
+  for(q=LOOT.length-1;q>=0;q--){l=LOOT[q];l.t+=dt;if(l.k==='wp'||l.k==='chip'||l.k==='kitA'||l.k==='kitB'||l.t<.35)continue;
     if(Math.abs(l.x-P.x)<1.25&&Math.abs(l.z-P.z)<1.25&&Math.abs(l.y-P.y)<1.7){var ok2=true,tx='';
       if(l.k==='ammo'){if(INV.bag[l.at]>=AMX[l.at])ok2=false;else{var aq=Math.round(AMQ[l.at]*MV.amx);INV.bag[l.at]=Math.min(AMX[l.at],INV.bag[l.at]+aq);tx=AMN[l.at]+' +'+aq}}
       else if(l.k==='med'){if(INV.med>=5)ok2=false;else{INV.med++;tx='구급상자 +1'}}
