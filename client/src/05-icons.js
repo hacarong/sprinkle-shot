@@ -61,6 +61,8 @@ var ICO={
   'w-launcher':'<path d="M2 9h15l4-2v8l-4-2H2zM7 13l-1 5h3l1-5"/>',
   'w-energy':'<path d="M3 9h12v6H3zM15 11h6M15 13h4M7 15l-1 4h3l1-4M10 10l-2 2h3l-2 2"/>',
   'w-bow':'<path d="M5 3c8 3 8 15 0 18M5 3v18M4 12h17M17 9l4 3-4 3"/>',
+  'w-axe':'<path d="M9 21 15 5M13 3l5 2c2 3 2 6-1 9l-4-3zM13 3l-4 2 2 3"/>',
+  kit:'<path d="M4 9h16v10H4zM9 9V6h6v3M12 12v4M10 14h4"/>',
   /* 탄종 */
   'a-p':'<path d="M9 20V11a3 3 0 0 1 6 0v9zM9 16h6"/>',
   'a-r':'<path d="M10 21V11c0-3 1-6 2-8 1 2 2 5 2 8v10zM10 17h4"/>',
@@ -70,7 +72,7 @@ var ICO={
   'a-x':'<path d="M8 21v-9a4 4 0 0 1 8 0v9zM8 17h8M12 8V4"/>',
   'a-e':'<rect x="7" y="5" width="10" height="16" rx="2"/><path d="M10 3h4M13 9l-3 4h4l-3 4"/>'},
   /* 무기 번호 → 화기 종류 아이콘 */
-  WIC=['rifle','sg','snp','launcher','energy','energy','smg','rifle','bow','pistol','pistol','launcher','energy','rifle','rifle','snp','smg','sg','pistol','pistol','snp'];
+  WIC=['rifle','sg','snp','launcher','energy','energy','smg','rifle','bow','pistol','pistol','launcher','energy','rifle','rifle','snp','smg','sg','pistol','pistol','snp','pistol','sg','bow','energy','axe'];
 function ic(n,cls){return '<svg class="ic'+(cls?' '+cls:'')+'" aria-hidden="true" focusable="false"><use href="#i-'+n+'"/></svg>'}
 /* 아이콘 + 글자로 된 요소의 글자만 바꿈 */
 function setL(id,t){var e=$(id),l=e.querySelector('.tl');if(l){if(l.textContent!==t)l.textContent=t}else e.textContent=t}
