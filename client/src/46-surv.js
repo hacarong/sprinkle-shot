@@ -5,9 +5,9 @@ var SV=false,Z=null,INV=null,LOOT=[],USE=null,ZSP=0,svObjs=[],svGates=[],svTx=[]
     AMN={p:'권총탄',r:'소총탄',s:'산탄',h:'대구경탄',b:'볼트',x:'폭발탄',e:'에너지'},AMQ={p:36,r:30,s:8,h:6,b:4,x:2,e:50,m:0},AMX={p:360,r:300,s:64,h:48,b:30,x:16,e:400,m:1}, /* m: 근접 무기(탄약 없음) */
     AMC={p:0xd9b25a,r:0xc98a5a,s:0xd9776c,h:0xe6e0d0,b:0x9fd07a,x:0xe08f84,e:0x8fd0e6},
     SLN=['주무기 1','주무기 2','보조무기 1','보조무기 2','특수 무기'],SLS=['주 1','주 2','보조 1','보조 2','특수'],SLK=[0,0,1,1,2],NSL=5,CATN=['주무기','보조무기','특수 무기'],
-    ZKN={fight:'전투',elite:'정예',supply:'보급고',shop:'상점',perk:'증강실',boss:'보스',next:'다음 섹터',h_arm:'무기고',h_sup:'보급 은닉처',h_vault:'금고',h_lab:'연구실',h_smug:'밀수 상인',h_amb:'매복 방',h_med:'의무실',h_map:'관측실',h_cut:'지름길'},
-    ZKC={fight:'#F0806C',elite:'#B98CF5',supply:'#52CDB6',shop:'#F0CC55',perk:'#6FA8F0',boss:'#FF6A5A',next:'#EEECE9',h_arm:'#C1BDC6',h_sup:'#C1BDC6',h_vault:'#C1BDC6',h_lab:'#C1BDC6',h_smug:'#C1BDC6',h_amb:'#C1BDC6',h_med:'#C1BDC6',h_map:'#C1BDC6',h_cut:'#C1BDC6'},
-    SVB=['bastion','hive','phantom'],
+    ZKN={fight:'전투',elite:'정예',supply:'보급고',shop:'상점',perk:'증강실',boss:'보스',next:'다음 섹터',h_arm:'무기고',h_sup:'보급 은닉처',h_vault:'금고',h_lab:'연구실',h_smug:'밀수 상인',h_amb:'매복 방',h_med:'의무실',h_map:'관측실',h_cut:'지름길',event:'이벤트 방'},
+    ZKC={fight:'#F0806C',elite:'#B98CF5',supply:'#52CDB6',shop:'#F0CC55',perk:'#6FA8F0',boss:'#FF6A5A',next:'#EEECE9',h_arm:'#C1BDC6',h_sup:'#C1BDC6',h_vault:'#C1BDC6',h_lab:'#C1BDC6',h_smug:'#C1BDC6',h_amb:'#C1BDC6',h_med:'#C1BDC6',h_map:'#C1BDC6',h_cut:'#C1BDC6',event:'#E8A0D0'},
+    SVB=['bastion','warden','hive','mole','phantom','siren'],
     WTIER=[[0,1,6,9],[2,7,8,10,13,14,16,18,19,21,22,23,25],[3,4,5,11,12,15,17,20,24]],
     /* 구역 주제: 질감 · 모듈 형태 · 소품 밀도 · 기믹 · 병력 구성[종류, 등장 구역, 가중치, 구역당 상한] · 조명[안개색, 시작, 끝, 환경광, 주광, 손전등] */
     ZTH={
@@ -42,7 +42,7 @@ function svStart(){
    구역 상태 st: 0 잠김 · 1 열 수 있음(앞 구역 확보) · 2 교전 중 · 3 확보. 다음 구역의 문은 통로 쪽에서 다가가면 열리고, 그 순간 그 구역의 적을 배치.
    교전 중에는 다른 구역의 문이 열리지 않음. 보스 구역은 들어서면 뒤쪽 문이 닫힘.
    섹터 사이만 승강장 안에서 월드를 교체(zoneSwap). 구역 번호 Z.d = (섹터-1)×6 + 열 + 1 */
-var SEC=null,SVU={box:1,lock:1,stall:1,perk:1,gen:1,term:1},SVK='ss_save_inf',HIDE=['crack','vent','crate','elock','holo','sdoor'],HIDR=['h_arm','h_sup','h_vault','h_lab','h_smug','h_amb','h_med','h_map'],TRV=['화물 승강기','화물 열차','정비 수직갱'];
+var SEC=null,SVU={box:1,lock:1,stall:1,perk:1,gen:1,term:1,evt:1},SVK='ss_save_inf',HIDE=['crack','vent','crate','elock','holo','sdoor'],HIDR=['h_arm','h_sup','h_vault','h_lab','h_smug','h_amb','h_med','h_map'],TRV=['화물 승강기','화물 열차','정비 수직갱'];
 function svRng(a){a>>>=0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function svTheme(n,R,prev){var l=['depot','mach','hatch','yard'],k;if(n===1)return 'depot';if(n>=3)l.push('dark');do{k=l[R()*l.length|0]}while(k===prev);return k}
 /* taken: 이어하기에서 이미 연 숨은 방(내용물을 다시 놓지 않음) */
@@ -50,7 +50,7 @@ function secMake(n,seed,thk,taken){
   var R=svRng(seed),Rt=svRng(seed+1),Rh=svRng(seed+2),k=thk&&ZTH[thk]&&thk!=='safe'&&thk!=='arena'?thk:svTheme(n,Rt,SEC?SEC.thk:null),th=ZTH[k],
       hid=[],nh=1+(Rh()<.6?1:0)+(n>=3&&Rh()<.4?1:0),rest=['supply','shop','perk'],q,def;
   for(q=0;q<nh;q++)hid.push([HIDE[Rh()*HIDE.length|0],HIDR[Rh()*HIDR.length|0]]);
-  if(Rh()<.5)rest.push(rest[Rh()*3|0]);
+  if(Rh()<.5)rest.push(rest[Rh()*3|0]);rest.push('event');
   def=genSector({types:th.types,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.45,rnd:R});
   def.name='섹터 '+n+' · '+th.n;def.skin=th.skin;def.roof=!!th.roof;def.roofTint=th.tint;def.lamp=th.lamp;def.lampN=th.lampN;
   q=obPlan(n,def,Rh);hazPlan(n,def,svRng(seed+3),k);SEC={n:n,seed:seed,thk:k,def:def,s:[null],cur:0,hid:{},trv:(n-1)%3,vis:null,ch:[],vt:0,rm:{},ob:q,pw:0};
@@ -141,7 +141,7 @@ function svSave(){
   for(q=1;q<SEC.s.length;q++)if(SEC.s[q].st===3)cl.push(q);if(SEC.n===1&&!cl.length)return;
   for(q=0;q<svObjs.length;q++)if(svObjs[q].used)used.push(q);ST.own=1;
   lsSet(SVK,{v:2,at:Date.now(),sec:SEC.n,seed:SEC.seed,th:SEC.thk,cl:cl,cur:SEC.s[SEC.cur]&&SEC.s[SEC.cur].st===3?SEC.cur:0,used:used,hid:Object.keys(SEC.hid),ob:SEC.ob.done?1:0,d:Math.max(1,Z.d),
-    hp:Math.round(P.hp),sh:Math.round(P.sh),gr:P.gr,am:P.am.slice(),cw:swT>0?nextW:CUR,
+    hp:Math.round(P.hp),mhp:P.mhp,sh:Math.round(P.sh),gr:P.gr,am:P.am.slice(),cw:swT>0?nextW:CUR,
     inv:{sl:INV.sl.slice(),kit:kitSave(),bag:INV.bag,med:INV.med,plate:INV.plate,key:INV.key,scrap:INV.scrap,mods:INV.mods,mslot:INV.mslot},
     kills:kills,st:{shots:ST.shots,hits:ST.hits,heads:ST.heads,kw:ST.kw,t:Math.round(ST.t),boss:ST.boss,bonus:ST.bonus,perks:ST.perks,zone:ST.zone||0},
     seen:Object.keys(seen),rs:ST.rs||0,bk:ST.bk||0});
@@ -158,7 +158,7 @@ function svResume(s){
   if(Array.isArray(s.hid))s.hid.forEach(function(k){taken[k]=1});
   secMake(n(s.sec,1,1999)|0,s.seed>>>0,typeof s.th==='string'?s.th:null,taken);reset();
   for(q=0;q<WP.length;q++)P.am[q]=INV.sl.indexOf(q)>=0?n(s.am[q],0,999)|0:0;
-  P.rs=svRs();P.gr=n(s.gr,0,9)|0;P.hp=+s.hp>=1?Math.min(P.mhp,+s.hp):P.mhp;P.sh=n(s.sh,0,120);P.yaw=-Math.PI/2;modApply();
+  P.rs=svRs();P.gr=n(s.gr,0,9)|0;P.mhp=n(s.mhp,P.mhp,P.mhp+200);P.hp=+s.hp>=1?Math.min(P.mhp,+s.hp):P.mhp;P.sh=n(s.sh,0,120);P.yaw=-Math.PI/2;modApply();
   kills=n(s.kills,0,1e6)|0;ST.shots=n(s.st.shots,0,1e9)|0;ST.hits=n(s.st.hits,0,ST.shots)|0;ST.heads=n(s.st.heads,0,ST.hits)|0;ST.t=n(s.st.t,3,1e7);ST.boss=n(s.st.boss,0,999)|0;ST.bonus=n(s.st.bonus,0,1e6)|0;
   if(s.st.kw&&typeof s.st.kw==='object')for(q in s.st.kw)ST.kw[q]=n(s.st.kw[q],0,1e6)|0;
   if(Array.isArray(s.st.perks))ST.perks=s.st.perks.filter(function(x){return typeof x==='string'}).slice(0,200);
@@ -366,7 +366,7 @@ function svScan(){
     else if(best.t==='chip')t='모듈 칩 분석 · 증강 모듈 선택';
     else if(best.t==='kitA'||best.t==='kitB')t=KITN[best.t]+' 사용 · 무기 개조';
     else if(best.t==='box')t='보급 상자 열기';else if(best.t==='lock')t=INV.key>0?'잠긴 상자 열기 · 열쇠 1개 사용':'잠긴 상자 · 열쇠 필요';
-    else if(best.t==='stall')t=o.it.n+' 구매 · 고철 '+o.it.p+(INV.scrap<o.it.p?' · 부족':'');else if(OBU[best.t])t=obText(o);else if(best.t==='hid')t=hidText(o);else t='증강 선택';best.txt=t}
+    else if(best.t==='stall')t=o.it.n+' 구매 · 고철 '+o.it.p+(INV.scrap<o.it.p?' · 부족':'');else if(OBU[best.t])t=obText(o);else if(best.t==='hid')t=hidText(o);else if(best.t==='evt')t=EVT[o.ev][0]+' 살펴보기';else t='증강 선택';best.txt=t}
   USE=best;t=best?best.txt:'';if(_sv.use!==t){_sv.use=t;$('usek').textContent=keyName(BIND.use);$('uset').textContent=t;if(best)$('usei').innerHTML=ic({wp:'w-'+WIC[best.o.wi||0],chip:'chip',box:'supply',lock:'key',stall:'shop',perk:'chip',gen:'pw',term:'term',kitA:'kit',kitB:'kit'}[best.t]||'use');$('use').hidden=!t;if(t&&$('useb').hidden)PADV.usebt=performance.now();$('useb').hidden=!t;$('useb').setAttribute('aria-label',t||'상호작용')}
 }
 function svUse(){
@@ -387,6 +387,7 @@ function svUse(){
     note(it.n+' 구매');svScreen(o)}
   else if(OBU[t])obStart(o);
   else if(t==='hid')hidUse(o);
+  else if(t==='evt'){USE=null;useT=0;evtOpen(o);return}
   else if(t==='perk'){o.used=1;o.cr.visible=false;o.rg.visible=false;ringFx(o.x,0,o.z,0x6FA8F0,6,.6);openPick()}
   USE=null;useT=0;hudC='';
 }
