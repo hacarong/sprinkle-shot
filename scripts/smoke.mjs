@@ -176,9 +176,9 @@ async function deep(browser) {
   const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ss_save_inf') || 'null'));
   ok(sv && sv.v === 2 && sv.cl.join() === '1' && sv.inv.mods.length === 1, '1구역 확보, 진행 저장');
   ok((await ev("SEC.s.slice(1).map(function(x){return x.st}).join('')")) === '31010000', '갈림길 두 곳이 열림');
-  await ev("(function(){var g=svGates.filter(function(x){return x.id==='lnk'})[0];P.x=g.x-4;P.z=g.z;P.px=undefined})()");
+  await ev("(function(){var g=svGates.filter(function(x){return x.id==='lnk'})[0];P.x=g.x-g.dx*4;P.z=g.z-g.dz*4;P.px=undefined})()");
   await until('SEC.cur===2&&Z.d===2&&bots.length>0');
-  ok(await ev('MW>100&&svGates.filter(function(x){return x.tg}).length===2'), '월드 교체 없이 2구역 진입');
+  ok(await ev('MW>60&&svGates.filter(function(x){return x.tg}).length===2'), '월드 교체 없이 2구역 진입');
   await ev(GOD);
   await sleep(page, 1200);
 
@@ -199,7 +199,7 @@ async function deep(browser) {
   }
 
   // 하이브가 부른 드론이 벽이나 천장 속에 끼지 않음 (지붕 있는 섹터에서 매번 재현되던 문제)
-  await ev(`(function(){${GOD}svWipe();secMake(3,5151,'mach');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+2.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
+  await ev(`(function(){${GOD}svWipe();secMake(3,5151,'mach');secMark([1,2,3,6,7]);secEnter(8,null);var g=Z.eg;P.x=g.x+g.dx*6;P.z=g.z+g.dz*6;P.px=undefined;flow();${GOD}})()`);
   ok(await ev("!!bossB&&bossB.tp==='hive'&&!!ZC&&bossB.y<5"), '지붕 있는 섹터의 하이브는 천장 아래에 뜸');
   await ev('bossB.k=1;bossB.t=0;bossB.bm=0');
   await until("bots.some(function(b){return b.tp==='flyer'&&b.die<=0})");
@@ -209,7 +209,7 @@ async function deep(browser) {
 
   // 새 보스 3종: 3.5초 진행한 뒤 반피로 낮춰 2단계 전환까지 확인
   for (const [sec, tp] of [[2, 'warden'], [4, 'mole'], [6, 'siren']]) {
-    await ev(`(function(){${GOD}svWipe();secMake(${sec},6161,'depot');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+3.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
+    await ev(`(function(){${GOD}svWipe();secMake(${sec},6161,'depot');secMark([1,2,3,6,7]);secEnter(8,null);var g=Z.eg;P.x=g.x+g.dx*6;P.z=g.z+g.dz*6;P.px=undefined;flow();${GOD}})()`);
     ok(await ev(`!!bossB&&bossB.tp==='${tp}'`), `${sec}섹터 보스는 ${tp}`);
     const t0 = await ev('ST.t');
     await until(`ST.t>${t0}+3.5`);
@@ -251,6 +251,21 @@ async function deep(browser) {
   await page.click('#go');
   await until("state==='play'");
   ok(await ev('SV&&SEC.n===2&&Z.d===7&&ST.rs===1&&INV.mods.length===1'), '저장된 2섹터의 승강장에서 재개');
+
+  // 이전 생성 규칙으로 만든 저장(g 없음): 같은 시드라도 배치가 다르므로 그 섹터의 처음부터, 소지품은 그대로
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__ev === 'function', null, { timeout: WAIT });
+  await page.evaluate(() => {
+    const o = JSON.parse(localStorage.getItem('ss_save_inf'));
+    delete o.g; o.cl = [1, 2, 3]; o.cur = 3; o.used = [3, 4, 5]; o.hid = ['104']; o.ob = 1; o.d = 9;
+    localStorage.setItem('ss_save_inf', JSON.stringify(o));
+  });
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__ev === 'function', null, { timeout: WAIT });
+  await page.click('#go');
+  await until("state==='play'");
+  ok(await ev("SV&&SEC.n===2&&SEC.cur===1&&Z.d===7&&!SEC.ob.done&&INV.mods.length===1&&SEC.s.slice(1).every(function(x){return x.st!==3})&&svObjs.every(function(o){return !o.used})"), '이전 생성 규칙의 저장은 섹터 처음부터, 소지품 유지');
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem('ss_save_inf')).g)) === 3, '이어 간 저장에 생성 규칙 판 기록');
   await ev("(function(){ST.cause='스모크 테스트';P.hp=0;over()})()");
   await until("state==='dead'");
   ok((await page.evaluate(() => localStorage.getItem('ss_save_inf'))) === null, '사망 시 저장 삭제');
