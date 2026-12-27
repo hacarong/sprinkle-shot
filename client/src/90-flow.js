@@ -25,7 +25,7 @@ function setMode(m){
   var rs=document.querySelectorAll('.mode'),q,i;for(q=0;q<rs.length;q++){i=rs[q].querySelector('input');i.checked=i.value===MODE;rs[q].classList.toggle('on',i.checked)}menuText();
 }
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
-function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
+function arcWorld(){if(SV||MDEF.gen){SV=false;kitReset();loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
 function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어하기 */
   if(GLL)return; /* 화면 연결이 끊긴 동안은 시작하지 않음 */

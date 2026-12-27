@@ -42,6 +42,7 @@ function look(dx,dy,s){s*=cam.fov/BF*CFG.sens;P.yaw-=dx*s;P.pitch=Math.max(-1.3,
 addEventListener('keydown',function(e){
   if(cap)return;
   if(state==='pick'){var n=/^(Digit|Numpad)[1-6]$/.test(e.code)?+e.code.slice(-1)-1:-1;if(n>=0&&n<$('pkl').children.length){e.preventDefault();choose(n)}
+    else if(e.code==='Escape'&&SV&&KS){e.preventDefault();kitSkip()}
     else if(e.code==='Escape'&&SV&&mdStep){e.preventDefault();mdBack()}
     else if(/^Arrow/.test(e.code)){var cs=$('pkl').children,ci=Array.prototype.indexOf.call(cs,document.activeElement),d=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1;
       e.preventDefault();cs[(Math.max(0,ci)+d+cs.length)%cs.length].focus()}
@@ -145,7 +146,7 @@ function padCtx(dt){
   padSet('grn',all||P.gr>0);padLab('grn',P.gr>0?'폭탄 '+P.gr:'폭탄','수류탄 투척, '+P.gr+'개 남음');
   padSet('alt',all||(w===0?P.ac<=0:(w===1||w===2)&&P.am[w]>=2));padCd('alt',w===0&&P.ac>0);
   padSet('mel',all||melS>0);padCd('dsh',P.dc>0);
-  if(SV){padSet('medb',all||INV.med>0&&P.hp<P.mhp);padLab('medb',INV.med>0?'구급 '+INV.med:'구급','구급상자 사용, '+INV.med+'개 남음');for(q=0;q<4;q++)if(INV.sl[q]>=0)n++;padSet('wpn',all||n>1)}
+  if(SV){padSet('medb',all||INV.med>0&&P.hp<P.mhp);padLab('medb',INV.med>0?'구급 '+INV.med:'구급','구급상자 사용, '+INV.med+'개 남음');for(q=0;q<NSL;q++)if(INV.sl[q]>=0)n++;padSet('wpn',all||n>1)}
   else padSet('wpn',true);
 }
 $('invx').addEventListener('click',invClose);$('smx').addEventListener('click',mapClose);$('mapb').addEventListener('click',function(){lastTouch=Date.now();mapOpen()});

@@ -10,6 +10,7 @@ function drop(b){
 }
 function floorSafe(b){var f=floorAt(b.x,b.z,b.y);return f>50?b.y:f}
 function shoot(alt){
+  if(WP[CUR].melee){axeSwing(0);return}
   if(WP[CUR].flame){flameTick();return}
   if(WP[CUR].arc){arcTick();return}
   var pel=WP[CUR].pel,cost=1,pierce=!!(WP[CUR].rail||WP[CUR].prc),dmul=1,prc=[];
@@ -46,14 +47,14 @@ function shoot(alt){
     if(NET.on&&pl===0&&tNow-NET.tT>.12){NET.tT=tNow;netSend({k:'t',a:[r1(ox),r1(oy-.2),r1(oz)],b:[r1(ex),r1(ey),r1(ez)]})}
     if(pierce){tracer(ox+rx*side+dx*.9,oy-down+dy*.9+.03,oz+rz*side+dz*.9,ex,ey+.03,ez,0xffffff);
       for(q=0;q<prc.length;q++){var pb=prc[q][0],pt2=prc[q][1],ph=prc[q][2];hitAny=true;if(ph)headAny=true;
-        puff(ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,8,3.5,.6,.85,1,.35);dmgBot(pb,W.dmg*PK.dmg*dmul*(ph?2.05*MV.hs:1)*(P.pw>0?2:1),ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,ph,0)}}
+        puff(ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,8,3.5,.6,.85,1,.35);dmgBot(pb,W.dmg*PK.dmg*dmul*(ph?2.05*MV.hs*(W.hsm||1):1)*(P.pw>0?2:1),ox+dx*pt2,oy+dy*pt2,oz+dz*pt2,ph,0)}}
     /* 방패병: 정면 몸통 사격은 방패가 막음 */
     if(hitB&&BT[hitB.tp].geo==='shield'&&!head&&dx*Math.sin(hitB.rot)+dz*Math.cos(hitB.rot)<-.35&&ey-hitB.y<1.5*hitB.sc)blk=true;
     if(hitB&&blk){puff(ex,ey,ez,5,3,.7,.85,1,.25);sShieldHit(ex,ez);shB=true}
     else if(hitB){
-      var dm0=W.dmg*PK.dmg*dmul*(head?2.05*MV.hs:1)*(P.pw>0?2:1);hitAny=true;if(head)headAny=true;
+      var dm0=W.dmg*PK.dmg*dmul*(head?2.05*MV.hs*(W.hsm||1):1)*(P.pw>0?2:1);hitAny=true;if(head)headAny=true;
       if(!hitB.acc){hitB.acc=0;accL.push(hitB)}if(!hitB.inv){hitB.acc+=dm0;if(head)hitB.ach=1}
-      puff(ex,ey,ez,W.pel>1?3:7,3,.78,.62,.9,.35);dmgBot(hitB,dm0,ex,ey,ez,head,0,true);
+      puff(ex,ey,ez,W.pel>1?3:7,3,.78,.62,.9,.35);if(W.stn&&!hitB.boss&&!BT[hitB.tp].stat){hitB.frz=Math.max(hitB.frz||0,W.stn);ringFx(hitB.x,hitB.y,hitB.z,0x8fd0ff,1.6,.25)}dmgBot(hitB,dm0,ex,ey,ez,head,0,true);
     }else if(wt>=0){
       puff(ex,ey,ez,W.pel>1?2:6,2.6,1,.85,.6,.3,-dx,.5,-dz);
       var brl=barrelAt(ex+dx*.08,ey,ez+dz*.08);
@@ -129,7 +130,7 @@ function update(dt){
       f=(K.fwd?1:0)-(K.back?1:0)-jy,s=(K.right?1:0)-(K.left?1:0)+jx,l=Math.hypot(f,s);
   if(l>1){f/=l;s/=l}
   P.ch+=Math.max(-dt*6,Math.min(dt*6,(SV&&(P.cr||K.crouch||P.low)&&P.vy===0?1:0)-P.ch));P.low=0;EYE=1.6-.62*P.ch; /* 웅크리기(무한 맵): 눈높이와 속도가 내려가고 낮은 엄폐물에 완전히 가려짐 */
-  var spd=7.4*PK.spd*(1-.45*adsA)*(SV?(WP[CUR].hv?.72:.84):1)*(1-.48*P.ch)*dt; /* 무한 맵은 느린 걸음, 경기관총은 더 느림 */
+  var spd=7.4*PK.spd*(1-.45*adsA)*(SV?(WP[CUR].hv?.72:.84)*(WP[CUR].mv||1):1)*(1-.48*P.ch)*dt; /* 무한 맵은 느린 걸음, 경기관총은 더 느림 */
   var psx=P.x,psz=P.z;
   if(l>.05){move(P,(fx*f+rx*s)*spd,(fz*f+rz*s)*spd,.3);bobT+=dt*11*Math.min(1,l)}
   /* 대시: 입력 방향(없으면 전방)으로 짧게 가속 */
@@ -178,7 +179,9 @@ function update(dt){
       else{var need=Math.min(magOf(CUR)-P.am[CUR],P.rs[CUR]);P.am[CUR]+=need;P.rs[CUR]-=need}}}}
   else if((firing||K.fire||P.bq>0||autoOn(dt))&&P.cd<=0){if(P.am[CUR]>0)shoot();else if(P.bq>0)P.bq=0;else if(P.rs[CUR]>0)reload();else{P.cd=.4;beep(500,400,.04,.04,'triangle');note('탄약 없음')}}
 
-  var at=(rmb||adsT)&&P.rel<=0&&swT<=0?1:0;adsA+=Math.max(-dt*7,Math.min(dt*7,at-adsA));
+  if(axK)axeTick(dt);
+  if(WP[CUR].melee&&(rmb||adsT)){if(adsT){adsT=false;setAim()}if(swT<=0)axeSwing(1)} /* 근접 무기: 조준 입력은 내려찍기 */
+  var at=(rmb||adsT)&&P.rel<=0&&swT<=0&&!WP[CUR].melee?1:0;adsA+=Math.max(-dt*7,Math.min(dt*7,at-adsA));
   flowT-=dt;if(flowT<=0){flow();flowT=.3}
   if(swT<=0&&P.rel<=0&&P.cd<=0&&P.am[CUR]<=0&&(SV?WP[CUR].mag<=6:CUR>=3)){if(P.rs[CUR]>0)reload();else if(!SV)switchTo(0)}
   /* 로켓 */

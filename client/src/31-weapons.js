@@ -23,11 +23,18 @@ var WP=[
  {n:'자동 산탄총',snd:'sg2',cat:0,at:'s',tier:3,mag:8,res:0,max:0,add:0,rate:.3,dmg:13,pel:8,base:.06,sp:0,af:.3,ads:56,rel:1.9,kick:.045,bl:.5,low:2},
  {n:'기관권총',snd:'mp',cat:1,at:'p',tier:2,mag:20,res:0,max:0,add:0,rate:.058,dmg:19,pel:1,base:.014,sp:.03,af:.5,ads:54,rel:.95,kick:.012,bl:.2,low:5},
  {n:'소음 권총',snd:'sup',cat:1,at:'p',tier:2,mag:12,res:0,max:0,add:0,rate:.16,dmg:34,pel:1,base:.006,sp:.025,af:.7,ads:50,rel:.9,kick:.016,bl:.25,low:3,sil:1},
- {n:'대물 저격총',snd:'amr',cat:2,at:'h',tier:3,mag:5,res:0,max:0,add:0,rate:1.5,dmg:420,pel:1,base:.05,sp:0,af:1,ads:14,rel:2.6,kick:.09,bl:1,low:1,scope:1,prc:1,hv:1}],
+ {n:'대물 저격총',snd:'amr',cat:2,at:'h',tier:3,mag:5,res:0,max:0,add:0,rate:1.5,dmg:420,pel:1,base:.05,sp:0,af:1,ads:14,rel:2.6,kick:.09,bl:1,low:1,scope:1,prc:1,hv:1},
+ /* 보조 무기 확장(0.9.1). stn 맞은 적이 잠깐 멈춤 · melee 근접 무기(탄약 없음, 사격 휘두르기 · 조준 내려찍기) */
+ {n:'대구경 자동권총',snd:'hp',cat:1,at:'p',tier:2,mag:9,res:0,max:0,add:0,rate:.24,dmg:56,pel:1,base:.007,sp:.03,af:.75,ads:46,rel:1.1,kick:.045,bl:.5,low:2},
+ {n:'절단 산탄총',snd:'sgs',cat:1,at:'s',tier:2,mag:2,res:0,max:0,add:0,rate:.3,dmg:15,pel:9,base:.085,sp:0,af:.2,ads:58,rel:1.5,kick:.07,bl:.7,low:1,nc:1},
+ {n:'석궁 권총',snd:'xbow',cat:1,at:'b',tier:2,mag:1,res:0,max:0,add:0,rate:.25,dmg:120,pel:1,base:.004,sp:0,af:1,ads:40,rel:.95,kick:.015,bl:.4,low:1,sil:1,nc:1},
+ {n:'전격 권총',snd:'shk',cat:1,at:'e',tier:3,mag:16,res:0,max:0,add:0,rate:.2,dmg:28,pel:1,base:.006,sp:.02,af:.7,ads:50,rel:1.2,kick:.012,bl:.25,low:4,stn:.45,nc:1},
+ {n:'전투 도끼',cat:1,at:'m',tier:2,mag:1,res:0,max:0,add:0,rate:.44,dmg:80,pel:0,base:0,sp:0,af:0,ads:60,rel:0,kick:0,bl:0,low:0,melee:1,sil:1,nc:1}],
  /* 반동 충격량: 후퇴 · 총구 들림 · 좌우 · 기울임 */
  RC=[[.9,.8,.5,.8],[1.7,2.6,1,1.6],[1.9,3,.8,1.2],[1.5,2.2,1,2],[.1,.08,.2,.3],[1.7,2.8,.6,1],
      [.6,.5,.4,.6],[1,.9,.6,.9],[1.2,1.4,.4,.8],[1,1.5,.5,.8],[1.8,3.2,.8,1.4],[1.6,2.4,1,1.8],[.12,.1,.25,.3],
-     [.85,.7,.45,.7],[.8,.75,.4,.6],[1.5,2.2,.6,1],[.5,.4,.35,.5],[1.5,2.2,.9,1.4],[.7,.9,.6,.8],[.8,1.2,.4,.7],[2.4,3.8,.9,1.4]],
+     [.85,.7,.45,.7],[.8,.75,.4,.6],[1.5,2.2,.6,1],[.5,.4,.35,.5],[1.5,2.2,.9,1.4],[.7,.9,.6,.8],[.8,1.2,.4,.7],[2.4,3.8,.9,1.4],
+     [1.5,2.4,.6,1],[2.2,3.6,1.1,1.8],[.9,1.1,.4,.7],[.5,.6,.5,.6],[0,0,0,0]],
  guns=[],flash,CUR=0,DMAG=[],dmI=0,gunLow;
 (function(){
   /* ── 재질 ──────────────────────────────────────────────
@@ -181,7 +188,7 @@ var WP=[
   function magCurve(col,L,w){A(XP([[-.03,0],[.03,0],[.038,-L*.45,.054,-L],[-.006,-L-.008],[-.02,-L*.5,-.03,0]],w||.025,.003),'s',col||ST2);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.38,.012,-.16);A(QB((w||.025)+.002,.003,.05),'m',K2,0,-L*.7,.026,-.26)}
   function magBox(col,L,d,w){A(XP([[-d/2,0],[d/2,0],[d/2+L*.12,-L],[-d/2+L*.12,-L]],w||.026,.003),'m',col||K2);A(BX((w||.026)+.004,.008,d+.006,.002),'m',K1,0,-L,L*.12)}
   /* lm: 재장전 때 왼손이 탄창 쪽으로 옮겨 갈 거리 */
-  function reg(o){end();if(LOW){LOWG=g;return}o.g=g;if(MSK.length){o.msk=MSK;MSK=[]}o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
+  function reg(o){end();if(LOW){LOWG=g;return}o.g=g;if(MSK.length){o.msk=MSK;MSK=[]}o.hip=[o.hip[0]-.03,o.hip[1]+.03,o.hip[2]+.04];if(LA0)o.la=LA0.slice();if(o.mag&&o.lh&&LA0)o.lm=[o.mag.position.x-LA0[0],o.mag.position.y-.1-LA0[1],o.mag.position.z-LA0[2]];LA0=null;guns.push(o)}
   function ng(){g=beg(new T.Group());return g}
   function LH(){lh=hgrp(g);beg(lh);return lh}
 
@@ -369,6 +376,43 @@ var WP=[
   pistol(FD,K2);beg(g);q=suppr(.032,.108,.0165,.13,K2);
   reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-q,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
 
+  /* 21 대구경 자동권총: 긴 총열, 총구 보정기, 강철 몸체 */
+  BLD[21]=function(){
+  pistol(K2,ST);beg(g);A(LA([[.0095,0],[.0095,.05]],12),'s',ST2,0,.032,.106);A(BX(.032,.034,.036,.004),'s',ST,0,.032,.146);A(QB(.034,.004,.006),'e',BLK,0,.046,.14);A(QB(.034,.004,.006),'e',BLK,0,.046,.152);
+  A(QB(.003,.02,.05),'m',RB,.0148,-.05,-.03,-.26);A(QB(.003,.02,.05),'m',RB,-.0148,-.05,-.03,-.26);
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.166,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
+
+  /* 22 절단 산탄총: 짧게 자른 쌍열, 목재 손잡이 */
+  BLD[22]=function(){
+  pistol(0x7a5438,ST2);beg(g);A(BX(.05,.046,.07,.006),'s',ST2,0,.026,.07);A(CY(.0125,.0125,.2,14),'s',ST2,-.0128,.034,.2);A(CY(.0125,.0125,.2,14),'s',ST2,.0128,.034,.2);
+  A(CY(.0092,.0092,.004,12),'e',BLK,-.0128,.034,.301);A(CY(.0092,.0092,.004,12),'e',BLK,.0128,.034,.301);A(BX(.012,.008,.19,.002),'s',ST,0,.048,.2);A(QB(.004,.005,.004),'s',BR,0,.0545,.29);
+  A(XP([[.06,-.002],[.16,.004],[.16,.02],[.06,.02]],.044,.008),'w',WD);A(QB(.006,.012,.016),'s',ST,0,.056,.03,.5);
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.3,fy:.034,hip:[.15,-.15,-.44],ads:[0,-.057,-.3]});};
+
+  /* 23 석궁 권총: 권총 손잡이에 작은 활대 */
+  BLD[23]=function(){
+  pistol(K1,K2);beg(g);A(BX(.02,.012,.2,.003),'m',K2,0,.05,.07);A(QB(.005,.002,.18),'e',BLK,0,.057,.07);A(BX(.036,.026,.03,.004),'m',K2,0,.05,.172);
+  [-1,1].forEach(function(s){AD(BX(.01,.02,.13,.003),'m',K1,s*.066,.05,-.158,s*.95,0,.36);A(CY(.011,.011,.006,12),'s',ST,s*.126,.05,.134,1.5708);
+    AD(QB(.001,.001,.2),'e',0xdcdcd2,s*.063,.056,-.062,s*.126,0,-.15)});
+  A(CY(.0035,.0035,.17,8),'s',ST,0,.062,.09);A(LA([[.0035,0],[.006,.004],[.0005,.022]],8),'s',BR,0,.062,.175);
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.19,fy:.062,hip:[.15,-.15,-.44],ads:[0,-.07,-.3]});};
+
+  /* 24 전격 권총: 총열 둘레의 코일, 발광 축전기 */
+  BLD[24]=function(){
+  pistol(0x3a4250,ST);beg(g);A(LA([[.01,0],[.01,.07],[.006,.076]],12),'s',ST2,0,.032,.104);
+  for(q=0;q<4;q++)A(TR(.0125,.0022,14),'s',CU,0,.032,.114+q*.015);A(QB(.006,.006,.05),'e',0x8fd0ff,.0165,.03,.0);A(QB(.006,.006,.05),'e',0x8fd0ff,-.0165,.03,.0);
+  A(BX(.03,.016,.04,.004),'m',K2,0,.058,-.03);A(QB(.02,.003,.03),'e',0x8fd0ff,0,.067,-.03);A(CY(.004,.004,.004,8),'e',0xdff2ff,0,.032,.182);
+  reg({mag:mag,my:-.06,lh:lh,bolt:bolt,bz:-.04,fz:-.184,fy:.032,hip:[.15,-.15,-.44],ads:[0,-.0525,-.3]});};
+
+  /* 25 전투 도끼: 한 손 도끼. 날은 앞, 뒤쪽은 뾰족한 돌기 */
+  BLD[25]=function(){
+  ng();A(XP([[-.014,-.2],[.014,-.2],[.016,-.02],[.014,.19],[-.014,.19],[-.016,-.02]],.024,.008),'w',WD);
+  for(q=0;q<5;q++)A(BX(.03,.012,.034,.004),'c',GLV2,0,-.17+q*.026,0);A(BX(.032,.016,.038,.005),'m',K2,0,-.206,0);
+  A(XP([[.012,.2],[.012,.1],[.05,.085,.12,.06],[.135,.13],[.12,.2,.05,.215]],.014,.004),'s',ST);A(XP([[.1,.066],[.118,.062],[.134,.13],[.118,.198],[.1,.196],[.112,.13]],.004,.001),'s',0xe6eaf2);
+  A(XP([[-.012,.19],[-.012,.11],[-.04,.13,-.075,.15],[-.04,.168]],.012,.003),'s',ST2);A(BX(.03,.1,.034,.004),'s',ST2,0,.15,0);A(QB(.032,.004,.036),'e',BLK,0,.106,0);
+  rhand(-.07,.0,.02,.013);
+  reg({fz:-.14,fy:.13,hip:[.24,-.13,-.46],ads:[.24,-.13,-.46]});};
+
   /* 20 대물 저격총: 대형 소염기, 굵은 총열, 상자 탄창 */
   BLD[20]=function(){
   ng();A(XP([[-.16,-.03],[.2,-.03],[.2,.04],[.17,.048],[-.14,.048],[-.16,.03]],.056,.007),'m',K1);A(XP([[.2,-.026],[.5,-.022],[.5,.012],[.2,.014]],.05,.012),'m',K1);rail(.048,-.12,.42,.022);
@@ -408,7 +452,7 @@ function gunPut(acc,n,sc,oy,oz){var d=gunLow(n),q,k;sc=sc||1;oy=oy||0;oz=oz||0;
 /* 바닥에 놓인 무기: 1인칭 모델에서 손과 총구 화염을 뺀 복제본 */
 function gunProp(n){var c=guns[n].g.clone(true),rm=[],q;c.traverse(function(o){if(o.userData.hand)rm.push(o)});for(q=0;q<rm.length;q++)if(rm[q].parent)rm[q].parent.remove(rm[q]);
   c.traverse(function(o){o.visible=true});c.position.set(0,0,0);c.rotation.set(0,0,0);return c}
-function showGun(n){CUR=n;for(var q=0;q<guns.length;q++)guns[q].g.visible=q===n;guns[n].g.add(flash);flash.position.set(0,guns[n].fy,guns[n].fz);hudC=''}
+function showGun(n){CUR=n;for(var q=0;q<guns.length;q++)guns[q].g.visible=q===n;guns[n].g.add(flash);flash.position.set(0,guns[n].fy,guns[n].fzk||guns[n].fz);hudC=''}
 var CASE=[],caseI=0,caseP=0,shotN=0,flameN=0,kickY=0,melA=0,afT=0,afOn=false,
     gz=0,gzV=0,gp=0,gpV=0,gyw=0,gyV=0,gr=0,grV=0,gy=0,gyyV=0,swX=0,swY=0,lyaw=0,lpit=0,relA=0;
 function eject(G){var cs=CASE[caseI];caseI=(caseI+1)%CASE.length;cs.m.position.set(G.g.position.x+.05,G.g.position.y+.04,G.g.position.z+.02);cs.m.visible=true;cs.m.scale.setScalar(WP[CUR].pel>1?1.8:WP[CUR].at==='h'?1.5:1);

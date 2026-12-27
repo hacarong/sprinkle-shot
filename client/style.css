@@ -201,7 +201,9 @@ body[data-sv="1"] #alt{right:244px;bottom:180px}
   .r{min-width:0;max-width:none}#am{font-size:24px}.wic{width:24px;height:24px}
   /* 세로 화면: 위에서부터 체력 · 무기, 구역 · 발각, 무기 슬롯 한 줄, 미니맵 · 가방 · 일시정지 */
   #slots,.touch #slots{left:10px;right:10px;top:192px;bottom:auto;transform:none;flex-wrap:nowrap}
-  #slots>span{flex:1 1 0;justify-content:center;gap:5px;padding:4px;font-size:12px}
+  #slots>span{flex:1 1 0;min-width:0;justify-content:center;gap:4px;padding:4px 2px;font-size:12px}
+  #slots kbd{display:none} /* 세로 화면: 다섯 칸이 한 줄에 들어가도록 번호를 숨김. 장착한 칸은 테두리로 구분 */
+  #slots .sn{overflow:hidden;text-overflow:ellipsis}
   #slots .on{transform:none}
   #mm{left:10px;top:236px}#mapb{left:98px;top:236px}#pz{right:10px;top:236px}#bag{right:62px;top:236px}
   #wtm{left:10px;top:376px;transform:none}

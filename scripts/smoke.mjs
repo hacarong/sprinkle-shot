@@ -125,11 +125,38 @@ async function deep(browser) {
   const nW = await ev('WP.length');
   const s0 = await ev('ST.shots');
   for (let w = 0; w < nW; w++) {
-    await ev(`(function(){${GOD}var c=WP[${w}].cat,s=c===1?2:c===2?3:0;INV.sl[s]=${w};INV.bag[WP[${w}].at]=AMX[WP[${w}].at];P.am[${w}]=magOf(${w});showGun(${w});nextW=${w};swT=0;P.rel=0;P.cd=0;adsT=${w % 2 ? 'true' : 'false'};firing=true})()`);
+    await ev(`(function(){${GOD}var c=WP[${w}].cat,s=c===1?2:c===2?4:0;INV.sl[s]=${w};INV.bag[WP[${w}].at]=AMX[WP[${w}].at];P.am[${w}]=magOf(${w});showGun(${w});nextW=${w};swT=0;P.rel=0;P.cd=0;adsT=${w % 2 ? 'true' : 'false'};firing=true})()`);
     await sleep(page, 200);
     await ev('(function(){firing=false;P.am[CUR]=Math.max(0,magOf(CUR)-1);reload()})()');
   }
   ok((await ev('ST.shots')) > s0, `화기 ${nW}종 장착 · 사격 · 장전`);
+
+  // 근접 무기: 앞에 세운 적을 휘둘러 맞히고, 내려찍기는 더 크게 들어감
+  await ev(`(function(){${GOD}firing=false;adsT=false;INV.sl[3]=25;P.am[25]=1;showGun(25);nextW=25;swT=0;P.cd=0;axK=0;var b=addBot('rifle',[Math.floor(P.x/CS),Math.floor(P.z/CS),0],1,0);b.x=P.x-Math.sin(P.yaw)*1.7;b.z=P.z-Math.cos(P.yaw)*1.7;b.hp=b.mhp=1e4;b.idle=1;window.__ax=b})()`);
+  await ev('firing=true');
+  await until('__ax.hp<1e4');
+  const h1 = await ev('(firing=false,1e4-__ax.hp)');
+  await until('axK===0&&P.cd<=0');
+  await ev('(function(){__ax.hp=1e4;adsT=true})()');
+  await until('__ax.hp<1e4');
+  const h2 = await ev('1e4-__ax.hp');
+  ok(h1 >= 60 && h2 > h1 * 2, `전투 도끼 휘두르기 ${Math.round(h1)} · 내려찍기 ${Math.round(h2)} 피해`);
+  await ev('(function(){__ax.hp=0;killMesh(__ax);bots.splice(bots.indexOf(__ax),1);adsT=false;setAim()})()');
+
+  // 무기 개조: 수치 반영 → 내려놓으면 원래 값 → 다시 주우면 부품 유지 → 키트 선택 화면
+  await ev("(function(){INV.sl[0]=0;P.am[0]=10;showGun(0);nextW=0;kitGive(0,{mg:['ext',1],br:['lbr',1]})})()");
+  ok(await ev('WP[0].mag===Math.ceil(WP0[0].mag*1.3)&&WP[0].dmg>WP0[0].dmg'), '부품을 달면 탄창과 피해가 바뀜');
+  await ev('svDropW(0)');
+  ok(await ev("WP[0].mag===WP0[0].mag&&WP[0].dmg===WP0[0].dmg&&LOOT.some(function(l){return l.k==='wp'&&l.wi===0&&l.kit&&l.kit.mg})"), '내려놓은 무기에 부품이 남고 수치는 원래 값으로');
+  await ev("svTake(LOOT.filter(function(l){return l.k==='wp'&&l.wi===0})[0])");
+  ok(await ev("kitText(0).indexOf('확장 탄창')>=0&&WP[0].mag>WP0[0].mag"), '다시 주우면 부품 유지');
+  await ev("(function(){showGun(0);nextW=0;swT=0;svLoot('kitA',P.x,P.y,P.z);kitOpen(LOOT[LOOT.length-1])})()");
+  await until("state==='pick'&&document.querySelectorAll('#pkl .pkb').length>0");
+  await sleep(page, 520);
+  await ev('kitChoose(0)');
+  await until("state==='play'");
+  ok(await ev("(kitCount(KIT[0])===3||KIT[0].mg[1]===2)&&!LOOT.some(function(l){return l.k==='kitA'})"), '키트 사용: 새 부품 장착 또는 Mk.II 개선, 키트 소모');
+  await ev(GOD);
 
   await ev('modOpen()');
   await until("state==='pick'");
