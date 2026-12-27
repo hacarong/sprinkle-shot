@@ -54,7 +54,7 @@ function secMake(n,seed,thk,taken){
       hid=[],nh=1+(Rh()<.6?1:0)+(n>=3&&Rh()<.4?1:0),rest=['supply','shop','perk'],q,def;
   for(q=0;q<nh;q++)hid.push([HIDE[Rh()*HIDE.length|0],HIDR[Rh()*HIDR.length|0]]);
   if(Rh()<.5)rest.push(rest[Rh()*3|0]);rest.push('event');
-  def=genSector({types:th.types,shapes:ZSH[k],tpl:GTPL,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.45,rnd:R});
+  def=genSector({types:th.types,shapes:ZSH[k],tpl:GTPL,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.6,rnd:R});
   def.name='섹터 '+n+' · '+th.n;def.skin=th.skin;def.roof=!!th.roof;def.roofTint=th.tint;def.lamp=th.lamp;def.lampN=th.lampN;
   q=obPlan(n,def,Rh);hazPlan(n,def,svRng(seed+3),k);SEC={n:n,seed:seed,thk:k,def:def,s:[null],cur:0,hid:{},trv:(n-1)%3,vis:null,ch:[],vt:0,rm:{},ob:q,pw:0};
   for(q=0;q<def.stages.length;q++)SEC.s.push({st:0});for(q=0;q<def.rooms.length;q++)SEC.rm[def.rooms[q].id]=def.rooms[q];
@@ -478,7 +478,8 @@ function svTick(dt){
     else if(o.run>0)obRun(o,dt);
     else if(o.k==='trap'){if(SEC.s[o.st].st>=2&&trapTick(o,dt))return}
     else if(o.k==='evt'&&!o.used){o.cr.rotation.y=tNow*1.6;o.cr.position.y=1.8+Math.sin(tNow*2.2)*.08}
-    else if(o.k==='hid'){if(!o.cut)hidTick(o,dt);else if(!o.used){o.cov.hp=SEC.s[o.st].st>=2||SEC.s[o.st].st===1&&Z.clear?Math.min(o.cov.hp,150):1e9;o.hl.visible=MV.scan>0&&Math.abs(P.x-o.x)<MV.scan&&Math.abs(P.z-o.z)<MV.scan}}}
+    else if(o.k==='hid'){if(!o.cut)hidTick(o,dt);else if(!o.used){if(SEC.s[o.st].st===0&&SEC.hid[99]&&SEC.s[o.cut].st===3){SEC.s[o.st].st=1;mmB=null} /* 확보한 쪽에서 지름길을 뚫었으면 건너편 구역으로 들어갈 수 있음 */
+      o.cov.hp=SEC.s[o.st].st>=2||SEC.s[o.st].st===1&&Z.clear?Math.min(o.cov.hp,150):1e9;o.hl.visible=MV.scan>0&&Math.abs(P.x-o.x)<MV.scan&&Math.abs(P.z-o.z)<MV.scan}}}
 }
 /* 숨은 방의 가림이 부서지거나 열림 */
 function svBreak(c){if(c.dead)return;if(c.obj&&c.obj.k==='trap'){trapBreak(c.obj);return}c.dead=1;svReveal(c.obj,0)}
