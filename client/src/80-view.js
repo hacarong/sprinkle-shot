@@ -228,7 +228,7 @@ function mapDraw(){
   li.push('<li><b>'+TRV[SEC.trv]+'</b><span>보스 구역 동쪽 · 다음 섹터</span><i class="s'+(t?3:0)+'">'+(t?'개방':'잠김')+'</i></li>');
   /* 현재 위치 */
   g.save();g.translate(P.x*k,P.z*k);g.rotate(-P.yaw);g.fillStyle='#EEECE9';g.strokeStyle='#131216';g.lineWidth=2;t=Math.max(7,cs*1.6);g.beginPath();g.moveTo(0,-t);g.lineTo(t*.65,t*.75);g.lineTo(0,t*.4);g.lineTo(-t*.65,t*.75);g.closePath();g.fill();g.stroke();g.restore();
-  $('sms').textContent='섹터 '+SEC.n+' · '+Z.th.n+' · 구역 '+(base+1)+'~'+(base+6)+' · 확보 '+n3+'/'+st.length+(ob?ob.done?' · 목표 완료':' · 목표: '+obShort():'');$('sml').innerHTML=li.join('');
+  $('sms').textContent='섹터 '+SEC.n+' · '+Z.th.n+(GEN_TPN[SEC.def.tpl]?' · '+GEN_TPN[SEC.def.tpl]:'')+' · 구역 '+(base+1)+'~'+(base+6)+' · 확보 '+n3+'/'+st.length+(ob?ob.done?' · 목표 완료':' · 목표: '+obShort():'');$('sml').innerHTML=li.join('');
 }
 function chip(i,t,c){return '<span class="chip'+(c?' '+c:'')+'">'+ic(i)+(t===''?'':'<span>'+t+'</span>')+'</span>'}
 /* 값이 바뀌는 순간의 짧은 강조. 줄어들 때만(피해 · 사격) */

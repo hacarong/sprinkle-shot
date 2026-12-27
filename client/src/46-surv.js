@@ -8,6 +8,8 @@ var SV=false,Z=null,INV=null,LOOT=[],USE=null,ZSP=0,svObjs=[],svGates=[],svTx=[]
     ZKN={fight:'전투',elite:'정예',supply:'보급고',shop:'상점',perk:'증강실',boss:'보스',next:'다음 섹터',h_arm:'무기고',h_sup:'보급 은닉처',h_vault:'금고',h_lab:'연구실',h_smug:'밀수 상인',h_amb:'매복 방',h_med:'의무실',h_map:'관측실',h_cut:'지름길',event:'이벤트 방'},
     ZKC={fight:'#F0806C',elite:'#B98CF5',supply:'#52CDB6',shop:'#F0CC55',perk:'#6FA8F0',boss:'#FF6A5A',next:'#EEECE9',h_arm:'#C1BDC6',h_sup:'#C1BDC6',h_vault:'#C1BDC6',h_lab:'#C1BDC6',h_smug:'#C1BDC6',h_amb:'#C1BDC6',h_med:'#C1BDC6',h_map:'#C1BDC6',h_cut:'#C1BDC6',event:'#E8A0D0'},
     SVB=['bastion','warden','hive','mole','phantom','siren'],
+    /* 섹터 주제마다 자주 나오는 구역 윤곽(같은 이름을 여러 번 적으면 그만큼 자주 나옴) */
+    ZSH={depot:['rect','rect','ell','zed','tee','oct','uu'],mach:['ell','tee','uu','plus','rect','oct','zed'],hatch:['cave','cave','round','oct','cave','ell'],dark:['ell','uu','zed','cave','rect','tee'],yard:['round','oct','plus','rect','tee','round']},
     WTIER=[[0,1,6,9],[2,7,8,10,13,14,16,18,19,21,22,23,25],[3,4,5,11,12,15,17,20,24]],
     /* 구역 주제: 질감 · 모듈 형태 · 소품 밀도 · 기믹 · 병력 구성[종류, 등장 구역, 가중치, 구역당 상한] · 조명[안개색, 시작, 끝, 환경광, 주광, 손전등] */
     ZTH={
@@ -42,7 +44,8 @@ function svStart(){
    구역 상태 st: 0 잠김 · 1 열 수 있음(앞 구역 확보) · 2 교전 중 · 3 확보. 다음 구역의 문은 통로 쪽에서 다가가면 열리고, 그 순간 그 구역의 적을 배치.
    교전 중에는 다른 구역의 문이 열리지 않음. 보스 구역은 들어서면 뒤쪽 문이 닫힘.
    섹터 사이만 승강장 안에서 월드를 교체(zoneSwap). 구역 번호 Z.d = (섹터-1)×6 + 열 + 1 */
-var SEC=null,SVU={box:1,lock:1,stall:1,perk:1,gen:1,term:1,evt:1},SVK='ss_save_inf',HIDE=['crack','vent','crate','elock','holo','sdoor'],HIDR=['h_arm','h_sup','h_vault','h_lab','h_smug','h_amb','h_med','h_map'],TRV=['화물 승강기','화물 열차','정비 수직갱'];
+var GTPL=null, /* 시험용: 배치 유형 고정 */
+    SEC=null,SVU={box:1,lock:1,stall:1,perk:1,gen:1,term:1,evt:1},SVK='ss_save_inf',HIDE=['crack','vent','crate','elock','holo','sdoor'],HIDR=['h_arm','h_sup','h_vault','h_lab','h_smug','h_amb','h_med','h_map'],TRV=['화물 승강기','화물 열차','정비 수직갱'];
 function svRng(a){a>>>=0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function svTheme(n,R,prev){var l=['depot','mach','hatch','yard'],k;if(n===1)return 'depot';if(n>=3)l.push('dark');do{k=l[R()*l.length|0]}while(k===prev);return k}
 /* taken: 이어하기에서 이미 연 숨은 방(내용물을 다시 놓지 않음) */
@@ -51,7 +54,7 @@ function secMake(n,seed,thk,taken){
       hid=[],nh=1+(Rh()<.6?1:0)+(n>=3&&Rh()<.4?1:0),rest=['supply','shop','perk'],q,def;
   for(q=0;q<nh;q++)hid.push([HIDE[Rh()*HIDE.length|0],HIDR[Rh()*HIDR.length|0]]);
   if(Rh()<.5)rest.push(rest[Rh()*3|0]);rest.push('event');
-  def=genSector({types:th.types,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.45,rnd:R});
+  def=genSector({types:th.types,shapes:ZSH[k],tpl:GTPL,roof:!!th.roof,dens:th.dens,feat:th.feat,rest:rest,hid:hid,cut:Rh()<.45,rnd:R});
   def.name='섹터 '+n+' · '+th.n;def.skin=th.skin;def.roof=!!th.roof;def.roofTint=th.tint;def.lamp=th.lamp;def.lampN=th.lampN;
   q=obPlan(n,def,Rh);hazPlan(n,def,svRng(seed+3),k);SEC={n:n,seed:seed,thk:k,def:def,s:[null],cur:0,hid:{},trv:(n-1)%3,vis:null,ch:[],vt:0,rm:{},ob:q,pw:0};
   for(q=0;q<def.stages.length;q++)SEC.s.push({st:0});for(q=0;q<def.rooms.length;q++)SEC.rm[def.rooms[q].id]=def.rooms[q];
