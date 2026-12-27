@@ -161,8 +161,8 @@ function secCell(h,x,z,cs,ox,oz,sn){
 /* 문 표시: 초록 열림 · 노랑 다가가면 열림 · 빨강 잠김. 아직 열지 않은 문에는 다음 구역의 종류 머리글자 */
 function secGates(g,k,ox,oz,cs){
   var q,gt,c;for(q=0;q<svGates.length;q++){gt=svGates[q];if(gt.sealed||gt.id==='lnk'&&SEC.s[gt.src].st<2||gt.id==='out'&&SEC.s[8].st<2)continue;
-    c=gt.tg?'#7fe0a0':gt.id==='lnk'&&SEC.s[gt.src].st===3&&Z.clear?'#f0cc55':'#ff5a4a';g.fillStyle=c;g.fillRect(ox+gt.x*k-cs*.2,oz+gt.z*k-cs,cs*.4,cs*2);
-    if(!gt.tg&&gt.kind&&cs>=5){g.fillStyle=ZKC[gt.kind];g.font='bold '+Math.round(cs*1.5)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ZKN[gt.kind].charAt(0),ox+gt.x*k+cs*1.1,oz+gt.z*k)}}
+    c=gt.tg?'#7fe0a0':gt.id==='lnk'&&SEC.s[gt.src].st===3&&Z.clear?'#f0cc55':'#ff5a4a';g.fillStyle=c;if(gt.dx)g.fillRect(ox+gt.x*k-cs*.2,oz+gt.z*k-cs*gt.w/2,cs*.4,cs*gt.w);else g.fillRect(ox+gt.x*k-cs*gt.w/2,oz+gt.z*k-cs*.2,cs*gt.w,cs*.4);
+    if(!gt.tg&&gt.kind&&cs>=5){g.fillStyle=ZKC[gt.kind];g.font='bold '+Math.round(cs*1.5)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ZKN[gt.kind].charAt(0),ox+gt.x*k+gt.dx*cs*1.1,oz+gt.z*k+gt.dz*cs*1.1)}}
   /* 섹터 목표: 가 본 구역의 장치와 떨어진 키카드 */
   for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(!OBU[gt.k]||SEC.s[gt.st].st<2)continue;obMark(g,ox+gt.x*k,oz+gt.z*k,cs,gt.used?'#7fe0a0':gt.run>0?'#f0cc55':'#ff8a78')}
   for(q=0;q<LOOT.length;q++)if(LOOT[q].k==='card')obMark(g,ox+LOOT[q].x*k,oz+LOOT[q].z*k,cs,'#ffd24a');
@@ -218,10 +218,10 @@ function mapDraw(){
     g.fillStyle='#EEECE9';g.font='bold '+Math.round(Math.max(9,cs*2))+'px sans-serif';g.fillText(ZKN[s.kind],x,z+cs*1.8);
     if(s.mut&&cs>=4){g.fillStyle='#B98CF5';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText('변이 · '+MUT[s.mut][0],x,z-cs*4.4)}
     t=ob&&!ob.done&&ob.st.indexOf(s.id)>=0?OBN[ob.k]:s.kind==='boss'&&ob&&!ob.done?'목표 필요':'';if(t&&cs>=4){g.fillStyle='#f0cc55';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText(t,x,z+cs*4.2)}
-    li.push('<li><b>구역 '+(base+s.col+1)+'</b><span>'+ZKN[s.kind]+(s.lane?' · '+LNN[s.lane]:'')+(s.mut?' · 변이: '+MUT[s.mut][0]+'(보상 '+MUT[s.mut][1]+')':'')+(t?' · 목표: '+t:'')+'</span><i class="s'+r+'">'+SMN[r]+(s.id===Z.sid?' · 현재':'')+'</i></li>')}
+    li.push('<li><b>구역 '+(base+s.col+1)+'</b><span>'+ZKN[s.kind]+(s.lane?' · '+(SEC.def.lanes||LNN)[s.lane]:'')+(s.mut?' · 변이: '+MUT[s.mut][0]+'(보상 '+MUT[s.mut][1]+')':'')+(t?' · 목표: '+t:'')+'</span><i class="s'+r+'">'+SMN[r]+(s.id===Z.sid?' · 현재':'')+'</i></li>')}
   SEC.def.rooms.forEach(function(rm){if(!secSeen(rm.id))return;s=st[rm.st-1];
     if(rm.kind!=='h_cut'){g.fillStyle=ZKC[rm.kind];g.font='bold '+Math.round(Math.max(9,cs*1.9))+'px sans-serif';g.fillText(ZKN[rm.kind],(rm.x0+rm.x1+1)/2*cs,(rm.z0+rm.z1+1)/2*cs)}
-    li.push('<li><b>'+ZKN[rm.kind]+'</b><span>구역 '+(base+s.col+1)+(s.lane?' · '+LNN[s.lane]:'')+' 옆'+(rm.hid?' · 숨은 방':'')+'</span><i class="s3">발견</i></li>')});
+    li.push('<li><b>'+ZKN[rm.kind]+'</b><span>구역 '+(base+s.col+1)+(s.lane?' · '+(SEC.def.lanes||LNN)[s.lane]:'')+' 옆'+(rm.hid?' · 숨은 방':'')+'</span><i class="s3">발견</i></li>')});
   secGates(g,k,0,0,cs);
   /* 승강장 */
   e=SEC.def.exits[0];t=SEC.s[8].st===3;g.fillStyle=t?'#7fe0a0':'#8a8690';g.font='bold '+Math.round(Math.max(9,cs*1.9))+'px sans-serif';g.textAlign='right';g.fillText(TRV[SEC.trv],(e.x+SEC.def.len)*cs,(e.z+4)*cs);

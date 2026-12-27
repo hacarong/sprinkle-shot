@@ -107,7 +107,7 @@ function secCull(){
 function secEnter(id,g,c){
   var s=SEC.def.stages[id-1];SEC.cur=id;SEC.s[id].st=2;
   Z.d=(SEC.n-1)*6+s.col+1;Z.kind=s.kind;Z.sid=id;Z.clear=0;Z.t=0;Z.alive=0;Z.pk=0;Z.swU=0;Z.slotG=0;Z.lk=0;Z.re=0;Z.mut=s.mut||'';
-  Z.def={spawn:s.spawn,center:s.center,start:c||(g?[g.cx,g.cz]:s.start),nmod:s.nmod,st:s};
+  Z.def={spawn:s.spawn,center:s.center,start:c||(g?[g.cx,g.cz]:s.start),nmod:s.nmod,st:s};Z.eg=g||secGateOf(id);
   zonePopulate();if(g){g.tg=1;sGate(g.x,g.z,1)}
   if(Z.d>(ST.zone||0))ST.zone=Z.d;hudC='';mmB=null;
 }
@@ -115,8 +115,11 @@ function secEnter(id,g,c){
 function secMark(ids){
   var q,g;ids.forEach(function(id){if(SEC.s[id]){SEC.s[id].st=3;SEC.def.stages[id-1].nxt.forEach(function(n){if(SEC.s[n].st===0)SEC.s[n].st=1})}});
   for(q=0;q<svGates.length;q++){g=svGates[q];if(g.sealed)continue;
-    if(g.id==='in'||g.id==='lnk'&&SEC.s[g.src].st===3&&SEC.s[g.st].st>=2||g.id==='out'&&SEC.s[g.st].st===3){g.tg=1;g.op=1;g.a.position.z=-4.45;g.b.position.z=4.45;g.cov.dead=1;g.lamp.material.color.setHex(0x7fe0a0)}}
+    if(g.id==='in'||g.id==='lnk'&&SEC.s[g.src].st===3&&SEC.s[g.st].st>=2||g.id==='out'&&SEC.s[g.st].st===3){g.tg=1;g.op=1;gatePose(g);g.cov.dead=1;g.lamp.material.color.setHex(0x7fe0a0)}}
 }
+/* 문짝 자세: 두 칸 문은 양옆으로 갈라지고, 넓은 셔터는 위로 말려 올라감 */
+function gatePose(g){if(g.w>2)g.a.position.y=g.b.position.y=1.65+g.op*3.3;else{g.a.position.z=-g.hw/2-g.op*(g.hw-.05);g.b.position.z=g.hw/2+g.op*(g.hw-.05)}}
+function secGateOf(id){for(var q=0;q<svGates.length;q++)if(svGates[q].st===id&&svGates[q].id==='lnk')return svGates[q];return null}
 function secAt(id,x,z){ /* 확보한 구역 id 안의 칸 (x,z)에 선 상태로 만듦 */
   var s=SEC.def.stages[id-1];SEC.cur=id;Z.d=(SEC.n-1)*6+s.col+1;Z.kind=s.kind;Z.sid=id;Z.clear=1;Z.t=9;Z.alive=0;Z.def={spawn:s.spawn,center:s.center,start:s.start,nmod:s.nmod,st:s};
   P.x=(x+.5)*CS;P.z=(z+.5)*CS;P.y=0;P.vy=0;P.px=undefined;Z.inT=0;tacReset();
@@ -125,7 +128,7 @@ function secAt(id,x,z){ /* 확보한 구역 id 안의 칸 (x,z)에 선 상태로
 function secJump(d,kind){
   var n=Math.ceil(d/6),col=(d-1)%6,q,s,id=0,cl=[];svWipe();secMake(n,(Math.random()*4294967296)>>>0,null);
   for(q=0;q<SEC.def.stages.length;q++){s=SEC.def.stages[q];if(s.col<col&&s.lane!==2)cl.push(s.id);else if(s.col===col&&!id)id=s.id}
-  secMark(cl);s=SEC.def.stages[id-1];if(kind)s.kind=kind;P.x=(s.start[0]+.5)*CS;P.z=(s.start[1]+1)*CS;P.y=0;P.vy=0;P.px=undefined;P.yaw=-Math.PI/2;
+  secMark(cl);s=SEC.def.stages[id-1];if(kind)s.kind=kind;P.x=(s.start[0]+.5)*CS;P.z=(s.start[1]+.5)*CS;P.y=0;P.vy=0;P.px=undefined;P.yaw=Math.atan2(s.start[0]-s.center[0],s.start[1]-s.center[1]);
   secEnter(id,null);for(q=0;q<svGates.length;q++)if(svGates[q].st===id&&svGates[q].id!=='out'){svGates[q].tg=1}Z.inT=0;flow();
 }
 /* ---------- 이어하기: 구역 단위 저장 ----------
@@ -179,20 +182,27 @@ function signTex(a,b,col){
   var t=new T.CanvasTexture(c);svTx.push(t);return t;
 }
 /* 격벽문: 좌우로 갈라져 벽 속으로 들어감. sealed는 막힌 쪽 끝의 장식 */
-function mkGate(gx,gz,kind,n,sealed,face){
-  var x=gx*CS,z0=gz*CS,g=new T.Group(),mD=tDoor._dm||(tDoor._dm=WMT(tDoor,0x303038,34,.03)),a,b,o,cov=null,lamp;g.position.set(x,0,z0+CS);
-  a=sh(box(.3,3.3,3,mD,0,1.65,-1.5,g),true,true);b=sh(box(.3,3.3,3,mD,0,1.65,1.5,g),true,true);b.scale.z=-1;
-  box(.46,.24,6.04,LM(0x2a2d33),0,3.42,0,g);
+/* 격벽문. (gx,gz): 문 안쪽 첫 칸, d: 지나가는 방향(0 동 · 1 남 · 3 북), w: 폭(칸). 문짝은 문면을 따라 양쪽으로 갈라짐.
+   face: 표시등과 표지가 붙는 쪽(-1 출발 쪽, 1 도착 쪽) */
+function mkGate(gx,gz,kind,n,sealed,face,d,w){
+  d=d||0;w=w||2;
+  var hz=d===0,hw=w*CS/2,px=hz?gx*CS:gx*CS+hw,pz=hz?gz*CS+hw:d===1?gz*CS:(gz+1)*CS,g=new T.Group(),mD=tDoor._dm||(tDoor._dm=WMT(tDoor,0x303038,34,.03)),a,b,o,cov=null,lamp,k=w/2;
+  g.position.set(px,0,pz);g.rotation.y=hz?0:d===1?-Math.PI/2:Math.PI/2; /* 남 · 북 방향 문은 돌려 세움. 로컬 -x가 출발 쪽 */
+  a=sh(box(.3,3.3,3,mD,0,1.65,-hw/2,g),true,true);b=sh(box(.3,3.3,3,mD,0,1.65,hw/2,g),true,true);a.scale.z=k;b.scale.z=-k;
+  box(.46,.24,6.04,LM(0x2a2d33),0,3.42,0,g).scale.z=k;
   lamp=new T.Mesh(GEO['.5_.1_.2']||(GEO['.5_.1_.2']=new T.BoxGeometry(.5,.1,.2)),new T.MeshBasicMaterial({color:0xff5a4a}));svTx.push(lamp.material);lamp.rotation.y=Math.PI/2;lamp.position.set(face*.26,3.08,0);g.add(lamp);
-  if(!sealed){cov=addCov(x-.2,z0,x+.2,z0+2*CS,0,3.3,3);addCov(x-.2,z0,x+.2,z0+2*CS,3.3,WH-3.3,5);
-    box(.4,WH-3.54,6,wmat(tConn),0,3.54+(WH-3.54)/2,0,g);
+  if(w>2){o=new T.Mesh(GEO['.5_.1_.2'],lamp.material);o.rotation.y=Math.PI/2;o.position.set(face*.26,3.08,-hw+1.2);g.add(o);o=new T.Mesh(GEO['.5_.1_.2'],lamp.material);o.rotation.y=Math.PI/2;o.position.set(face*.26,3.08,hw-1.2);g.add(o);
+    for(o=-1;o<2;o+=2)box(.34,.5,.5,LM(0xc9a43a),0,.25,o*(hw-.25),g);
+    box(.34,.16,3,LM(0xc9a43a),0,-1.5,0,a);box(.34,.16,3,LM(0xc9a43a),0,-1.5,0,b);for(o=0;o<3;o++){box(.33,.05,3,LM(0x1c1e22),0,-.7+o*.75,0,a);box(.33,.05,3,LM(0x1c1e22),0,-.7+o*.75,0,b)}} /* 넓은 셔터: 표시등 셋, 문설주 밑 경고색, 아랫단 경고 띠와 가로 살 */
+  if(!sealed){cov=hz?addCov(px-.2,pz-hw,px+.2,pz+hw,0,3.3,3):addCov(px-hw,pz-.2,px+hw,pz+.2,0,3.3,3);if(hz)addCov(px-.2,pz-hw,px+.2,pz+hw,3.3,WH-3.3,5);else addCov(px-hw,pz-.2,px+hw,pz+.2,3.3,WH-3.3,5);
+    box(.4,WH-3.54,6,wmat(tConn),0,3.54+(WH-3.54)/2,0,g).scale.z=k;
     if(kind){o=new T.Mesh(GEO.sgn||(GEO.sgn=new T.PlaneGeometry(4.6,1.15)),new T.MeshBasicMaterial({map:kind==='next'?signTex(TRV[SEC.trv],ZKN.next,ZKC.next):signTex('다음 구역',ZKN[kind],ZKC[kind])}));svTx.push(o.material);o.position.set(face*.215,4.55,0);o.rotation.y=face*Math.PI/2;g.add(o)}}
-  WG.add(g);return {g:g,a:a,b:b,cov:cov,op:0,tg:0,x:x,z:z0+CS,cx:gx,cz:gz,kind:kind,n:n,sealed:sealed,lamp:lamp,id:'',st:0,src:0};
+  WG.add(g);return {g:g,a:a,b:b,cov:cov,op:0,tg:0,x:px,z:pz,cx:gx,cz:gz,kind:kind,n:n,sealed:sealed,lamp:lamp,id:'',st:0,src:0,d:d,w:w,hw:hw,dx:hz?1:0,dz:hz?0:d===1?1:-1};
 }
 function svBuild(def){
   var q,o,e=def.entry,mdk=mDk||(mDk=PM(0x2b2930));for(q=0;q<svTx.length;q++)svTx[q].dispose();svTx=[];svGates=[];svObjs=[];LOOT=[];USE=null; /* 이전 구역의 표지 · 화면 질감 해제 */
   svGates.push(mkGate(e.x,e.z,null,-1,true,1));
-  def.gates.forEach(function(gt){var g=mkGate(gt.x,gt.z,gt.id==='out'?'next':gt.id==='lnk'?def.stages[gt.st-1].kind:null,gt.id==='out'?gt.n:-1,false,gt.id==='in'?1:-1);g.id=gt.id;g.st=gt.st;g.src=gt.src||0;svGates.push(g)});
+  def.gates.forEach(function(gt){var g=mkGate(gt.x,gt.z,gt.id==='out'?'next':gt.id==='lnk'?def.stages[gt.st-1].kind:null,gt.id==='out'?gt.n:-1,false,gt.id==='in'?1:-1,gt.d,gt.w);g.id=gt.id;g.st=gt.st;g.src=gt.src||0;svGates.push(g)});
   def.exits.forEach(function(ex){svGates.push(mkGate(ex.x+def.len,ex.z,null,-1,true,-1))});
   def.objs.forEach(function(d){
     var x=(d.x+.5)*CS,z=(d.z+.5)*CS,g=new T.Group(),ob={k:d.k,x:x,z:z,cx:d.x,cz:d.z,g:g,used:0,t:Math.random()*5,st:d.st||(d.room&&SEC.rm[d.room]?SEC.rm[d.room].st:0),room:d.room||0,e:d.e,t2:d.t,cut:d.cut,ns:d.ns,smug:d.smug},m,c,fz=d.r?1:-1;g.position.set(x,0,z);
@@ -421,14 +431,14 @@ function svTick(dt){
   /* 격벽문 */
   if(Z.inT>0){Z.inT-=dt;if(Z.inT<=0)for(q=0;q<svGates.length;q++){g=svGates[q];if(g.id==='in'&&!g.tg){g.tg=1;sGate(g.x,g.z,1)}}}
   for(q=0;q<svGates.length;q++){g=svGates[q];if(g.sealed)continue;
-    if(g.op!==g.tg){g.op+=Math.max(-dt*1.5,Math.min(dt*1.5,g.tg-g.op));g.a.position.z=-1.5-g.op*2.95;g.b.position.z=1.5+g.op*2.95;g.cov.dead=g.tg&&g.op>.55?1:0;g.lc=g.tg?0x7fe0a0:0xff5a4a;g.lamp.material.color.setHex(g.lc)}
+    if(g.op!==g.tg){g.op+=Math.max(-dt*1.5,Math.min(dt*1.5,g.tg-g.op));gatePose(g);g.cov.dead=g.tg&&g.op>.55?1:0;g.lc=g.tg?0x7fe0a0:0xff5a4a;g.lamp.material.color.setHex(g.lc)}
     else if(!g.tg&&g.id==='lnk'){r=obLock(g.st)?0xb48cff:SEC.s[g.src].st===3&&Z.clear?0xf0cc55:0xff5a4a;if(g.lc!==r){g.lc=r;g.lamp.material.color.setHex(r)}} /* 노랑: 다가가면 열림 · 보라: 섹터 목표 필요 */
     /* 다음 구역 문: 출발 구역을 확보했고 교전 중이 아니면, 통로 쪽에서 다가갈 때 열림. 처음 여는 구역은 그 순간 적을 배치 */
     if(g.id==='lnk'&&!g.tg&&Z.clear&&!Z.sw&&SEC.s[g.src].st===3){
       if(SEC.s[g.st].st>=2){g.tg=1;sGate(g.x,g.z,1)}
-      else if(P.x<g.x+.4&&P.x>g.x-8.5&&Math.abs(P.z-g.z)<3.4&&P.y<2){if(obLock(g.st))obHint();else{secEnter(g.st,g);return}}}}
+      else{r=(P.x-g.x)*g.dx+(P.z-g.z)*g.dz;if(r<.4&&r>-8.5&&Math.abs((P.x-g.x)*g.dz-(P.z-g.z)*g.dx)<g.hw+.4&&P.y<2){if(obLock(g.st))obHint();else{secEnter(g.st,g);return}}}}}
   /* 보스 구역: 안으로 들어서면 뒤쪽 문이 닫힘 */
-  if(Z.kind==='boss'&&!Z.clear&&!Z.lk){s=Z.def.st;if(P.x>(s.x0+2.4)*CS&&P.x<(s.x1+1)*CS&&P.z>s.z0*CS&&P.z<(s.z1+1)*CS){Z.lk=1;
+  if(Z.kind==='boss'&&!Z.clear&&!Z.lk){g=Z.eg||secGateOf(Z.sid);if(g&&(P.x-g.x)*g.dx+(P.z-g.z)*g.dz>4.2&&MDEF.own[Math.floor(P.z/CS)*MW+Math.floor(P.x/CS)]===Z.sid){Z.lk=1;
     for(q=0;q<svGates.length;q++){g=svGates[q];if(g.st===Z.sid&&g.id!=='out'&&g.tg){g.tg=0;g.cov.dead=0;sGate(g.x,g.z,0)}}note('격벽 폐쇄 · 보스 격파 시 개방')}}
   /* 구역 확보 */
   for(q=0;q<bots.length;q++){b=bots[q];if(b.die<=0&&!BT[b.tp].stat&&b.tp!=='pylon')al++;
