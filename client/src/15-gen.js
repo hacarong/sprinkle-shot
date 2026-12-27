@@ -109,7 +109,7 @@ function genSector(o){
       if(!r0)return;
       if(k==='shop')for(x=r0.x0+2;x<r0.x1-1;x+=2)objs.push({k:'stall',x:x,z:r0.far,r:r0.ns>0?1:0,room:r0.id});
       else if(k==='supply')[[r0.x0+1,r0.far],[r0.x1-1,r0.far],[r0.x0+1,r0.far+(r0.ns>0?-2:2)],[r0.x1-1,r0.far+(r0.ns>0?-2:2)],[r0.cx,r0.far]].forEach(function(p,n2){if(G[p[1]][p[0]]==='.'&&!keep[p[0]+'_'+p[1]])objs.push({k:n2===4?'lock':'box',x:p[0],z:p[1],room:r0.id})});
-      else objs.push({k:'perk',x:r0.cx,z:r0.cz,room:r0.id})});
+      else objs.push({k:k==='event'?'evt':'perk',x:r0.cx,z:r0.cz,room:r0.id})});
     hd.forEach(function(h){var s,big=h[1]==='h_smug'||h[1]==='h_amb',t;r0=null;for(t=0;t<4&&!r0;t++){s=pick(cmb);r0=side(s,h[1],h[0],big?9:0,big?7:0)}if(!r0)return;
       objs.push(h[1]==='h_smug'?{k:'stall',x:r0.cx,z:r0.far,r:r0.ns>0?1:0,room:r0.id,smug:1}:{k:'cache',t:h[1],x:r0.cx,z:r0.cz,room:r0.id,st:s.id})});
     /* 적 출현 칸 · 소품 · 기믹: 구역마다 */

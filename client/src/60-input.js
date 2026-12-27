@@ -42,7 +42,7 @@ function look(dx,dy,s){s*=cam.fov/BF*CFG.sens;P.yaw-=dx*s;P.pitch=Math.max(-1.3,
 addEventListener('keydown',function(e){
   if(cap)return;
   if(state==='pick'){var n=/^(Digit|Numpad)[1-6]$/.test(e.code)?+e.code.slice(-1)-1:-1;if(n>=0&&n<$('pkl').children.length){e.preventDefault();choose(n)}
-    else if(e.code==='Escape'&&SV&&KS){e.preventDefault();kitSkip()}
+    else if(e.code==='Escape'&&SV&&(KS||ES)){e.preventDefault();mdSkip()}
     else if(e.code==='Escape'&&SV&&mdStep){e.preventDefault();mdBack()}
     else if(/^Arrow/.test(e.code)){var cs=$('pkl').children,ci=Array.prototype.indexOf.call(cs,document.activeElement),d=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1;
       e.preventDefault();cs[(Math.max(0,ci)+d+cs.length)%cs.length].focus()}

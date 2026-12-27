@@ -199,12 +199,37 @@ async function deep(browser) {
   }
 
   // 하이브가 부른 드론이 벽이나 천장 속에 끼지 않음 (지붕 있는 섹터에서 매번 재현되던 문제)
-  await ev(`(function(){${GOD}svWipe();secMake(2,5151,'mach');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+2.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
+  await ev(`(function(){${GOD}svWipe();secMake(3,5151,'mach');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+2.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
   ok(await ev("!!bossB&&bossB.tp==='hive'&&!!ZC&&bossB.y<5"), '지붕 있는 섹터의 하이브는 천장 아래에 뜸');
   await ev('bossB.k=1;bossB.t=0;bossB.bm=0');
   await until("bots.some(function(b){return b.tp==='flyer'&&b.die<=0})");
   await sleep(page, 900);
   ok(await ev("bots.every(function(b){return b.die>0||b.boss||BT[b.tp].stat||b.tp==='pylon'||spotOk(b,b.x,b.y,b.z)})"), '하이브가 부른 드론이 벽 속에 끼지 않음');
+  await ev(GOD);
+
+  // 새 보스 3종: 3.5초 진행한 뒤 반피로 낮춰 2단계 전환까지 확인
+  for (const [sec, tp] of [[2, 'warden'], [4, 'mole'], [6, 'siren']]) {
+    await ev(`(function(){${GOD}svWipe();secMake(${sec},6161,'depot');secMark([1,2,3,6,7]);secEnter(8,null);var s=SEC.def.stages[7];P.x=(s.start[0]+3.5)*CS;P.z=(s.start[1]+.5)*CS;P.px=undefined;flow();${GOD}})()`);
+    ok(await ev(`!!bossB&&bossB.tp==='${tp}'`), `${sec}섹터 보스는 ${tp}`);
+    const t0 = await ev('ST.t');
+    await until(`ST.t>${t0}+3.5`);
+    await ev('bossB.hp=bossB.mhp*.45');
+    await until('!!bossB&&bossB.p2===1');
+    ok(await ev("state==='play'&&bots.every(function(b){return b.die>0||b.boss||BT[b.tp].stat||b.tp==='pylon'||spotOk(b,b.x,b.y,b.z)})"), `${tp} 2단계 전환, 벽 속 개체 없음`);
+    await ev(GOD);
+  }
+
+  // 함정 · 변이 · 이벤트 방
+  await ev(`(function(){${GOD}svWipe();secMake(4,7000,'mach');secMark([1]);SEC.def.stages[1].mut='armor';secEnter(2,null);${GOD}})()`);
+  ok(await ev("Z.mut==='armor'&&svObjs.some(function(o){return o.k==='trap'})&&svObjs.some(function(o){return o.k==='evt'})"), '섹터에 함정과 이벤트 단말 배치, 변이 구역 진입');
+  await ev("(function(){var o=svObjs.filter(function(o){return o.k==='evt'})[0];o.ev=9;P.hp=50;evtOpen(o)})()");
+  await until("state==='pick'&&document.querySelectorAll('#pkl .pkb').length===3");
+  await sleep(page, 520);
+  await ev('evtChoose(1)');
+  await until("state==='play'");
+  ok(await ev('P.hp===80&&svObjs.filter(function(o){return o.k==="evt"})[0].used===1'), '이벤트 방: 응급 처치로 체력 +30, 단말은 한 번만');
+  await ev(`(function(){${GOD}var o=svObjs.filter(function(o){return o.k==='trap'})[0];window.__tr=o;trapBreak(o);if(o.e==='drop')o.fall=1})()`);
+  ok(await ev("__tr.used===1||__tr.e==='drop'||__tr.e==='shock'||__tr.e==='flame'"), '함정 무력화');
   await ev(GOD);
 
   // 보스 격파 → 승강장 → 다음 섹터

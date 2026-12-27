@@ -185,7 +185,7 @@ function farGeo(tp,root,mat){
   return BFAR[tp]=finG(acc);
 }
 function mkBot(tp){
-  var c=BT[tp];if(tp==='bastion')return mkBastion();if(tp==='hive')return mkHive();if(tp==='k9')return mkDog();if(tp==='hatch')return mkHatch();if(tp==='mine')return mkMine();
+  var c=BT[tp];if(tp==='bastion')return mkBastion();if(tp==='hive')return mkHive();if(tp==='mole')return mkMole();if(tp==='siren')return mkSiren();if(tp==='k9')return mkDog();if(tp==='hatch')return mkHatch();if(tp==='mine')return mkMine();
   if(c.fly)return mkFlyer(tp);if(tp==='pylon')return mkPylon();if(tp==='pod')return mkPod();if(tp==='sentry')return mkSentry();
   var kd=c.geo||tp,G=botGeo(tp),g=new T.Group(),u=new T.Group(),up=new T.Group(),big=kd==='heavy'||kd==='boss',o,halo=null;
   g.rotation.order='YXZ';g.add(u);u.scale.set(c.sc*c.w,c.sc,c.sc*c.w);
@@ -226,7 +226,7 @@ function mkBot(tp){
   scene.add(g);
   return {g:g,u:u,far:fm,up:up,head:head,thL:L[0],knL:L[1],thR:R[0],knR:R[1],aL:aL,aR:aR,gun:gun,fl:fl,sh:bs,mat:mat,lz:lz,halo:halo,cm:cm,nr:true,clk:clk};
 }
-function killMesh(b){scene.remove(b.m.g);if(b.m.lz)scene.remove(b.m.lz);b.m.mat.dispose();if(b.m.gm)b.m.gm.dispose();if(bossB===b)bossB=null}
+function killMesh(b){scene.remove(b.m.g);if(b.m.lz)scene.remove(b.m.lz);if(b.m.wv)b.m.wv.forEach(function(w){scene.remove(w)});b.m.mat.dispose();if(b.m.gm)b.m.gm.dispose();if(bossB===b)bossB=null}
 
 /* 부화낭: 다가가면 유충을 쏟아내는 유기체. 먼저 부수면 안전 */
 function mkPod(){
