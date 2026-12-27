@@ -185,7 +185,7 @@ function killBot(b,ex,ey,ez,gib){
     if(comboN>=2){note(['','','더블 킬','트리플 킬','쿼드 킬','학살'][Math.min(comboN,5)]+(comboN>5?' ×'+comboN:''));sCombo(comboN);if(comboN>=3)P.hp=Math.min(P.mhp,P.hp+4)}}
   if(tp==='pyro'&&Math.random()<.5){booms.push({x:b.x,y:b.y+1,z:b.z,t:.55,mode:2});sSteam(b.x,b.z);drop(b)} /* 연료통 유폭 */
   else if(tp==='bomber'){booms.push({x:b.x,y:b.y+1,z:b.z,t:.04,mode:2});if(Math.random()<.3)drop(b)}
-  else if(tp==='split'){for(q=0;q<3;q++){var mt=addBot('mite',[Math.floor(b.x/CS),Math.floor(b.z/CS),0]);mt.x=b.x+Math.cos(q*2.09)*.5;mt.z=b.z+Math.sin(q*2.09)*.5;mt.y=b.y;mt.im=.5}
+  else if(tp==='split'){for(q=0;q<3;q++){var mi=addBot('mite',[Math.floor(b.x/CS),Math.floor(b.z/CS),0]);mi.x=b.x+Math.cos(q*2.09)*.5;mi.z=b.z+Math.sin(q*2.09)*.5;mi.y=b.y;mi.im=.5;spawnFix(mi,b.x,b.z)}
     ringFx(b.x,b.y,b.z,0x9fd07a,4,.4)}
   else if(tp==='pylon')ringFx(b.x,b.y,b.z,0xc9a9ee,7,.5);
   else if(b.boss){ /* 보스 보상 · 연쇄 폭발 */

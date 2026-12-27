@@ -6,7 +6,7 @@ function showOv(k){
   if(!RM){o.classList.remove('in');void o.offsetWidth;o.classList.add('in')} /* 등장 동작 다시 재생 */
 }
 function setI(id,n){var u=$(id).querySelector('use');if(u)u.setAttribute('href','#i-'+n)}
-function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_inf')||0}catch(e){}return v}
+function bestInf(){var v=0;try{v=+localStorage.getItem('ss_best_sec')||0}catch(e){}return v}
 function menuText(){
   var bi=bestInf();$('bestA').textContent=best?'최고 처치 '+best:'기록 없음';$('bestI').textContent=bi?'최고 구역 '+bi:'기록 없음';$('cur2').textContent=META.cur;
   var s=goSave();
@@ -26,7 +26,7 @@ function setMode(m){
 }
 /* 무한 맵을 끝내고 아케이드 전장으로 되돌림 */
 function arcWorld(){if(SV||MDEF.gen){SV=false;loadMap(MAPS[MAPI]);buildWorld();loadBest();arcLight()}document.body.setAttribute('data-sv','0')}
-function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
+function toMenu(){if(NET.on&&NET.host&&state!=='menu')netSend({k:'o',c:'방장이 판을 종료'});bank();arcWorld();reset();flow();state='menu';cap=null;closeSheet(1);$('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;bossVis(0);st('wtm','display','none');$('tip').textContent='';showOv('title');$('go').focus()}
 function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어하기 */
   if(GLL)return; /* 화면 연결이 끊긴 동안은 시작하지 않음 */
   if(NET.on&&!NET.host){note('방장이 시작하면 자동으로 합류');return}
@@ -41,7 +41,7 @@ function start(res){ /* res===true: 딥 섹터의 저장된 구역부터 이어�
   }else{arcWorld();reset()}
   NET.rev=NET.on?1+Object.keys(NET.names).length:0; /* 멀티: 공용 재투입 횟수 */
   document.body.setAttribute('data-sv',SV?'1':'0');$('wvl').textContent=SV?'구역':'웨이브';setI('wvi',SV?'zone':'wave');$('alr').hidden=!SV;_sv.alv=-1;P.cr=0;setCr();
-  state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;firing=false;K={};acc=0;sUi('start');
+  state='play';$('ov').hidden=true;$('rst').hidden=true;$('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;firing=false;K={};acc=0;sUi('start');
   gunWarmAll();
   if(svBad)note('저장된 진행을 불러오지 못해 새 판으로 시작');else if(sv)note('구역 '+Z.d+'부터 이어하기 · '+ST.rs+'회째');
   var sw0=SV?1:+$('sw').value||1,o=META.own,q; /* 상위 웨이브 시작 시 보급 */
@@ -75,10 +75,10 @@ function over(){
   if(NET.on&&NET.host)netSend({k:'o',c:ST.cause});
   state='dead';firing=false;rmb=false;adsT=false;adsA=0;setAim();K={};joyId=lookId=null;$('joy').style.display='none';
   try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
-  $('pk').hidden=true;$('inv').hidden=true;closeSheet(1);
+  $('pk').hidden=true;$('inv').hidden=true;$('smap').hidden=true;closeSheet(1);
   if(SV&&ST.own)svForget(); /* 판이 끝나면 저장도 끝 */
   var bi=bestInf(),sc=SV?Z.d:kills,nb=sc>(SV?bi:best);
-  if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_inf',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
+  if(nb){if(SV){bi=sc;try{localStorage.setItem('ss_best_sec',sc)}catch(e){}}else{best=kills;try{localStorage.setItem(BKEY,best)}catch(e){}}}
   var earn=bank(),top='없음',tv=0,k2;for(k2 in ST.kw)if(ST.kw[k2]>tv){tv=ST.kw[k2];top=k2}
   var rows=(SV?[['도달 구역',Z.d,'zone'],['처치',kills,'kill'],['최고 구역',bi,'rank']]:[['처치',kills,'kill'],['웨이브',wave,'wave'],['최고 기록',best,'rank']]).concat([['생존 시간',fmtT(ST.t),'time'],['명중률',ST.shots?Math.round(ST.hits/ST.shots*100)+'%':'-','aim'],['헤드샷',ST.heads,'head'],
     [SV?'증강 모듈':'강화',ST.perks.length,'chip'],['최다 처치',top+(tv?' '+tv:''),'fight'],['사망 원인',ST.cause,'cause'],['획득 스프링클','+'+earn,'coin']],SV&&ST.rs?[['이어하기',ST.rs+'회','restart']]:[]),rs=$('res'),nums=[];
@@ -89,7 +89,7 @@ function over(){
   bossVis(0);$('tip').textContent='';st('wtm','display','none');
   showOv('dead');$('ttl').textContent='전투 종료';$('subt').textContent=nb?'최고 기록 갱신':SV?MDEF.name+'에서 쓰러짐':'다음 도전 대기';
   /* 순위 등록: 혼자 한 판만. 아케이드는 웨이브 1에서 시작한 판 */
-  if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'infinite':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});
+  if(CFG.name&&(SV||ST.sw===1)&&!NET.on&&window.fetch)fetch('api/scores',{method:'POST',body:JSON.stringify({name:CFG.name,map:SV?'sector':MDEF.id,wave:SV?Z.d:wave,kills:kills})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rank)$('subt').textContent+=' · 순위 '+j.rank+'위'}).catch(function(){});
   netList();$('msg').textContent='';$('note').textContent='';
   hud();$('go').focus();
 }
@@ -106,7 +106,7 @@ function closeSheet(quiet){
 }
 function openSheet(b){
   var id=b.getAttribute('data-p'),p=$(id);closeSheet(1);shB=b;b.setAttribute('aria-expanded','true');p.hidden=false;$('shtt').textContent=p.getAttribute('data-n');$('shi').innerHTML=ic(p.getAttribute('data-i'));$('sheet').hidden=false;$('sheet').scrollTop=0;sUi('open');
-  if(id==='rankP'){$('rkm').value=MODE==='inf'?'infinite':MDEF.id;drawRank()}if(id==='shop')drawShop();if(id==='logP')drawLog();$('sht').focus();
+  if(id==='rankP'){$('rkm').value=MODE==='inf'?'sector':MDEF.id;drawRank()}if(id==='shop')drawShop();if(id==='logP')drawLog();$('sht').focus();
 }
 (function(){
   Array.prototype.forEach.call(document.querySelectorAll('.t'),function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-expanded')==='true')closeSheet();else openSheet(b)})});
@@ -135,7 +135,7 @@ function drawShop(){
 }
 /* 순위: 서버에서 고른 전장(또는 무한 맵)의 상위 20개 */
 function drawRank(){
-  var t=$('rkt'),m=$('rks'),id=$('rkm').value,inf=id==='infinite',nm=$('rkm').options[$('rkm').selectedIndex].textContent,
+  var t=$('rkt'),m=$('rks'),id=$('rkm').value,inf=id==='sector',nm=$('rkm').options[$('rkm').selectedIndex].textContent,
       how=inf?'설정에서 이름을 정하면 '+MODN.inf+' 기록이 등록됩니다.':'설정에서 이름을 정하면 웨이브 1에서 시작한 판이 등록됩니다.';
   t.textContent='';m.textContent=nm+' 순위 불러오는 중';
   if(!window.fetch){m.textContent='순위 서버에 연결할 수 없습니다.';return}
@@ -146,7 +146,7 @@ function drawRank(){
     j.scores.forEach(function(s,n){var tr=t.insertRow();[n+1,s.name,s.wave,s.kills].forEach(function(v){tr.insertCell().textContent=v})});
   }).catch(function(){m.textContent='순위 서버에 연결할 수 없습니다.'});
 }
-(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='infinite';o.textContent=MODN.inf;s.appendChild(o);s.addEventListener('change',drawRank)})();
+(function(){var s=$('rkm'),o;MAPS.forEach(function(mp){o=document.createElement('option');o.value=mp.id;o.textContent=mp.name;s.appendChild(o)});o=document.createElement('option');o.value='sector';o.textContent=MODN.inf;s.appendChild(o);s.addEventListener('change',drawRank)})();
 /* 기록: 최근 30판과 요약 */
 function drawLog(){
   var t=$('logt');if(!t)return;var runs=lsGet('ss_runs',[]),pc=lsGet('ss_perk',{}),q;t.textContent='';
@@ -235,7 +235,7 @@ function frame(t){
     if(state==='play'){hud();padCtx(dt)}
   }
   netFrame(dt);ambTick(dt);
-  if(state!=='pause'&&state!=='pick'&&state!=='inv')fx(dt*(bulletT>0?.3:1));
+  if(state!=='pause'&&state!=='pick'&&state!=='inv'&&state!=='map')fx(dt*(bulletT>0?.3:1));
   sync();
   if(GLL)return; /* 화면 연결이 끊긴 동안은 그리지 않음 */
   if(SHD&&t-lastSh>=15.5){renderer.shadowMap.needsUpdate=true;lastSh=t}

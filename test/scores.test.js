@@ -47,7 +47,8 @@ test('순위 API: 등록, 조회, 검증, 간격 제한', async () => {
   assert.equal(list.scores.length, 1);
   assert.equal(list.scores[0].name, 'haron');
   assert.equal((await fetch(`${base}/api/scores`, { method: 'DELETE' })).status, 405);
-  // 무한 맵 기록은 'infinite'로 조회한다(등록은 간격 제한 때문에 여기서는 조회만 확인)
+  // 딥 섹터 기록은 0.9부터 'sector'로 조회한다(등록은 간격 제한 때문에 여기서는 조회만 확인). 0.8까지의 'infinite'도 조회는 받는다
+  assert.deepEqual(await (await fetch(`${base}/api/scores?map=sector`)).json(), { scores: [] });
   assert.deepEqual(await (await fetch(`${base}/api/scores?map=infinite`)).json(), { scores: [] });
 });
 

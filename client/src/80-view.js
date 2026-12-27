@@ -146,18 +146,42 @@ function tipTick(dt){if(!tipOn)return;tipT-=dt;if(tipT>0)return;tipI++;
   if(tipI>=TIPS.length){tipOn=false;$('tip').textContent='';try{localStorage.setItem(tipK,'1')}catch(e){}}else{$('tip').textContent=TIPS[tipI];tipT=5.5}}
 var hudC='',mmT=0,mmB=null,MMS=132;
 /* 미니맵: 북쪽 고정. 플레이어 삼각형 · 적 원 · 보스 사각형 · 아이템 마름모 */
+/* 딥 섹터: 가 본 곳만 지도에 나타남. 구역은 들어서야, 곁방은 붙어 있는 구역에 들어서야, 숨은 방은 찾아야 보임 */
+function secSeen(id){
+  var r;if(!id)return false;if(id>=100&&id<200||id===99){r=SEC.rm[id];return !!r&&(r.hid?!!SEC.hid[id]:SEC.all||SEC.s[r.st].st>=2)}
+  if(SEC.all||id===250)return true;if(id<=8)return SEC.s[id].st>=2;if(id===251)return SEC.s[8].st>=2;
+  if(id>=201&&id<=208){r=SEC.def.links[id-201];return SEC.s[r.a].st>=2}return false;
+}
+function secCell(h,x,z,cs,ox,oz,sn){
+  var t=MAP[z][x],id,tv;if(t==='#')return;id=SEC.def.own[z*MW+x];if(sn[id]===undefined)sn[id]=secSeen(id)?1:0;if(!sn[id])return;tv=MDEF.tag[z*MW+x];
+  h.fillStyle=tv===1?'#5b6370':id>=99&&id<200?'#57525e':id<=8&&SEC.s[id].st===3?'#4b5750':t==='.'?'#4a464e':t==='U'?'#7d7686':'#635d6b';h.fillRect(ox+x*cs,oz+z*cs,cs+.5,cs+.5);
+}
+/* 문 표시: 초록 열림 · 노랑 다가가면 열림 · 빨강 잠김. 아직 열지 않은 문에는 다음 구역의 종류 머리글자 */
+function secGates(g,k,ox,oz,cs){
+  var q,gt,c;for(q=0;q<svGates.length;q++){gt=svGates[q];if(gt.sealed||gt.id==='lnk'&&SEC.s[gt.src].st<2||gt.id==='out'&&SEC.s[8].st<2)continue;
+    c=gt.tg?'#7fe0a0':gt.id==='lnk'&&SEC.s[gt.src].st===3&&Z.clear?'#f0cc55':'#ff5a4a';g.fillStyle=c;g.fillRect(ox+gt.x*k-cs*.2,oz+gt.z*k-cs,cs*.4,cs*2);
+    if(!gt.tg&&gt.kind&&cs>=5){g.fillStyle=ZKC[gt.kind];g.font='bold '+Math.round(cs*1.5)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ZKN[gt.kind].charAt(0),ox+gt.x*k+cs*1.1,oz+gt.z*k)}}
+  /* 섹터 목표: 가 본 구역의 장치와 떨어진 키카드 */
+  for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(!OBU[gt.k]||SEC.s[gt.st].st<2)continue;obMark(g,ox+gt.x*k,oz+gt.z*k,cs,gt.used?'#7fe0a0':gt.run>0?'#f0cc55':'#ff8a78')}
+  for(q=0;q<LOOT.length;q++)if(LOOT[q].k==='card')obMark(g,ox+LOOT[q].x*k,oz+LOOT[q].z*k,cs,'#ffd24a');
+  /* 관측실을 찾았으면 아직 열지 않은 숨은 입구에 물음표 */
+  if(SEC.all){g.fillStyle='#8fb8ff';g.font='bold '+Math.round(Math.max(11,cs*2.2))+'px sans-serif';g.textAlign='center';g.textBaseline='middle';for(q=0;q<svObjs.length;q++){gt=svObjs[q];if(gt.k==='hid'&&!gt.used)g.fillText('?',ox+gt.x*k,oz+gt.z*k)}}
+}
+function obMark(g,x,z,cs,col){var r=Math.max(5,cs*.9);g.fillStyle='#131216';g.beginPath();g.moveTo(x,z-r-2);g.lineTo(x+r+2,z);g.lineTo(x,z+r+2);g.lineTo(x-r-2,z);g.fill();g.fillStyle=col;g.beginPath();g.moveTo(x,z-r);g.lineTo(x+r,z);g.lineTo(x,z+r);g.lineTo(x-r,z);g.fill()}
 function drawMini(){
-  var c=$('mm'),g=c.getContext('2d'),k=MMS*2/Math.max(MW,MH)/CS,ox=(MMS*2-MW*CS*k)/2,oz=(MMS*2-MH*CS*k)/2,q,b,x,z,cs=CS*k,tg=MDEF.tag,o;
-  if(!mmB){mmB=document.createElement('canvas');mmB.width=mmB.height=MMS*2;var h=mmB.getContext('2d');
+  var c=$('mm'),g=c.getContext('2d'),sv=SV&&SEC&&MDEF.own,k=sv?6/CS:MMS*2/Math.max(MW,MH)/CS,ox=(MMS*2-MW*CS*k)/2,oz=(MMS*2-MH*CS*k)/2,q,b,x,z,cs=CS*k,tg=MDEF.tag,o,sn={};
+  if(!mmB&&sv){ /* 섹터 전체를 칸당 6px로 그려 두고 플레이어 주변 44칸만 잘라 보여 줌 */
+    mmB=document.createElement('canvas');mmB.width=MW*6;mmB.height=MH*6;var h2=mmB.getContext('2d');for(z=0;z<MH;z++)for(x=0;x<MW;x++)secCell(h2,x,z,6,0,0,sn)}
+  else if(!mmB){mmB=document.createElement('canvas');mmB.width=mmB.height=MMS*2;var h=mmB.getContext('2d');
     h.fillStyle='rgba(27,26,30,.8)';h.fillRect(0,0,MMS*2,MMS*2);
-    for(z=0;z<MH;z++)for(x=0;x<MW;x++){var t=MAP[z][x],tv=tg?tg[z*MW+x]:0;if(t==='#'||tv===2&&!(Z&&Z.hid))continue; /* 숨겨진 방은 발견 전까지 가림 */
+    for(z=0;z<MH;z++)for(x=0;x<MW;x++){var t=MAP[z][x],tv=tg?tg[z*MW+x]:0;if(t==='#')continue;
       h.fillStyle=tv===1?'#5b6370':t==='.'?'#4a464e':t==='U'?'#7d7686':'#635d6b';h.fillRect(ox+x*cs,oz+z*cs,cs+.5,cs+.5)}
-    h.strokeStyle='#C1BDC6';h.lineWidth=2;for(q=0;q<PORT.length;q++)for(b=0;b<2;b++){h.beginPath();h.arc(ox+(PORT[q][b][0]+.5)*cs,oz+(PORT[q][b][1]+.5)*cs,cs*.4,0,6.3);h.stroke()}
-    /* 무한 맵: 출구를 다음 구역 색과 머리글자로 표시 */
-    if(MDEF.exits)MDEF.exits.forEach(function(e){var ex=ox+(e.x+MDEF.len-1)*cs,ez=oz+e.z*cs;h.fillStyle=ZKC[e.kind];h.fillRect(ex,ez,cs,cs*2);h.fillStyle='#1b1a1e';h.font='bold '+Math.max(10,cs*1.1|0)+'px sans-serif';h.textAlign='center';h.textBaseline='middle';h.fillText(ZKN[e.kind].charAt(0),ex+cs/2,ez+cs)})}
-  g.clearRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,0,0);
+    h.strokeStyle='#C1BDC6';h.lineWidth=2;for(q=0;q<PORT.length;q++)for(b=0;b<2;b++){h.beginPath();h.arc(ox+(PORT[q][b][0]+.5)*cs,oz+(PORT[q][b][1]+.5)*cs,cs*.4,0,6.3);h.stroke()}}
+  if(sv){ox=MMS-P.x*k;oz=MMS-P.z*k;g.clearRect(0,0,MMS*2,MMS*2);g.fillStyle='rgba(27,26,30,.8)';g.fillRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,Math.round(ox),Math.round(oz));secGates(g,k,ox,oz,cs)}
+  else{g.clearRect(0,0,MMS*2,MMS*2);g.drawImage(mmB,0,0)}
+
   g.fillStyle='#d3bba3';for(q=0;q<items.length;q++){x=ox+items[q].x*k;z=oz+items[q].z*k;g.beginPath();g.moveTo(x,z-5);g.lineTo(x+5,z);g.lineTo(x,z+5);g.lineTo(x-5,z);g.fill()}
-  if(SV){for(q=0;q<LOOT.length;q++){o=LOOT[q];x=ox+o.x*k;z=oz+o.z*k;b=o.k==='wp'||o.k==='chip'?6:3.5;g.fillStyle=o.k==='wp'?'#F0CC55':o.k==='chip'?'#8FB8FF':'#d3bba3';g.beginPath();g.moveTo(x,z-b);g.lineTo(x+b,z);g.lineTo(x,z+b);g.lineTo(x-b,z);g.fill()}
+  if(SV){for(q=0;q<LOOT.length;q++){o=LOOT[q];if(sv&&!secSeen(MDEF.own[Math.floor(o.z/CS)*MW+Math.floor(o.x/CS)]))continue;x=ox+o.x*k;z=oz+o.z*k;b=o.k==='wp'||o.k==='chip'?6:3.5;g.fillStyle=o.k==='wp'?'#F0CC55':o.k==='chip'?'#8FB8FF':'#d3bba3';g.beginPath();g.moveTo(x,z-b);g.lineTo(x+b,z);g.lineTo(x,z+b);g.lineTo(x-b,z);g.fill()}
     g.strokeStyle='#EEECE9';g.lineWidth=2;for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.used||o.k!=='box'&&o.k!=='lock'&&o.k!=='stall'&&o.k!=='perk')continue;g.strokeRect(ox+o.x*k-5,oz+o.z*k-5,10,10)}}
   for(q=0;q<bots.length;q++){b=bots[q];if(b.die>0||SV&&!b.boss&&(b.idle||b.sq&&!(b.rv>0)&&!(MV.scan&&Math.hypot(b.x-P.x,b.z-P.z)<MV.scan)||b.tp==='mine'||b.tp==='decoy'))continue;x=ox+b.x*k;z=oz+b.z*k;
     if(b.boss){g.fillStyle='#EEECE9';g.fillRect(x-8,z-8,16,16);g.fillStyle='#d9776c';g.fillRect(x-6,z-6,12,12)}
@@ -166,6 +190,40 @@ function drawMini(){
   for(q in PEER){b=PEER[q];if(!b.alive)continue;g.save();g.translate(ox+b.x*k,oz+b.z*k);g.rotate(-(b.yw||0));g.fillStyle='#52CDB6';g.strokeStyle='#222';g.lineWidth=2;g.beginPath();g.moveTo(0,-9);g.lineTo(6,7);g.lineTo(-6,7);g.closePath();g.fill();g.stroke();g.restore()}
   x=ox+P.x*k;z=oz+P.z*k;g.save();g.translate(x,z);g.rotate(-P.yaw);g.fillStyle='#EEECE9';g.strokeStyle='#222';g.lineWidth=2;
   g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fill();g.stroke();g.restore();
+}
+/* ---------- 섹터 지도 ----------
+   섹터 전체를 한 화면에. 구역은 처음부터 테두리와 종류가 보이고(경로를 고를 수 있게), 안쪽 지형은 들어선 뒤에 그려짐.
+   지도 아래의 구역 목록은 같은 내용을 글자로 제공 */
+var SMC={3:'#7fe0a0',2:'#F0806C',1:'#f0cc55',0:'#8a8690'},SMN={3:'확보',2:'교전 중',1:'열 수 있음',0:'잠김'},LNN=['','북쪽 길','남쪽 길'];
+function mapOpen(){
+  if(!SV||state!=='play')return;state='map';firing=false;rmb=false;K={};joyId=lookId=null;jx=jy=0;$('joy').style.display='none';
+  try{if(document.exitPointerLock)document.exitPointerLock()}catch(e){}
+  $('smap').hidden=false;mapDraw();sUi('open');$('smx').focus();
+}
+function mapClose(){if(state!=='map')return;$('smap').hidden=true;state='play';acc=0;hudC='';sUi('close');try{cv.focus()}catch(e){}relock()}
+function mapDraw(){
+  var c=$('smc'),dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.max(280,c.clientWidth||c.parentNode.clientWidth),cs=Math.max(2,Math.min(8,Math.floor(cw/MW*dpr*10)/10)),W=Math.ceil(MW*cs),H=Math.ceil(MH*cs),g,x,z,q,s,r,sn={},k=cs/CS,
+      st=SEC.def.stages,base=(SEC.n-1)*6,n3=0,li=[],e,t,ob=SEC.ob;
+  c.width=W;c.height=H;c.style.aspectRatio=W+' / '+H;g=c.getContext('2d');g.fillStyle='#1b1a1e';g.fillRect(0,0,W,H);
+  for(z=0;z<MH;z++)for(x=0;x<MW;x++)secCell(g,x,z,cs,0,0,sn);
+  g.textAlign='center';g.textBaseline='middle';
+  for(q=0;q<st.length;q++){s=st[q];r=SEC.s[s.id].st;if(r===3)n3++;
+    g.strokeStyle=SMC[r];g.lineWidth=Math.max(1.5,cs*.3);if(r<2)g.setLineDash([cs,cs*.7]);g.strokeRect((s.x0+.5)*cs,(s.z0+.5)*cs,(s.x1-s.x0)*cs,(s.z1-s.z0)*cs);g.setLineDash([]);
+    if(r<2){g.fillStyle='rgba(238,236,233,.05)';g.fillRect((s.x0+.5)*cs,(s.z0+.5)*cs,(s.x1-s.x0)*cs,(s.z1-s.z0)*cs)}
+    x=(s.x0+s.x1+1)/2*cs;z=(s.z0+s.z1+1)/2*cs;g.fillStyle=ZKC[s.kind];g.font='bold '+Math.round(Math.max(11,cs*3.2))+'px sans-serif';g.fillText(String(base+s.col+1),x,z-cs*1.6);
+    g.fillStyle='#EEECE9';g.font='bold '+Math.round(Math.max(9,cs*2))+'px sans-serif';g.fillText(ZKN[s.kind],x,z+cs*1.8);
+    t=ob&&!ob.done&&ob.st.indexOf(s.id)>=0?OBN[ob.k]:s.kind==='boss'&&ob&&!ob.done?'목표 필요':'';if(t&&cs>=4){g.fillStyle='#f0cc55';g.font='bold '+Math.round(Math.max(9,cs*1.7))+'px sans-serif';g.fillText(t,x,z+cs*4.2)}
+    li.push('<li><b>구역 '+(base+s.col+1)+'</b><span>'+ZKN[s.kind]+(s.lane?' · '+LNN[s.lane]:'')+(t?' · 목표: '+t:'')+'</span><i class="s'+r+'">'+SMN[r]+(s.id===Z.sid?' · 현재':'')+'</i></li>')}
+  SEC.def.rooms.forEach(function(rm){if(!secSeen(rm.id))return;s=st[rm.st-1];
+    if(rm.kind!=='h_cut'){g.fillStyle=ZKC[rm.kind];g.font='bold '+Math.round(Math.max(9,cs*1.9))+'px sans-serif';g.fillText(ZKN[rm.kind],(rm.x0+rm.x1+1)/2*cs,(rm.z0+rm.z1+1)/2*cs)}
+    li.push('<li><b>'+ZKN[rm.kind]+'</b><span>구역 '+(base+s.col+1)+(s.lane?' · '+LNN[s.lane]:'')+' 옆'+(rm.hid?' · 숨은 방':'')+'</span><i class="s3">발견</i></li>')});
+  secGates(g,k,0,0,cs);
+  /* 승강장 */
+  e=SEC.def.exits[0];t=SEC.s[8].st===3;g.fillStyle=t?'#7fe0a0':'#8a8690';g.font='bold '+Math.round(Math.max(9,cs*1.9))+'px sans-serif';g.textAlign='right';g.fillText(TRV[SEC.trv],(e.x+SEC.def.len)*cs,(e.z+4)*cs);
+  li.push('<li><b>'+TRV[SEC.trv]+'</b><span>보스 구역 동쪽 · 다음 섹터</span><i class="s'+(t?3:0)+'">'+(t?'개방':'잠김')+'</i></li>');
+  /* 현재 위치 */
+  g.save();g.translate(P.x*k,P.z*k);g.rotate(-P.yaw);g.fillStyle='#EEECE9';g.strokeStyle='#131216';g.lineWidth=2;t=Math.max(7,cs*1.6);g.beginPath();g.moveTo(0,-t);g.lineTo(t*.65,t*.75);g.lineTo(0,t*.4);g.lineTo(-t*.65,t*.75);g.closePath();g.fill();g.stroke();g.restore();
+  $('sms').textContent='섹터 '+SEC.n+' · '+Z.th.n+' · 구역 '+(base+1)+'~'+(base+6)+' · 확보 '+n3+'/'+st.length+(ob?ob.done?' · 목표 완료':' · 목표: '+obShort():'');$('sml').innerHTML=li.join('');
 }
 function chip(i,t,c){return '<span class="chip'+(c?' '+c:'')+'">'+ic(i)+(t===''?'':'<span>'+t+'</span>')+'</span>'}
 /* 값이 바뀌는 순간의 짧은 강조. 줄어들 때만(피해 · 사격) */
