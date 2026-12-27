@@ -40,17 +40,32 @@ var WP=[
   /* ── 재질 ──────────────────────────────────────────────
      무광(폴리머·도장) m · 강철 s · 목재 w · 발광 e.
      색은 정점 색으로 넣고 재질별로 한 메시에 병합해, 화기 1정이 메시 10개 안팎으로 끝납니다. */
-  var mcS=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#e4e8f2');r.addColorStop(.36,'#8a8e9e');r.addColorStop(.5,'#2c2d33');r.addColorStop(.57,'#6a5f54');r.addColorStop(1,'#17171b');g.fillStyle=r;g.fillRect(0,0,128,128);
-    r=g.createRadialGradient(42,32,2,42,32,42);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.3,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
-    r=g.createRadialGradient(64,64,44,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.78,'rgba(170,180,215,.28)');r.addColorStop(1,'rgba(18,18,24,.9)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
-  mcM=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#ffffff');r.addColorStop(.38,'#d4d7de');r.addColorStop(.72,'#8d909a');r.addColorStop(1,'#54565f');g.fillStyle=r;g.fillRect(0,0,128,128);
-    r=g.createRadialGradient(46,34,4,46,34,74);r.addColorStop(0,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
-    r=g.createRadialGradient(64,64,40,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.8,'rgba(190,200,230,.18)');r.addColorStop(1,'rgba(16,16,22,.5)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
-  tGrain=tex(function(g){var q;g.fillStyle='#f2f2f2';g.fillRect(0,0,128,128);for(q=0;q<1500;q++){g.fillStyle='rgba(0,0,0,'+(.03+Math.random()*.1)+')';g.fillRect(Math.random()*128,Math.random()*128,1,1)}
-    for(q=0;q<300;q++){g.fillStyle='rgba(255,255,255,'+(.1+Math.random()*.2)+')';g.fillRect(Math.random()*128,Math.random()*128,1,1)}}),
+  var mcS=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#eef1f8');r.addColorStop(.3,'#9a9eae');r.addColorStop(.47,'#3a3b43');r.addColorStop(.53,'#23232a');r.addColorStop(.6,'#6f6358');r.addColorStop(.8,'#3a3632');r.addColorStop(1,'#141418');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(40,28,1,40,28,36);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.22,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(96,40,1,96,40,22);r.addColorStop(0,'rgba(210,225,255,.5)');r.addColorStop(1,'rgba(210,225,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(64,64,44,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.74,'rgba(185,198,235,.36)');r.addColorStop(1,'rgba(14,14,20,.92)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
+  /* 도장 · 폴리머: 위에서 내려오는 넓은 빛, 아래로 갈수록 어둡고 바닥에서 올라오는 따뜻한 빛, 가장자리 테 */
+  mcM=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#ffffff');r.addColorStop(.26,'#e3e6ed');r.addColorStop(.52,'#a2a5b1');r.addColorStop(.78,'#5c5f6a');r.addColorStop(1,'#33353d');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(44,30,2,44,30,58);r.addColorStop(0,'rgba(255,255,255,.8)');r.addColorStop(.3,'rgba(255,255,255,.24)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(64,134,4,64,134,56);r.addColorStop(0,'rgba(196,152,112,.34)');r.addColorStop(1,'rgba(196,152,112,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(64,64,42,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.8,'rgba(198,210,240,.3)');r.addColorStop(1,'rgba(16,16,22,.6)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
+  /* 천: 반짝임 없이 부드럽게 감기는 빛, 가장자리에 보풀 같은 밝은 테 */
+  mcC=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#fbfbfb');r.addColorStop(.4,'#cfd1d6');r.addColorStop(.72,'#84878f');r.addColorStop(1,'#4b4d55');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(50,36,4,50,36,80);r.addColorStop(0,'rgba(255,255,255,.34)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(64,64,46,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.7,'rgba(232,236,246,.22)');r.addColorStop(1,'rgba(40,42,50,.3)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
+  /* 가죽 · 고무: 어두운 바탕에 좁고 번들거리는 빛 */
+  mcR=tex(function(g){var r=g.createLinearGradient(0,0,0,128);r.addColorStop(0,'#f1f2f5');r.addColorStop(.3,'#b4b7c0');r.addColorStop(.6,'#6b6e78');r.addColorStop(1,'#2a2b31');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(42,28,1,42,28,30);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.3,'rgba(255,255,255,.3)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+    r=g.createRadialGradient(64,64,44,64,64,64);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(.8,'rgba(180,190,220,.22)');r.addColorStop(1,'rgba(12,12,16,.7)');g.fillStyle=r;g.fillRect(0,0,128,128)}),
+  tGrain=tex(function(g){var q,x,y,l,a;g.fillStyle='#f2f2f2';g.fillRect(0,0,128,128);for(q=0;q<1500;q++){g.fillStyle='rgba(0,0,0,'+(.03+Math.random()*.1)+')';g.fillRect(Math.random()*128,Math.random()*128,1,1)}
+    for(q=0;q<300;q++){g.fillStyle='rgba(255,255,255,'+(.1+Math.random()*.2)+')';g.fillRect(Math.random()*128,Math.random()*128,1,1)}
+    g.lineWidth=.35;for(q=0;q<26;q++){x=Math.random()*128;y=Math.random()*128;l=3+Math.random()*10;a=Math.random()*6.28;g.strokeStyle='rgba(255,255,255,'+(.1+Math.random()*.16)+')';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l*.35);g.stroke()}grime(g,.12)}),
   tBrush=tex(function(g){g.fillStyle='#efefef';g.fillRect(0,0,128,128);for(var q=0;q<260;q++){g.strokeStyle='rgba('+(Math.random()<.5?'0,0,0':'255,255,255')+','+(.04+Math.random()*.1)+')';g.lineWidth=.5;var y=Math.random()*128;g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke()}}),
   tWood=tex(function(g){g.fillStyle='#b08a66';g.fillRect(0,0,128,128);for(var q=0;q<40;q++){g.strokeStyle='rgba(70,44,26,'+(.15+Math.random()*.3)+')';g.lineWidth=.5+Math.random();g.beginPath();var y=Math.random()*128;g.moveTo(0,y);g.bezierCurveTo(40,y+Math.random()*8-4,90,y+Math.random()*8-4,128,y+Math.random()*6-3);g.stroke()}grime(g,.1)}),
-  tCloth=tex(function(g){var q;g.fillStyle='#ececec';g.fillRect(0,0,128,128);for(q=0;q<128;q+=2){g.fillStyle='rgba(0,0,0,'+(.015+Math.random()*.03)+')';g.fillRect(q,0,1,128);g.fillRect(0,q,128,1)}grime(g,.1)}),
+  tCloth=tex(function(g){var q;g.fillStyle='#ececec';g.fillRect(0,0,128,128);for(q=0;q<128;q+=2){g.fillStyle='rgba(0,0,0,'+(.02+Math.random()*.035)+')';g.fillRect(q,0,1,128);g.fillRect(0,q,128,1)}
+    for(q=0;q<128;q+=16){g.fillStyle='rgba(0,0,0,.05)';g.fillRect(q,0,1,128);g.fillRect(0,q,128,1);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(q+1,0,.7,128);g.fillRect(0,q+1,128,.7)}grime(g,.16)}), /* 립스톱: 잔 올 위에 굵은 격자 */
+  tLeath=tex(function(g){var q,x,y;g.fillStyle='#e6e6e6';g.fillRect(0,0,128,128);for(q=0;q<900;q++){x=Math.random()*128;y=Math.random()*128;g.fillStyle='rgba(0,0,0,'+(.05+Math.random()*.1)+')';g.beginPath();g.arc(x,y,.5+Math.random()*.9,0,7);g.fill();
+      g.fillStyle='rgba(255,255,255,'+(.08+Math.random()*.1)+')';g.fillRect(x-.6,y-.8,.8,.5)}grime(g,.14)}),
   /* 렌즈: 접안(가운데는 비치고 가장자리는 어두운 유리와 조준선) · 창(반사와 원형 조준선) · 점 · 대물(코팅 유리) */
   tOcu=tex(function(c){var r=c.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(120,150,170,.05)');r.addColorStop(.78,'rgba(40,60,80,.14)');r.addColorStop(.93,'rgba(8,10,14,.92)');r.addColorStop(1,'rgba(0,0,0,1)');c.fillStyle=r;c.beginPath();c.arc(64,64,64,0,7);c.fill();
     c.strokeStyle='rgba(8,8,10,.92)';c.lineWidth=1.3;c.beginPath();c.moveTo(64,8);c.lineTo(64,54);c.moveTo(64,74);c.lineTo(64,120);c.moveTo(8,64);c.lineTo(54,64);c.moveTo(74,64);c.lineTo(120,64);c.stroke();
@@ -66,7 +81,8 @@ var WP=[
   MAT={m:new T.MeshMatcapMaterial({matcap:mcM,map:tGrain,vertexColors:true}),
        s:new T.MeshMatcapMaterial({matcap:mcS,map:tBrush,vertexColors:true}),
        w:new T.MeshMatcapMaterial({matcap:mcM,map:tWood,vertexColors:true}),
-       c:new T.MeshMatcapMaterial({matcap:mcM,map:tCloth,vertexColors:true}),
+       c:new T.MeshMatcapMaterial({matcap:mcC,map:tCloth,vertexColors:true}),
+       r:new T.MeshMatcapMaterial({matcap:mcR,map:tLeath,vertexColors:true}),
        e:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})},
   mOcu=new T.MeshBasicMaterial({map:tOcu,transparent:true,depthWrite:false}),mWin=new T.MeshBasicMaterial({map:tWin,transparent:true,depthWrite:false,side:T.DoubleSide}),
   mDot=new T.MeshBasicMaterial({map:tDot,transparent:true,depthWrite:false}),mObj=new T.MeshBasicMaterial({map:tObj}),mMask=new T.MeshBasicMaterial({colorWrite:false}),MSK=[],
@@ -78,18 +94,22 @@ var WP=[
 
   /* ── 제작 도구 ─────────────────────────────────────────
      f는 앞쪽 거리(총구 방향이 +). 내부 좌표는 앞이 -z. */
+  /* 정점 색에 두 가지를 굽는다. 아래를 향한 면은 어둡게(빛이 덜 드는 자리), 깎아 낸 모서리 면은 밝게(닳아서 바탕이 드러난 자리).
+     모서리 면은 XP가 만든 도형에서만 찾는다: 두께 방향(x) 성분이 어중간한 면이 깎은 면. */
+  var EWK={s:.3,m:.16,w:.1,c:0,r:.08,e:0};
   function push(geo,mat,col){
-    var gg=geo.index?geo.toNonIndexed():geo,P=gg.attributes.position,N=gg.attributes.normal,b=BK[mat],i,r=(col>>16&255)/255,gr=(col>>8&255)/255,bl=(col&255)/255;
+    var gg=geo.index?geo.toNonIndexed():geo,P=gg.attributes.position,N=gg.attributes.normal,b=BK[mat],i,r=(col>>16&255)/255,gr=(col>>8&255)/255,bl=(col&255)/255,ew=!LOW&&geo.userData.ew?EWK[mat]:0,sh=mat==='e'?0:mat==='c'?.2:.26,k,w,ax;
     if(BASE)M4.premultiply(BASE);N3.getNormalMatrix(M4);
-    for(i=0;i<P.count;i++){V.fromBufferAttribute(P,i).applyMatrix4(M4);b[0].push(V.x,V.y,V.z);b[3].push((V.z+V.x*.6)*(mat==='w'?3:mat==='c'?16:7),V.y*(mat==='w'?14:mat==='c'?16:7));
-      V.fromBufferAttribute(N,i).applyMatrix3(N3).normalize();b[1].push(V.x,V.y,V.z);b[2].push(r,gr,bl)}
+    for(i=0;i<P.count;i++){V.fromBufferAttribute(P,i).applyMatrix4(M4);b[0].push(V.x,V.y,V.z);b[3].push((V.z+V.x*.6)*(mat==='w'?3:mat==='c'||mat==='r'?16:7),V.y*(mat==='w'?14:mat==='c'||mat==='r'?16:7));
+      w=0;if(ew){ax=Math.abs(N.getX(i));if(ax>.2&&ax<.94)w=ew}
+      V.fromBufferAttribute(N,i).applyMatrix3(N3).normalize();b[1].push(V.x,V.y,V.z);k=1-sh*Math.max(0,.35-V.y)/1.35;b[2].push((r+(1-r)*w)*k,(gr+(1-gr)*w)*k,(bl+(1-bl)*w)*k)}
     if(gg!==geo)gg.dispose();geo.dispose();
   }
   function A(geo,mat,col,x,y,f,rx,ry,rz){if(LOW&&mat==='e'){geo.dispose();return}E.set(rx||0,ry||0,rz||0);Q.setFromEuler(E);V.set(x||0,y||0,-(f||0));M4.compose(V,Q,ONE);push(geo,mat,col)}
   /* 축(z)을 방향 (dx,dy,dz)로 돌려 가운데를 (x,y,z)에 둠. 팔뚝처럼 비스듬한 원통용 */
   function AD(geo,mat,col,x,y,z,dx,dy,dz){var l=Math.hypot(dx,dy,dz);Q.setFromUnitVectors(ZA,V.set(dx/l,dy/l,dz/l));V.set(x,y,z);M4.compose(V,Q,ONE);push(geo,mat,col)}
   function base(x,y,f,rx,ry,rz){if(x==null){BASE=null;return}BASE=new T.Matrix4().compose(new T.Vector3(x,y,-f),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,rz||0)),ONE)}
-  function beg(t){end();TG=t;BK={m:[[],[],[],[]],s:[[],[],[],[]],w:[[],[],[],[]],c:[[],[],[],[]],e:[[],[],[],[]]};return t}
+  function beg(t){end();TG=t;BK={m:[[],[],[],[]],s:[[],[],[],[]],w:[[],[],[],[]],c:[[],[],[],[]],r:[[],[],[],[]],e:[[],[],[],[]]};return t}
   function end(){if(!TG)return;var k,b,ge;for(k in BK){b=BK[k];if(!b[0].length)continue;ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(b[0],3));ge.setAttribute('normal',new T.Float32BufferAttribute(b[1],3));
       ge.setAttribute('color',new T.Float32BufferAttribute(b[2],3));ge.setAttribute('uv',new T.Float32BufferAttribute(b[3],2));TG.add(new T.Mesh(ge,MAT[k]))}TG=null;BK=null;BASE=null}
   function part(par,x,y,f){var p=new T.Group();p.position.set(x||0,y||0,-(f||0));par.add(p);return p}
@@ -97,7 +117,7 @@ var WP=[
   /* 옆모습 윤곽에 두께 w. 점은 [f,y], 곡선은 [제어 f, 제어 y, f, y] */
   function XP(pts,w,bv){var s=new T.Shape(),i,p;s.moveTo(pts[0][0],pts[0][1]);for(i=1;i<pts.length;i++){p=pts[i];if(p.length>2)s.quadraticCurveTo(p[0],p[1],p[2],p[3]);else s.lineTo(p[0],p[1])}
     bv=LOW?0:bv==null?.003:bv;var d=Math.max(.0006,w-2*bv),ge=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:1,steps:1,curveSegments:5});
-    ge.translate(0,0,-d/2);ge.rotateY(Math.PI/2);return ge}
+    ge.translate(0,0,-d/2);ge.rotateY(Math.PI/2);ge.userData.ew=bv>0?1:0;return ge}
   function BX(w,h,d,bv){return XP([[-d/2,-h/2],[d/2,-h/2],[d/2,h/2],[-d/2,h/2]],w,bv==null?Math.min(w,h,d)*.16:bv)}
   function QB(w,h,d){return new T.BoxGeometry(w,h,d)}
   function lo(sg){return LOW?Math.max(6,sg>>1):sg}
