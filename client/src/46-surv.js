@@ -139,14 +139,16 @@ function secJump(d,kind){
    이어하면 마지막으로 확보한 구역(새 섹터에 막 도착했으면 승강장)에서 시작.
    저장은 그 판이 끝날 때(사망) 지움. 새 판을 시작해도 첫 구역을 확보하기 전까지는 이전 저장을 남겨 둠: 잘못 누른 새 판으로 긴 진행을 잃지 않게 함.
    bk는 이미 적립한 스프링클: 중단(메인 화면)으로 한 번 정산한 판을 이어서 끝내도 두 번 주지 않음 */
-function svSaved(){var s=lsGet(SVK,null);return s&&s.v===2&&s.sec>=1&&s.sec<2000&&s.seed===(s.seed>>>0)&&Array.isArray(s.cl)&&s.inv&&Array.isArray(s.inv.sl)&&s.inv.bag&&Array.isArray(s.am)&&s.st?s:null}
+function svSaved(){var s=lsGet(SVK,null);if(!(s&&s.v===2&&s.sec>=1&&s.sec<2000&&s.seed===(s.seed>>>0)&&Array.isArray(s.cl)&&s.inv&&Array.isArray(s.inv.sl)&&s.inv.bag&&Array.isArray(s.am)&&s.st))return null;
+  if(s.g!==GEN_V){s.cl=[];s.used=[];s.hid=[];s.cur=0;s.ob=0;s.d=(s.sec-1)*6+1;s.old=1} /* 이전 생성기로 만든 판: 같은 시드라도 배치가 달라 그 섹터의 처음부터 이어 감. 소지품과 기록은 그대로 */
+  return s}
 function svForget(){try{localStorage.removeItem(SVK)}catch(e){}}
 function svSlotOk(sl,w){return SLK[sl]===WP[w].cat} /* 칸 종류: 주무기 2 · 보조 2 · 특수 */
 function svSave(){
   if(!SV||NET.on||!SEC)return;var cl=[],used=[],q;
   for(q=1;q<SEC.s.length;q++)if(SEC.s[q].st===3)cl.push(q);if(SEC.n===1&&!cl.length)return;
   for(q=0;q<svObjs.length;q++)if(svObjs[q].used)used.push(q);ST.own=1;
-  lsSet(SVK,{v:2,at:Date.now(),sec:SEC.n,seed:SEC.seed,th:SEC.thk,cl:cl,cur:SEC.s[SEC.cur]&&SEC.s[SEC.cur].st===3?SEC.cur:0,used:used,hid:Object.keys(SEC.hid),ob:SEC.ob.done?1:0,d:Math.max(1,Z.d),
+  lsSet(SVK,{v:2,g:GEN_V,at:Date.now(),sec:SEC.n,seed:SEC.seed,th:SEC.thk,cl:cl,cur:SEC.s[SEC.cur]&&SEC.s[SEC.cur].st===3?SEC.cur:0,used:used,hid:Object.keys(SEC.hid),ob:SEC.ob.done?1:0,d:Math.max(1,Z.d),
     hp:Math.round(P.hp),mhp:P.mhp,sh:Math.round(P.sh),gr:P.gr,am:P.am.slice(),cw:swT>0?nextW:CUR,
     inv:{sl:INV.sl.slice(),kit:kitSave(),bag:INV.bag,med:INV.med,plate:INV.plate,key:INV.key,scrap:INV.scrap,mods:INV.mods,mslot:INV.mslot},
     kills:kills,st:{shots:ST.shots,hits:ST.hits,heads:ST.heads,kw:ST.kw,t:Math.round(ST.t),boss:ST.boss,bonus:ST.bonus,perks:ST.perks,zone:ST.zone||0},
@@ -177,7 +179,7 @@ function svResume(s){
   for(q=0;q<svObjs.length;q++){o=svObjs[q];if(o.k==='hid'&&taken[o.room])svReveal(o,1)}
   s0=cl.indexOf(s.cur)>=0?s.cur:cl.length?cl[cl.length-1]:0;
   if(s0){o=SEC.def.stages[s0-1];secAt(s0,o.center[0],o.center[1])}else{secEnter(1,null);Z.inT=1.4}
-  flow();svLight(9);s.rs=ST.rs;lsSet(SVK,s);
+  flow();svLight(9);s.rs=ST.rs;if(s.old){delete s.old;s.g=GEN_V;note('섹터 구조가 새로워져 섹터 '+SEC.n+'의 처음부터 이어 갑니다')}lsSet(SVK,s);
 }
 function signTex(a,b,col){
   var c=document.createElement('canvas'),g;c.width=512;c.height=128;g=c.getContext('2d');g.fillStyle='#17181c';g.fillRect(0,0,512,128);g.strokeStyle=col;g.lineWidth=6;g.strokeRect(5,5,502,118);
